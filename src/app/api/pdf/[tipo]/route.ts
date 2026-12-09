@@ -14,7 +14,7 @@ const ym = /^\d{4}-\d{2}$/;
 export async function GET(request: Request, ctx: { params: Promise<{ tipo: string }> }) {
   const u = await usuarioAtual();
   if (!u) return new Response("Entre no portal.", { status: 401 });
-  if (!veFinanceiro(u)) return new Response("Sem acesso ao financeiro.", { status: 403 });
+  if (!veFinanceiro(u)) return new Response("Não encontrado.", { status: 404 });
   const { tipo } = await ctx.params;
   const sp = new URL(request.url).searchParams;
   const gerado = geradoEm();

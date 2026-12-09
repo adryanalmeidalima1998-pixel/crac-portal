@@ -270,7 +270,7 @@ function PlayerCard({ player, getPhotoUrl, onPhotoClick, onEdit, onDelete, enric
   return (
     <div className={`group/card flex flex-col rounded-xl border border-[var(--gfc-border)] bg-white shadow-[var(--shadow-box)] transition-shadow hover:shadow-[var(--shadow-hover)] ${player.ativo === false ? 'opacity-60' : ''}`}>
       <div className="flex items-center gap-3 p-4">
-        <button type="button" className="relative flex-shrink-0" onClick={() => onPhotoClick(player.nome)} title="Alterar foto">
+        <button type="button" data-picker className="relative flex-shrink-0" onClick={() => onPhotoClick(player.nome)} title="Alterar foto">
           <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-full bg-[#EEF2EF] ring-1 ring-[var(--gfc-border)]">
             {photoUrl
               ? <img src={photoUrl} alt={player.nome} className="h-full w-full object-cover object-top" onError={e=>{e.target.style.display='none'}}/>
@@ -311,7 +311,7 @@ function PlayerCard({ player, getPhotoUrl, onPhotoClick, onEdit, onDelete, enric
 
       <div className="mt-auto flex gap-2 p-4 pt-3">
         {/* "Ver atleta" (ficha com GPS e dossiê) entra quando esses módulos vierem para o portal. */}
-        <button onClick={() => onEdit(player)}
+        <button data-escrita onClick={() => onEdit(player)}
           className="flex-1 rounded-lg border border-[var(--gfc-border)] bg-white py-1.5 text-[13px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">
           Editar
         </button>
@@ -323,7 +323,7 @@ function PlayerCard({ player, getPhotoUrl, onPhotoClick, onEdit, onDelete, enric
               className="rounded-lg border border-[var(--gfc-border)] px-3 py-1.5 text-[13px] text-[var(--gfc-text-2)]">Cancelar</button>
           </>
         ) : (
-          <button onClick={() => setConfirming(true)} title="Remover atleta" aria-label="Remover atleta"
+          <button data-escrita onClick={() => setConfirming(true)} title="Remover atleta" aria-label="Remover atleta"
             className="grid w-9 place-items-center rounded-lg border border-[var(--gfc-border)] text-[#8A988F] hover:border-red-200 hover:bg-red-50 hover:text-red-600">
             <Icon name="fechar" size={15} />
           </button>
@@ -677,7 +677,7 @@ export default function ElencoPage({ podeEditar = true }) {
   const filtered = filterPos === 'Todos' ? posGroups : posGroups.filter(([p]) => p === filterPos)
 
   if (!photosLoaded) return (
-    <div className="gfc">
+    <div className={podeEditar ? "gfc" : "gfc gfc-consulta"}>
       <style>{STYLE}</style>
       <div className="dm h-screen flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin"/>
@@ -690,7 +690,7 @@ export default function ElencoPage({ podeEditar = true }) {
       {/* PRINT-ONLY VIEW — fora do AppShell, invisível na tela */}
       <PrintView posGroups={posGroups} getPhotoUrl={getPhotoUrl} enrichMap={enrichMap} />
 
-      <div className="gfc">
+      <div className={podeEditar ? "gfc" : "gfc gfc-consulta"}>
         <style>{STYLE}</style>
         <Page wide>
           <PageHeader title="Elenco"
@@ -702,7 +702,7 @@ export default function ElencoPage({ podeEditar = true }) {
               </label>
               <Button variant="ghost" icon="atualizar" onClick={loadPlayers}>Atualizar</Button>
               <Button variant="ghost" icon="impressora" onClick={() => window.print()}>Exportar PDF</Button>
-              <Button icon="mais" onClick={() => { setEditPlayer(null); setModalOpen(true) }}>Novo atleta</Button>
+              <Button data-escrita icon="mais" onClick={() => { setEditPlayer(null); setModalOpen(true) }}>Novo atleta</Button>
             </>}
           >
 

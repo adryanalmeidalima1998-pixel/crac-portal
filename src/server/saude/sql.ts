@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { queryDatasTexto } from "../db";
-import { editaSaude, registrar, usuarioAtual, veSaude, type Usuario } from "../auth";
+import { pode, registrar, usuarioAtual, type Area, type Usuario } from "../auth";
 
 /**
  * `sql` no formato do @vercel/postgres (template com parâmetros e .query),
@@ -23,18 +23,32 @@ export const sql = Object.assign(tag, {
 
 type Handler = (req: Request, ctx: any) => Promise<Response>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
+/** Que módulos leem e gravam cada recurso das rotas de saúde. */
+const REGRAS: Record<string, { ler: Area[]; editar: Area[] }> = {
+  dm: { ler: ["dm"], editar: ["dm"] },
+  historico: { ler: ["dm"], editar: ["dm"] },
+  recuperacao: { ler: ["dm"], editar: ["dm"] },
+  cmj: { ler: ["dm"], editar: ["dm"] },
+  pcr: { ler: ["dm"], editar: ["dm"] },
+  forca: { ler: ["dm"], editar: ["dm"] },
+  // O DM escolhe atletas do elenco, mas só quem cuida do elenco cadastra.
+  elenco: { ler: ["dm", "elenco"], editar: ["elenco"] },
+  fotos: { ler: ["dm", "elenco"], editar: ["dm", "elenco"] },
+  aliases: { ler: ["dm", "elenco"], editar: [] },
+};
+
 /**
- * Protege uma rota da área de saúde: leitura para quem vê a área; gravação
- * (POST, PUT, DELETE) só para Saúde e performance e administrador. Grava na
- * auditoria quem alterou o quê.
+ * Protege uma rota de saúde. Quem não tem o módulo recebe 404 (a rota "não
+ * existe" para ele); quem só consulta não grava. Gravações vão para a auditoria.
  */
 export function rotaSaude(fn: Handler, recurso: string): Handler {
+  const regra = REGRAS[recurso] ?? { ler: [], editar: [] };
   return async (req, ctx) => {
     const u: Usuario | null = await usuarioAtual();
     if (!u) return NextResponse.json({ error: "Sessão expirada. Entre de novo." }, { status: 401 });
-    if (!veSaude(u)) return NextResponse.json({ error: "Sem acesso a esta área." }, { status: 403 });
+    if (!regra.ler.some((a) => pode(u, a))) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
     const escreve = req.method !== "GET" && req.method !== "HEAD";
-    if (escreve && !editaSaude(u)) return NextResponse.json({ error: "Seu perfil é só de consulta." }, { status: 403 });
+    if (escreve && !regra.editar.some((a) => pode(u, a, "editar"))) return NextResponse.json({ error: "Seu perfil é só de consulta." }, { status: 403 });
     const res = await fn(req, ctx);
     if (escreve && res.ok) {
       const url = new URL(req.url);

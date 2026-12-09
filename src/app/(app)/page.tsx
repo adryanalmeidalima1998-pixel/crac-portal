@@ -7,13 +7,17 @@ import { resumoMeses, type MesResumo } from "@/server/folha/consultas";
 import { FiltroPeriodo, Kpi, PageHead, uuidOuNull, Vazio } from "@/components/ui";
 import { data, moeda, pct } from "@/lib/format";
 import { resolverPeriodo } from "@/lib/periodo";
-import { exigirUsuario, podeEditar } from "@/server/auth";
+import { exigirLogin, exigirUsuario, inicioDe, podeEditar, veFinanceiro } from "@/server/auth";
+import { redirect } from "next/navigation";
 import { centros, fluxo, indicadores, intervaloDados, maioresContrapartes, mensal, porCategoria, vencimentos } from "@/server/finance/painel";
 
 export const metadata = { title: "Painel" };
 type SP = Promise<Record<string, string | undefined>>;
 
 export default async function Painel({ searchParams }: { searchParams: SP }) {
+  // Login e troca de senha mandam para "/": quem não vê o financeiro vai para o próprio início.
+  const eu = await exigirLogin();
+  if (!veFinanceiro(eu)) redirect(inicioDe(eu));
   const u = await exigirUsuario();
   const sp = await searchParams;
   const [intervalo, meses] = await Promise.all([intervaloDados(), resumoMeses()]);

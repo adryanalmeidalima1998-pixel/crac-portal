@@ -65,3 +65,7 @@
   .gfc [class*="text-[10px]"] { font-size: 11.5px !important; }
   .gfc [class*="tracking-[0.4em]"], .gfc [class*="tracking-[0.35em]"], .gfc [class*="tracking-[0.3em]"], .gfc [class*="tracking-[0.25em]"] { letter-spacing: 0.1em !important; }
 }
+
+/* Perfil só de consulta: as ações de gravação nem aparecem. */
+.gfc-consulta [data-escrita] { display: none !important; }
+.gfc-consulta [data-picker] button, .gfc-consulta button[data-picker] { pointer-events: none; cursor: default !important; }

@@ -175,7 +175,7 @@ export default function TabHistorico({ getPhotoUrl, players }) {
           ))}
         </div>
         <span className="flex-1" />
-        <Button icon="mais" onClick={() => setEditando({ ...vazio() })}>Adicionar registro</Button>
+        <Button data-escrita icon="mais" onClick={() => setEditando({ ...vazio() })}>Adicionar registro</Button>
       </div>
 
       {!carregando && !erro && (
@@ -245,7 +245,7 @@ export default function TabHistorico({ getPhotoUrl, players }) {
                       <p className="text-[13px] tabular-nums"><strong className="text-[16px] text-[#0A1912]">{r.dias_fora ?? '?'}</strong> <span className="text-[var(--gfc-text-2)]">dias</span></p>
                       <div className="flex items-center gap-3 sm:justify-end">
                         <span className="text-[11px] text-[#8A988F]">{ORIGEM[r.origem] || ''}</span>
-                        <button onClick={() => setEditando(r)} className="rounded-lg border border-[var(--gfc-border)] px-2.5 py-1 text-[12.5px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">Editar</button>
+                        <button data-escrita onClick={() => setEditando(r)} className="rounded-lg border border-[var(--gfc-border)] px-2.5 py-1 text-[12.5px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">Editar</button>
                       </div>
                     </li>
                   )

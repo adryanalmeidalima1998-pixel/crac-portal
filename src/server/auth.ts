@@ -1,11 +1,11 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { hashToken, newSessionToken, verifyPassword } from "@/lib/password";
 import { one, query } from "./db";
 
-export type Perfil = "admin" | "financeiro" | "presidencia" | "saude" | "comissao";
+export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo";
 export type Usuario = { id: string; email: string; nome: string; perfil: Perfil; trocar_senha: boolean };
 
 const COOKIE = "crac_sessao";
@@ -13,22 +13,46 @@ const DIAS = 7;
 
 export const PERFIS: Record<Perfil, string> = {
   admin: "Administrador",
-  financeiro: "Financeiro",
   presidencia: "Presidência",
+  financeiro: "Financeiro",
+  executivo: "Executivo de futebol",
   saude: "Saúde e performance",
   comissao: "Comissão técnica",
+  administrativo: "Administrativo",
 };
 
-/** Quem grava dados financeiros. Presidência só consulta. */
-export const podeEditar = (u: Usuario) => u.perfil === "admin" || u.perfil === "financeiro";
+/**
+ * Módulos do portal e quem entra em cada um, como num ERP: o que o perfil não
+ * acessa não aparece no menu, e a página ou a API responde como se não existisse.
+ */
+export type Area = "financeiro" | "dm" | "elenco" | "scouting" | "usuarios";
+export type Nivel = "ler" | "editar";
+const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
+  admin: { financeiro: "editar", dm: "editar", elenco: "editar", scouting: "editar", usuarios: "editar" },
+  presidencia: { financeiro: "editar", dm: "editar", elenco: "editar", scouting: "editar" },
+  financeiro: { financeiro: "editar" },
+  executivo: { dm: "ler", elenco: "editar", scouting: "editar" },
+  saude: { dm: "editar" },
+  comissao: { dm: "ler", elenco: "ler" },
+  administrativo: {},
+};
+export const acesso = (u: Usuario, area: Area): Nivel | null => ACESSO[u.perfil]?.[area] ?? null;
+export const pode = (u: Usuario, area: Area, nivel: Nivel = "ler") => {
+  const a = acesso(u, area);
+  return a === "editar" || (a === "ler" && nivel === "ler");
+};
 
-/** Áreas do portal e quem entra em cada uma. */
-export const veFinanceiro = (u: Usuario) => u.perfil === "admin" || u.perfil === "presidencia" || u.perfil === "financeiro";
-export const veSaude = (u: Usuario) => u.perfil === "admin" || u.perfil === "presidencia" || u.perfil === "saude" || u.perfil === "comissao";
-/** Lança no departamento médico e no elenco. */
-export const editaSaude = (u: Usuario) => u.perfil === "admin" || u.perfil === "saude";
+/** Quem grava dados financeiros. */
+export const podeEditar = (u: Usuario) => pode(u, "financeiro", "editar");
+export const veFinanceiro = (u: Usuario) => pode(u, "financeiro");
+
 /** Primeira página de cada perfil. */
-export const inicioDe = (u: Usuario) => (veFinanceiro(u) ? "/" : "/dm");
+export function inicioDe(u: Usuario) {
+  if (pode(u, "financeiro")) return "/";
+  if (pode(u, "dm")) return "/dm";
+  if (pode(u, "elenco")) return "/elenco";
+  return "/inicio";
+}
 
 /** Só exige login (layout comum a todas as áreas). */
 export async function exigirLogin(): Promise<Usuario> {
@@ -37,11 +61,10 @@ export async function exigirLogin(): Promise<Usuario> {
   return u;
 }
 
-/** Área de saúde (DM e elenco): leitura ou edição. */
-export async function exigirSaude(nivel: "ler" | "editar" = "ler"): Promise<Usuario> {
+/** Módulo do portal: sem acesso, a página responde como inexistente. */
+export async function exigirArea(area: Area, nivel: Nivel = "ler"): Promise<Usuario> {
   const u = await exigirLogin();
-  if (!veSaude(u)) redirect(inicioDe(u));
-  if (nivel === "editar" && !editaSaude(u)) redirect("/dm?sem-permissao=1");
+  if (!pode(u, area, nivel)) notFound();
   return u;
 }
 
@@ -86,15 +109,18 @@ export const usuarioAtual = cache(async (): Promise<Usuario | null> => {
 
 /**
  * Área financeira: exige login e perfil que vê o financeiro (e, se pedido,
- * permissão de edição ou de administrador). Os outros perfis vão para a área deles.
+ * permissão de edição ou de administrador). Sem acesso, a página "não existe".
  */
 export async function exigirUsuario(nivel: "ler" | "editar" | "admin" = "ler"): Promise<Usuario> {
   const u = await usuarioAtual();
   if (!u) redirect("/login");
-  if (nivel === "admin" && u.perfil === "admin") return u;
-  if (!veFinanceiro(u)) redirect(inicioDe(u));
-  if (nivel === "editar" && !podeEditar(u)) redirect("/?sem-permissao=1");
-  if (nivel === "admin" && u.perfil !== "admin") redirect("/?sem-permissao=1");
+  if (nivel === "admin") {
+    if (!pode(u, "usuarios", "editar")) notFound();
+    return u;
+  }
+  // A página inicial é o painel financeiro: quem não vê o financeiro vai para o próprio início.
+  if (!veFinanceiro(u)) notFound();
+  if (nivel === "editar" && !podeEditar(u)) notFound();
   return u;
 }
 
@@ -103,7 +129,7 @@ export async function exigirEdicao(nivel: "editar" | "admin" = "editar"): Promis
   const u = await usuarioAtual();
   if (!u) throw new Error("Sessão expirada. Entre de novo.");
   if (nivel === "editar" && !podeEditar(u)) throw new Error("Seu perfil é só de consulta.");
-  if (nivel === "admin" && u.perfil !== "admin") throw new Error("Só o administrador pode fazer isso.");
+  if (nivel === "admin" && !pode(u, "usuarios", "editar")) throw new Error("Só o administrador pode fazer isso.");
   return u;
 }
 
