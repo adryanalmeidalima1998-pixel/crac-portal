@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "8mb" } },
+  // Os PDFs são montados no servidor e leem a fonte e o escudo do disco.
+  serverExternalPackages: ["@react-pdf/renderer"],
+  outputFileTracingIncludes: { "/api/pdf/**": ["./assets/fonts/**", "./public/brand/crac-escudo.png"] },
   async headers() {
     return [
       {

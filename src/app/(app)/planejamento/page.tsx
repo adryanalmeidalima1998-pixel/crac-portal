@@ -11,7 +11,9 @@ export default async function Planejamento() {
   const { itens, bicho } = await plano();
   return (
     <>
-      <PageHead titulo="Planejamento da temporada" kicker="Estudo de custo com encargos (aba TEMPORADA)" />
+      <PageHead titulo="Planejamento da temporada" kicker="Estudo de custo com encargos (aba TEMPORADA)">
+        {itens.length > 0 && <a className="btn" href="/api/pdf/planejamento" target="_blank" rel="noopener">PDF do planejamento</a>}
+      </PageHead>
       {itens.length ? <Simulador itensIniciais={itens} bicho={bicho} /> : (
         <Vazio titulo="O estudo da temporada ainda não foi importado">{podeEditar(u) && <Link className="btn" href="/importar">Importar a planilha</Link>}</Vazio>
       )}

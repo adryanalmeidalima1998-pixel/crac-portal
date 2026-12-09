@@ -13,6 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       label: "Gestão financeira",
       itens: [
         { href: "/", label: "Painel", icone: "painel" },
+        { href: "/indicadores", label: "Indicadores", icone: "indicadores" },
         { href: "/folha", label: "Folha e custos", icone: "planilha" },
         { href: "/planejamento", label: "Planejamento", icone: "orcamento" },
         { href: "/relatorios", label: "Relatórios", icone: "relatorios" },

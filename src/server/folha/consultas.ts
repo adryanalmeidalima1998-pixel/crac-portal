@@ -1,5 +1,6 @@
 import "server-only";
 import { query } from "../db";
+import { serieTemporada, type EntradaBase, type ItemBase } from "@/lib/folha/indicadores";
 
 const n = (v: unknown) => (v === null || v === undefined ? 0 : Number(v));
 
@@ -82,4 +83,25 @@ export async function abasGuardadas() {
 export async function aba(importacaoId: string, ordem: number) {
   const [a] = await query<{ nome: string; linhas: unknown[][] }>("SELECT nome, linhas FROM planilha_abas WHERE importacao_id=$1 AND ordem=$2", [importacaoId, ordem]);
   return a ?? null;
+}
+
+/** Itens e entradas de todos os meses, no formato dos indicadores. */
+export async function baseIndicadores() {
+  const [itens, entradas] = await Promise.all([
+    query<ItemBase>(
+      `SELECT to_char(m.competencia,'YYYY-MM') competencia, i.grupo, i.ordem, i.nome, i.funcao, i.remuneracao::float, i.componentes,
+         i.desconto::float, i.antecipacao::float, i.a_pagar::float, i.trct::float, i.multa_fgts::float, i.observacao
+       FROM folha_itens i JOIN folha_meses m ON m.id = i.mes_id ORDER BY m.competencia, i.ordem`,
+    ),
+    query<EntradaBase>(
+      `SELECT to_char(m.competencia,'YYYY-MM') competencia, e.descricao, e.valor::float
+       FROM folha_entradas e JOIN folha_meses m ON m.id = e.mes_id ORDER BY m.competencia, e.linha`,
+    ),
+  ]);
+  return { itens, entradas };
+}
+
+export async function indicadoresFolha() {
+  const { itens, entradas } = await baseIndicadores();
+  return serieTemporada(itens, entradas);
 }

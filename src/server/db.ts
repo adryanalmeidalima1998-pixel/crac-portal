@@ -42,3 +42,9 @@ export async function transaction<T>(fn: (client: PoolClient) => Promise<T>): Pr
 export function __setPool(p: Pool | null) {
   pool = p;
 }
+
+/** Fecha as conexões (para scripts de terminal). */
+export async function encerrarPool() {
+  if (pool) await pool.end();
+  pool = null;
+}

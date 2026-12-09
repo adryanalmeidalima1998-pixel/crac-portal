@@ -99,8 +99,8 @@ function classificar(cab: string): Coluna {
   if (/alimentacao/.test(h)) return "alimentacao";
   if (/viagem/.test(h)) return "viagem";
   if (/imagem/.test(h)) return "imagem";
-  if (/assi+duidade\s+(de\s+)?trein/.test(h)) return "assid_treino";
-  if (/assi+duidade\s+(de\s+)?jogo/.test(h)) return "assid_jogos";
+  if (/as+i+duidade\s+(de\s+)?trein/.test(h)) return "assid_treino";
+  if (/as+i+duidade\s+(de\s+)?jogo/.test(h)) return "assid_jogos";
   if (/postura/.test(h)) return "postura";
   if (/gratificacao/.test(h)) return "gratificacao";
   if (/^origem$/.test(h)) return "ignorar";

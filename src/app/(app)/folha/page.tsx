@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Barras, COR_GRUPO } from "@/components/graficos";
+import { Barras } from "@/components/graficos";
+import { COR_GRUPO } from "@/lib/cores";
 import { Kpi, PageHead, Vazio } from "@/components/ui";
 import { GRUPOS, COMPONENTES } from "@/lib/folha/planilha";
 import { temErroTotal } from "@/lib/folha/planilha";
@@ -30,7 +31,8 @@ export default async function Folha({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <PageHead titulo="Folha e custos" kicker={`${mesLongo(atual.competencia)} · aba ${atual.aba}`}>
-        <Link className="btn btn-ghost" href={`/relatorios/folha?mes=${atual.competencia}`}>Relatório do mês</Link>
+        <Link className="btn btn-ghost" href={`/indicadores?mes=${atual.competencia}`}>Indicadores do mês</Link>
+        <a className="btn" href={`/api/pdf/mes?mes=${atual.competencia}`} target="_blank" rel="noopener">PDF do mês</a>
       </PageHead>
       <div className="card toolbar no-print" style={{ marginBottom: 14, padding: 12 }}>
         {meses.map((m) => (

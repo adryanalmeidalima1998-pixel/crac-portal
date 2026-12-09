@@ -173,3 +173,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   tbody tr:hover { background: none; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Rosca com legenda */
+.rosca { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.rosca-legenda { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 220px; display: grid; gap: 6px; font-size: 0.82rem; }
+.rosca-legenda li { display: grid; grid-template-columns: 10px 1fr auto 48px; align-items: center; gap: 8px; }
+.rosca-legenda i { width: 10px; height: 10px; border-radius: 3px; }
+.rosca-legenda small { text-align: right; }
+.pdf-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.pdf-card { display: flex; flex-direction: column; gap: 10px; border-top: 3px solid var(--accent); }
+.pdf-card .toolbar { margin-top: auto; }
+.pendencia-tipo { font-weight: 700; white-space: nowrap; }

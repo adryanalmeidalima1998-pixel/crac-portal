@@ -9,7 +9,8 @@ import {
 } from "@/lib/finance/importacao";
 import { data, moeda } from "@/lib/format";
 import { importarAction } from "@/server/actions/importar";
-import { detectarFolha, FolhaImport } from "./folha-import";
+import { FolhaImport } from "./folha-import";
+import { detectarFolha } from "@/lib/folha/arquivo";
 
 type Aba = { nome: string; linhas: unknown[][] };
 type Folha = ReturnType<typeof detectarFolha>;

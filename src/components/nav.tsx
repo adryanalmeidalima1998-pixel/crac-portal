@@ -3,11 +3,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3, Briefcase, CalendarClock, FileSpreadsheet, FileText, FolderCog, HandCoins, History,
-  LayoutDashboard, ListChecks, PiggyBank, Scale, Shirt, Trophy, Upload, Users, Wallet,
+  Gauge, LayoutDashboard, ListChecks, PiggyBank, Scale, Shirt, Trophy, Upload, Users, Wallet,
 } from "lucide-react";
 
 const ICONES = {
-  painel: LayoutDashboard, fluxo: BarChart3, pagar: CalendarClock, receber: HandCoins, lancamentos: ListChecks,
+  painel: LayoutDashboard, indicadores: Gauge, fluxo: BarChart3, pagar: CalendarClock, receber: HandCoins, lancamentos: ListChecks,
   orcamento: PiggyBank, relatorios: FileText, importar: Upload, importacoes: History, cadastros: FolderCog,
   usuarios: Users, futebol: Trophy, juridico: Scale, comercial: Briefcase, socio: Wallet, loja: Shirt, planilha: FileSpreadsheet,
 };

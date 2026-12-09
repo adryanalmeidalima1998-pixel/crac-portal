@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Barras, COR, GraficoFolha, GraficoMensal, GraficoSaldo } from "@/components/graficos";
+import { Barras, GraficoFolha, GraficoMensal, GraficoSaldo } from "@/components/graficos";
+import { COR } from "@/lib/cores";
 import { GRUPOS } from "@/lib/folha/planilha";
 import { temErroTotal } from "@/lib/folha/planilha";
 import { mesCurto, mesLongo } from "@/lib/format";
