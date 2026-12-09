@@ -24,8 +24,10 @@ export function NovoUsuario() {
         <label>E-mail<input name="email" type="email" required /></label>
         <label>Perfil
           <select name="perfil" defaultValue="presidencia">
-            <option value="presidencia">Presidência (consulta)</option>
-            <option value="financeiro">Financeiro (importa e lança)</option>
+            <option value="presidencia">Presidência (vê tudo, financeiro só consulta)</option>
+            <option value="financeiro">Financeiro (importa e lança no financeiro)</option>
+            <option value="saude">Saúde e performance (lança no DM e no elenco)</option>
+            <option value="comissao">Comissão técnica (consulta DM e elenco)</option>
             <option value="admin">Administrador</option>
           </select>
         </label>

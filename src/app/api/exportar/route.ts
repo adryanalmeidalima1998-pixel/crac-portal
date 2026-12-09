@@ -1,11 +1,13 @@
-import { usuarioAtual } from "@/server/auth";
+import { veFinanceiro, usuarioAtual } from "@/server/auth";
 import { excel, respostaExcel } from "@/server/excel";
 import { exportar } from "@/server/finance/lancamentos";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  if (!(await usuarioAtual())) return new Response("Entre no portal.", { status: 401 });
+  const eu = await usuarioAtual();
+  if (!eu) return new Response("Entre no portal.", { status: 401 });
+  if (!veFinanceiro(eu)) return new Response("Sem acesso ao financeiro.", { status: 403 });
   const sp = Object.fromEntries(new URL(request.url).searchParams);
   const linhas = await exportar(sp);
   const buf = await excel([{

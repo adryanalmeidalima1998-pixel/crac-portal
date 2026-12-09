@@ -1,0 +1,67 @@
+/*
+ * Telas de Saúde e performance (departamento médico e elenco), trazidas do
+ * sistema do corpo técnico do Guarani. Usam Tailwind, mas só aqui:
+ * - sem o "preflight" global (o resto do portal não muda);
+ * - utilitários sem camada, para valerem sobre os estilos de elemento do portal;
+ * - um reset mínimo, só dentro de .gfc, com especificidade zero.
+ * A escala "green" do Tailwind vira o azul do CRAC (era o verde do Guarani).
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@source "../app/(app)/dm";
+@source "../app/(app)/elenco";
+@source "./";
+
+@theme {
+  --font-display: var(--font), "Arial Narrow", sans-serif;
+  --font-sans: var(--font), Arial, sans-serif;
+  --color-green-50: #e8f4fb;
+  --color-green-100: #cfe8f6;
+  --color-green-200: #a6d3ee;
+  --color-green-300: #6fb8e2;
+  --color-green-400: #3a9bd2;
+  --color-green-500: #1588c4;
+  --color-green-600: #0a7bb8;
+  --color-green-700: #086696;
+  --color-green-800: #075276;
+  --color-green-900: #063b5c;
+  --color-green-950: #04263c;
+  --font-weight-black: 750;
+  --tracking-widest: 0.07em;
+  --tracking-wider: 0.04em;
+  --radius-3xl: 1rem;
+  --radius-2xl: 0.875rem;
+  --shadow-box: 0 1px 2px rgba(10, 25, 40, 0.04), 0 1px 3px rgba(10, 25, 40, 0.06);
+  --shadow-hover: 0 6px 16px rgba(10, 25, 40, 0.08);
+}
+
+.gfc {
+  --gfc-green: #0a7bb8;
+  --gfc-green-dark: #063b5c;
+  --gfc-night: #18181b;
+  --gfc-text: #18181b;
+  --gfc-text-2: #66707a;
+  --gfc-border: #e4e4e7;
+  --shadow-box: 0 1px 2px rgba(10, 25, 40, 0.04), 0 1px 3px rgba(10, 25, 40, 0.06);
+  --shadow-hover: 0 6px 16px rgba(10, 25, 40, 0.08);
+  color: var(--gfc-text);
+  margin: -28px -32px -48px;
+}
+.gfc .bc { font-family: var(--font-display) !important; }
+.gfc .font-display { font-family: var(--font-display); }
+.gfc-scroll-x { scrollbar-width: none; }
+.gfc-scroll-x::-webkit-scrollbar { display: none; }
+.gfc input[type="checkbox"], .gfc input[type="radio"] { accent-color: var(--gfc-green); }
+
+@media print {
+  .gfc * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Mesma "repaginação" do sistema do Guarani: letras minúsculas legíveis na tela. */
+@media screen {
+  .gfc [class*="text-[7px]"] { font-size: 9.5px !important; }
+  .gfc [class*="text-[8px]"] { font-size: 10.5px !important; }
+  .gfc [class*="text-[9px]"] { font-size: 11px !important; }
+  .gfc [class*="text-[10px]"] { font-size: 11.5px !important; }
+  .gfc [class*="tracking-[0.4em]"], .gfc [class*="tracking-[0.35em]"], .gfc [class*="tracking-[0.3em]"], .gfc [class*="tracking-[0.25em]"] { letter-spacing: 0.1em !important; }
+}

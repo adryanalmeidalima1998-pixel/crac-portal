@@ -10,7 +10,7 @@ export type EstadoUsuario = { erro?: string; senha?: string; email?: string } | 
 const Novo = z.object({
   nome: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().email().max(200),
-  perfil: z.enum(["admin", "financeiro", "presidencia"]),
+  perfil: z.enum(["admin", "financeiro", "presidencia", "saude", "comissao"]),
 });
 
 export async function criarUsuarioAction(_: EstadoUsuario, form: FormData): Promise<EstadoUsuario> {

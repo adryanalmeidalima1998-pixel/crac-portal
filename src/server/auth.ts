@@ -5,7 +5,7 @@ import { cache } from "react";
 import { hashToken, newSessionToken, verifyPassword } from "@/lib/password";
 import { one, query } from "./db";
 
-export type Perfil = "admin" | "financeiro" | "presidencia";
+export type Perfil = "admin" | "financeiro" | "presidencia" | "saude" | "comissao";
 export type Usuario = { id: string; email: string; nome: string; perfil: Perfil; trocar_senha: boolean };
 
 const COOKIE = "crac_sessao";
@@ -15,10 +15,35 @@ export const PERFIS: Record<Perfil, string> = {
   admin: "Administrador",
   financeiro: "Financeiro",
   presidencia: "Presidência",
+  saude: "Saúde e performance",
+  comissao: "Comissão técnica",
 };
 
 /** Quem grava dados financeiros. Presidência só consulta. */
 export const podeEditar = (u: Usuario) => u.perfil === "admin" || u.perfil === "financeiro";
+
+/** Áreas do portal e quem entra em cada uma. */
+export const veFinanceiro = (u: Usuario) => u.perfil === "admin" || u.perfil === "presidencia" || u.perfil === "financeiro";
+export const veSaude = (u: Usuario) => u.perfil === "admin" || u.perfil === "presidencia" || u.perfil === "saude" || u.perfil === "comissao";
+/** Lança no departamento médico e no elenco. */
+export const editaSaude = (u: Usuario) => u.perfil === "admin" || u.perfil === "saude";
+/** Primeira página de cada perfil. */
+export const inicioDe = (u: Usuario) => (veFinanceiro(u) ? "/" : "/dm");
+
+/** Só exige login (layout comum a todas as áreas). */
+export async function exigirLogin(): Promise<Usuario> {
+  const u = await usuarioAtual();
+  if (!u) redirect("/login");
+  return u;
+}
+
+/** Área de saúde (DM e elenco): leitura ou edição. */
+export async function exigirSaude(nivel: "ler" | "editar" = "ler"): Promise<Usuario> {
+  const u = await exigirLogin();
+  if (!veSaude(u)) redirect(inicioDe(u));
+  if (nivel === "editar" && !editaSaude(u)) redirect("/dm?sem-permissao=1");
+  return u;
+}
 
 export async function entrar(email: string, senha: string): Promise<boolean> {
   const u = await one<{ id: string; senha_hash: string }>(
@@ -59,10 +84,15 @@ export const usuarioAtual = cache(async (): Promise<Usuario | null> => {
   );
 });
 
-/** Exige login (e, se pedido, permissão de edição ou de administrador). */
+/**
+ * Área financeira: exige login e perfil que vê o financeiro (e, se pedido,
+ * permissão de edição ou de administrador). Os outros perfis vão para a área deles.
+ */
 export async function exigirUsuario(nivel: "ler" | "editar" | "admin" = "ler"): Promise<Usuario> {
   const u = await usuarioAtual();
   if (!u) redirect("/login");
+  if (nivel === "admin" && u.perfil === "admin") return u;
+  if (!veFinanceiro(u)) redirect(inicioDe(u));
   if (nivel === "editar" && !podeEditar(u)) redirect("/?sem-permissao=1");
   if (nivel === "admin" && u.perfil !== "admin") redirect("/?sem-permissao=1");
   return u;

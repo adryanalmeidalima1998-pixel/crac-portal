@@ -1,5 +1,5 @@
 import "server-only";
-import { Pool, type PoolClient, type QueryResultRow } from "pg";
+import { Pool, types as pgTypes, type PoolClient, type QueryResultRow } from "pg";
 
 let pool: Pool | null = null;
 
@@ -47,4 +47,14 @@ export function __setPool(p: Pool | null) {
 export async function encerrarPool() {
   if (pool) await pool.end();
   pool = null;
+}
+
+// Datas (tipo date) chegam como texto AAAA-MM-DD, sem conversão de fuso.
+const tiposTexto = {
+  getTypeParser: (oid: number, format?: "text" | "binary") => (oid === 1082 ? (v: string) => v : pgTypes.getTypeParser(oid, format as "text")),
+};
+
+/** Consulta com datas como texto, no formato que as telas do DM esperam. */
+export async function queryDatasTexto<T extends QueryResultRow = QueryResultRow>(text: string, params: unknown[] = []) {
+  return getPool().query<T>({ text, values: params as unknown[], types: tiposTexto as never });
 }

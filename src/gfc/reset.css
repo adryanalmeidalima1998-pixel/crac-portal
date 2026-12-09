@@ -1,0 +1,25 @@
+/*
+ * Reset das telas de Saúde e performance (o "preflight" do Tailwind), só
+ * dentro de .gfc e com especificidade zero. Vem ANTES de gfc.css para que os
+ * utilitários do Tailwind (também de especificidade baixa, como space-y-*)
+ * prevaleçam sobre ele.
+ */
+:where(.gfc .grid):not([class*="gap-"]) { gap: normal; }
+:where(.gfc) *, :where(.gfc) ::before, :where(.gfc) ::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }
+:where(.gfc) h1, :where(.gfc) h2, :where(.gfc) h3, :where(.gfc) h4, :where(.gfc) p { font-size: inherit; font-weight: inherit; margin: 0; }
+:where(.gfc) a { color: inherit; text-decoration: inherit; }
+:where(.gfc) img, :where(.gfc) svg { display: block; vertical-align: middle; }
+:where(.gfc) img { max-width: 100%; height: auto; }
+:where(.gfc) ol, :where(.gfc) ul { list-style: none; }
+:where(.gfc) table { width: auto; border-collapse: collapse; font-size: inherit; text-indent: 0; border-color: inherit; }
+:where(.gfc) th, :where(.gfc) td { padding: 0; border: 0 solid; text-align: inherit; font-weight: inherit; color: inherit; font-size: inherit; text-transform: none; letter-spacing: inherit; white-space: normal; vertical-align: inherit; }
+:where(.gfc) th { text-align: left; font-weight: bold; }
+:where(.gfc) label { display: inline; flex-direction: initial; gap: initial; font-size: inherit; font-weight: inherit; color: inherit; }
+:where(.gfc) button, :where(.gfc) input, :where(.gfc) select, :where(.gfc) textarea {
+  font: inherit; font-size: 100%; color: inherit; margin: 0; padding: 0; background: transparent; border: 0 solid; border-radius: 0; min-width: 0;
+}
+:where(.gfc) button, :where(.gfc) [role="button"] { cursor: pointer; }
+:where(.gfc) button:disabled { cursor: default; }
+:where(.gfc) textarea { resize: vertical; }
+:where(.gfc) input::placeholder, :where(.gfc) textarea::placeholder { color: #9ca3af; opacity: 1; }
+

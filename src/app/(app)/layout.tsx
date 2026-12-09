@@ -1,14 +1,24 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Nav, type Grupo } from "@/components/nav";
-import { exigirUsuario, PERFIS, podeEditar } from "@/server/auth";
+import { exigirLogin, inicioDe, PERFIS, podeEditar, veFinanceiro, veSaude } from "@/server/auth";
 import { sairAction } from "@/server/actions/auth";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const u = await exigirUsuario();
+  const u = await exigirLogin();
   if (u.trocar_senha) redirect("/trocar-senha");
   const edita = podeEditar(u);
-  const grupos: Grupo[] = [
+  const fin = veFinanceiro(u);
+  const saude: Grupo[] = veSaude(u)
+    ? [{
+        label: "Saúde e performance",
+        itens: [
+          { href: "/dm", label: "Departamento médico", icone: "dm" },
+          { href: "/elenco", label: "Elenco", icone: "elenco" },
+        ],
+      }]
+    : [];
+  const financeiro: Grupo[] = !fin ? [] : [
     {
       label: "Gestão financeira",
       itens: [
@@ -28,7 +38,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/fluxo-de-caixa", label: "Fluxo de caixa", icone: "fluxo" },
       ],
     },
-    ...(edita
+  ];
+  const grupos: Grupo[] = [
+    ...financeiro,
+    ...saude,
+    ...(fin && edita
       ? [{
           label: "Dados",
           itens: [
@@ -52,7 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="shell">
       <aside className="sidebar">
-        <Link href="/" className="brand">
+        <Link href={inicioDe(u)} className="brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/crac-escudo-256.png" alt="" />
           <div>
