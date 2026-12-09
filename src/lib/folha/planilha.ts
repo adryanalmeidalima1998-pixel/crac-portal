@@ -187,14 +187,14 @@ export function lerMes(aba: string, linhas: unknown[][]): Mes | null {
   for (const c of out.conferencias) {
     if (Math.abs(c.planilha - c.conferido) > 0.5)
       out.avisos.push(
-        `${c.grupo}: o total da planilha (linha ${c.linha}, ${c.coluna}) é ${fmt(c.planilha)}, mas as linhas somam ${fmt(c.conferido)} (diferença de ${fmt(c.conferido - c.planilha)}).`,
+        `${c.grupo}: a fórmula de total da planilha (linha ${c.linha}, ${c.coluna}) dava ${fmt(c.planilha)}; o portal recalculou pelas linhas: ${fmt(c.conferido)} (diferença de ${fmt(c.conferido - c.planilha)}).`,
       );
   }
   if (out.totalPlanilha !== null) {
     const r = resumoMes(out);
     if (Math.abs(r.custo - out.totalPlanilha) > 0.5 && Math.abs(r.liquido - out.totalPlanilha) > 0.5)
       out.avisos.push(
-        `Total do mês: a planilha mostra ${fmt(out.totalPlanilha)}, mas os blocos somam ${fmt(r.custo)} (${fmt(r.liquido)} já tirando descontos). Diferença de ${fmt(r.liquido - out.totalPlanilha)}.`,
+        `Total do mês: a planilha dava ${fmt(out.totalPlanilha)}; o portal recalculou pelos blocos: ${fmt(r.custo)} (${fmt(r.liquido)} já tirando descontos), diferença de ${fmt(r.liquido - out.totalPlanilha)}.`,
       );
   }
   const avulsas = out.itens.filter((x) => x.foraDoTotal);
@@ -420,5 +420,9 @@ export function lerBicho(linhas: unknown[][]): Bicho[] {
   return out;
 }
 
-/** O mês tem total da planilha que não confere com a soma das linhas. */
-export const temErroTotal = (avisos: string[]) => avisos.some((a) => /mas (as linhas|os blocos) somam/.test(a));
+/**
+ * A importação corrigiu algum total da planilha (a fórmula dava um valor e o
+ * portal recalculou pelas linhas). Aceita o texto antigo dos avisos também.
+ */
+export const foiCorrigido = (aviso: string) => /o portal recalculou|mas (as linhas|os blocos) somam/.test(aviso);
+export const temErroTotal = (avisos: string[]) => avisos.some(foiCorrigido);

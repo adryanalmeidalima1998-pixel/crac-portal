@@ -69,12 +69,12 @@ describe("aba mensal", () => {
     ]);
     expect(m.totalPlanilha).toBe(40476.24);
     expect(m.avisos.some((a) => a.includes("abaixo do total"))).toBe(true);
-    expect(m.avisos.some((a) => a.includes("mas as linhas somam"))).toBe(false);
+    expect(m.avisos.some((a) => a.includes("o portal recalculou pelas linhas"))).toBe(false);
   });
   it("aponta total de bloco que deixa linhas de fora", () => {
     const errado = marco.map((r) => (r[0] === "TOTAL" && r[6] === 20000 ? ["TOTAL", null, null, null, null, null, 16000] : r));
     const m2 = lerMes("MARÇO", errado)!;
-    expect(m2.avisos.find((a) => a.startsWith("Elenco: o total"))).toMatch(/diferença de R\$\s4\.000,00/);
+    expect(m2.avisos.find((a) => a.startsWith("Elenco: a fórmula de total"))).toMatch(/diferença de R\$\s4\.000,00/);
   });
 });
 

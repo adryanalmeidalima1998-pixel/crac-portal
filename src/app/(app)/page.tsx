@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Barras, GraficoFolha, GraficoMensal, GraficoSaldo } from "@/components/graficos";
 import { COR } from "@/lib/cores";
 import { GRUPOS } from "@/lib/folha/planilha";
-import { temErroTotal } from "@/lib/folha/planilha";
 import { mesCurto, mesLongo } from "@/lib/format";
 import { resumoMeses, type MesResumo } from "@/server/folha/consultas";
 import { FiltroPeriodo, Kpi, PageHead, uuidOuNull, Vazio } from "@/components/ui";
@@ -172,19 +171,12 @@ function PainelFolha({ meses }: { meses: MesResumo[] }) {
   const totalCusto = meses.reduce((a, m) => a + liq(m), 0);
   const totalEntradas = meses.reduce((a, m) => a + m.entradas, 0);
   const media = totalCusto / meses.length;
-  const comErro = meses.filter((m) => temErroTotal(m.avisos));
   const comEntradas = meses.filter((m) => m.entradas > 0);
   const negativos = comEntradas.filter((m) => m.entradas - liq(m) < 0);
   const dados = meses.map((m) => ({ mes: m.competencia, entradas: m.entradas || null, ...Object.fromEntries(GRUPOS.map((g) => [g, m.porGrupo[g] ?? 0])) }));
   const ano = ult.competencia.slice(0, 4);
   return (
     <>
-      {comErro.length > 0 && (
-        <p className="alert alert-error" style={{ marginBottom: 14 }}>
-          A conferência achou total com erro na planilha em {comErro.map((m) => mesLongo(m.competencia)).join(", ")}.{" "}
-          <Link href={`/folha?mes=${comErro[0].competencia}`}>Ver detalhes</Link>
-        </p>
-      )}
       <div className="grid grid-4" style={{ marginBottom: 14 }}>
         <Kpi label={`Custo de ${mesLongo(ult.competencia)}`} valor={moeda(liq(ult))} foot={`${ult.pessoas} pessoas na folha`} cor={COR.receita} />
         <Kpi label="Custo médio mensal" valor={moeda(media)} foot={`${meses.length} meses importados`} cor="#063b5c" />
@@ -205,7 +197,7 @@ function PainelFolha({ meses }: { meses: MesResumo[] }) {
                 const saldo = m.entradas - liq(m);
                 return (
                   <tr key={m.competencia}>
-                    <td><Link href={`/folha?mes=${m.competencia}`}>{mesCurto(m.competencia)}</Link>{comErro.includes(m) && <span title="Total com erro na planilha"> ⚠</span>}</td>
+                    <td><Link href={`/folha?mes=${m.competencia}`}>{mesCurto(m.competencia)}</Link></td>
                     {GRUPOS.map((g) => <td key={g} className="num">{moeda(m.porGrupo[g] ?? 0)}</td>)}
                     <td className="num"><b>{moeda(liq(m))}</b></td>
                     <td className="num">{m.entradas ? moeda(m.entradas) : "-"}</td>

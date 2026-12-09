@@ -60,7 +60,7 @@ export function FolhaImport({ arquivo, hash, meses, plano, bicho, abas, onGeneri
       {meses.length > 0 && (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Mês</th><th className="num">Pessoas</th><th className="num">Custo bruto</th><th className="num">Descontos</th><th className="num">Entradas</th><th className="num">Total na planilha</th><th>Conferência</th></tr></thead>
+            <thead><tr><th>Mês</th><th className="num">Pessoas</th><th className="num">Custo bruto</th><th className="num">Descontos</th><th className="num">Entradas</th><th className="num">Total que a planilha dava</th><th>Portal</th></tr></thead>
             <tbody>
               {meses.map((m) => {
                 const r = resumoMes(m);
@@ -72,7 +72,7 @@ export function FolhaImport({ arquivo, hash, meses, plano, bicho, abas, onGeneri
                     <td className="num">{r.descontos ? moeda(r.descontos) : "-"}</td>
                     <td className="num">{r.entradas ? moeda(r.entradas) : "-"}</td>
                     <td className="num">{m.totalPlanilha !== null ? moeda(m.totalPlanilha) : "-"}</td>
-                    <td>{temErroTotal(m.avisos) ? <span className="badge badge-alerta">Total com erro</span> : <span className="badge badge-ok">Confere</span>}</td>
+                    <td>{temErroTotal(m.avisos) ? <span className="badge badge-atencao" title="A fórmula de total da planilha estava errada; o portal recalculou pelas linhas">Corrigido</span> : <span className="badge badge-ok">Confere</span>}</td>
                   </tr>
                 );
               })}
@@ -87,7 +87,8 @@ export function FolhaImport({ arquivo, hash, meses, plano, bicho, abas, onGeneri
       )}
       {avisos.length > 0 && (
         <details open>
-          <summary style={{ cursor: "pointer", fontWeight: 700 }}>{avisos.length} ponto(s) de atenção na planilha</summary>
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>O que o portal ajustou ao ler a planilha ({avisos.length})</summary>
+          <p className="small muted">Os valores gravados são sempre os calculados pelo portal, linha a linha. Depois de importado, o mês passa a ser mantido aqui: dá para editar, lançar e fechar sem voltar à planilha.</p>
           <ul className="small">{avisos.map((a, i) => <li key={i}>{a}</li>)}</ul>
         </details>
       )}

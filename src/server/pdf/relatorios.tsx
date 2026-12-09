@@ -113,7 +113,6 @@ export function RelatorioExecutivo({ d, gerado }: { d: Awaited<ReturnType<typeof
     leituras.push({ texto: `Em ${mesLongo(ref.competencia)}, os 5 maiores salários concentram ${pct(ref.elenco.top5Pct)} da folha do elenco, e a parte variável (assiduidade, postura, gratificação) é ${pct(ref.elenco.variavelPct)} da remuneração detalhada.` });
   if (c.rescisoes) leituras.push({ texto: `Rescisões (TRCT e multa de FGTS) somam ${moeda(c.rescisoes)} no período.`, tom: "neg" });
   if (ref.acoes) leituras.push({ texto: `A planilha de ${mesLongo(ref.competencia)} tem ${ref.acoes} pendências que pedem ação (contratos, acordos, pagamentos a acertar).`, tom: "neg" });
-  if (erros.length) leituras.push({ texto: `A conferência achou total com erro na planilha em ${erros.map((e) => mesLongo(e.competencia)).join(", ")}. Os números deste relatório usam a soma das linhas.`, tom: "neg" });
 
   // Outras despesas acumuladas por tipo
   const outras = new Map<string, number>();
@@ -209,8 +208,8 @@ export function RelatorioExecutivo({ d, gerado }: { d: Awaited<ReturnType<typeof
         ) : null}
         <SecaoPendencias m={ref} limite={14} soAcoes />
         {erros.length ? (
-          <Secao titulo="Erros de total na planilha" nota="Os números deste relatório usam a soma das linhas">
-            <Leituras itens={erros.flatMap((e) => e.avisos.map((a) => ({ texto: `${cap(mesLongo(e.competencia))}: ${a}`, tom: "neg" as const })))} />
+          <Secao titulo="Correções feitas pelo portal na importação" nota="Totais da planilha antiga recalculados linha a linha">
+            <Leituras itens={erros.flatMap((e) => e.avisos.map((a) => ({ texto: `${cap(mesLongo(e.competencia))}: ${a}`, tom: "neutro" as const })))} />
           </Secao>
         ) : null}
       </Pagina>
@@ -237,7 +236,6 @@ export function RelatorioMes({ d, gerado }: { d: NonNullable<Awaited<ReturnType<
     : { texto: "A planilha deste mês não registra entradas; o saldo do mês não pode ser calculado.", tom: "neutro" });
   if (m.antecipacoes) leituras.push({ texto: `Já foram antecipados ${moeda(m.antecipacoes)}; a coluna "a pagar" soma ${moeda(m.aPagar)}.` });
   if (m.rescisoes) leituras.push({ texto: `Rescisões no mês: ${moeda(m.rescisoes)} (TRCT e multa de FGTS).`, tom: "neg" });
-  if (detalhe.avisos.some((a) => /somam/.test(a))) leituras.push({ texto: `Atenção: ${detalhe.avisos.filter((a) => /somam/.test(a)).join(" ")}`, tom: "neg" });
 
   const grupos = GRUPOS.map((g) => ({ g, itens: detalhe.itens.filter((x) => x.grupo === g && (x.remuneracao || x.a_pagar || x.trct)) })).filter((x) => x.itens.length);
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { serieTemporada } from "@/lib/folha/indicadores";
-import { PARAMETROS_PADRAO, temErroTotal, totaisPlano } from "@/lib/folha/planilha";
+import { foiCorrigido, PARAMETROS_PADRAO, temErroTotal, totaisPlano } from "@/lib/folha/planilha";
 import { baseIndicadores, detalheMes, plano, resumoMeses } from "../folha/consultas";
 
 const ym = /^\d{4}-\d{2}$/;
@@ -14,7 +14,7 @@ export async function dadosExecutivo(de?: string | null, ate?: string | null) {
   const [{ itens, entradas }, resumos, pl] = await Promise.all([baseIndicadores(), resumoMeses(), plano()]);
   const dentro = (c: string) => (!de || !ym.test(de) || c >= de) && (!ate || !ym.test(ate) || c <= ate);
   const serie = serieTemporada(itens.filter((x) => dentro(x.competencia)), entradas.filter((e) => dentro(e.competencia)));
-  const erros = resumos.filter((m) => dentro(m.competencia) && temErroTotal(m.avisos)).map((m) => ({ competencia: m.competencia, avisos: m.avisos.filter((a) => /somam/.test(a)) }));
+  const erros = resumos.filter((m) => dentro(m.competencia) && temErroTotal(m.avisos)).map((m) => ({ competencia: m.competencia, avisos: m.avisos.filter(foiCorrigido) }));
   const totais = pl.itens.length ? totaisPlano(pl.itens, PARAMETROS_PADRAO) : null;
   return { serie, erros, plano: pl, totais };
 }

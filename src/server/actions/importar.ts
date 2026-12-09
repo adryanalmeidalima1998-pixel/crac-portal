@@ -38,6 +38,6 @@ export async function importarFolhaAction(payload: import("../folha/importar").I
   } catch (e) {
     if (e instanceof ZodError) return { ok: false, erro: `Dados inválidos (${e.issues[0]?.path.join(".")}: ${e.issues[0]?.message}).` };
     console.error("[importar folha]", e);
-    return { ok: false, erro: e instanceof Error && /Sessão|perfil|Nada/.test(e.message) ? e.message : "Não foi possível gravar. Tente de novo." };
+    return { ok: false, erro: e instanceof Error && /Sessão|perfil|Nada|mantidos no portal/.test(e.message) ? e.message : "Não foi possível gravar. Tente de novo." };
   }
 }

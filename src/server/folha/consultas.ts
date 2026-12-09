@@ -5,7 +5,7 @@ import { serieTemporada, type EntradaBase, type ItemBase } from "@/lib/folha/ind
 const n = (v: unknown) => (v === null || v === undefined ? 0 : Number(v));
 
 export type MesResumo = {
-  competencia: string; aba: string; pessoas: number; bruto: number; descontos: number; entradas: number;
+  competencia: string; aba: string | null; origem: "planilha" | "portal"; fechado: boolean; pessoas: number; bruto: number; descontos: number; entradas: number;
   rescisoes: number; aPagar: number; totalPlanilha: number | null; avisos: string[];
   porGrupo: Record<string, number>;
 };
@@ -13,7 +13,7 @@ export type MesResumo = {
 /** Um resumo por mês importado, em ordem cronológica. */
 export async function resumoMeses(): Promise<MesResumo[]> {
   const rows = await query(
-    `SELECT to_char(m.competencia,'YYYY-MM') competencia, m.aba, m.total_planilha, m.avisos,
+    `SELECT to_char(m.competencia,'YYYY-MM') competencia, m.aba, m.origem, m.fechado, m.total_planilha, m.avisos,
        (SELECT COUNT(*) FROM folha_itens i WHERE i.mes_id=m.id AND i.grupo <> 'Outras despesas') pessoas,
        (SELECT COALESCE(SUM(remuneracao),0) FROM folha_itens i WHERE i.mes_id=m.id) bruto,
        (SELECT COALESCE(SUM(desconto),0) FROM folha_itens i WHERE i.mes_id=m.id) descontos,
@@ -24,7 +24,7 @@ export async function resumoMeses(): Promise<MesResumo[]> {
      FROM folha_meses m ORDER BY m.competencia`,
   );
   return rows.map((r) => ({
-    competencia: String(r.competencia), aba: String(r.aba), pessoas: n(r.pessoas), bruto: n(r.bruto), descontos: n(r.descontos),
+    competencia: String(r.competencia), aba: r.aba === null ? null : String(r.aba), origem: r.origem as "planilha" | "portal", fechado: !!r.fechado, pessoas: n(r.pessoas), bruto: n(r.bruto), descontos: n(r.descontos),
     entradas: n(r.entradas), rescisoes: n(r.rescisoes), aPagar: n(r.a_pagar),
     totalPlanilha: r.total_planilha === null ? null : n(r.total_planilha), avisos: (r.avisos ?? []) as string[],
     porGrupo: Object.fromEntries(Object.entries((r.por_grupo ?? {}) as Record<string, unknown>).map(([k, v]) => [k, n(v)])),
@@ -39,8 +39,9 @@ export type ItemFolha = {
 
 export async function detalheMes(competencia: string) {
   if (!/^\d{4}-\d{2}$/.test(competencia)) return null;
-  const [m] = await query<{ id: string; aba: string; total_planilha: string | null; avisos: string[] }>(
-    "SELECT id, aba, total_planilha, avisos FROM folha_meses WHERE competencia = $1::date",
+  const [m] = await query<{ id: string; aba: string | null; origem: "planilha" | "portal"; fechado: boolean; fechado_em: string | null; fechado_por: string | null; total_planilha: string | null; avisos: string[] }>(
+    `SELECT m.id, m.aba, m.origem, m.fechado, to_char(m.fechado_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY HH24:MI') fechado_em, u.nome fechado_por, m.total_planilha, m.avisos
+     FROM folha_meses m LEFT JOIN usuarios u ON u.id = m.fechado_por WHERE m.competencia = $1::date`,
     [`${competencia}-01`],
   );
   if (!m) return null;
@@ -51,9 +52,9 @@ export async function detalheMes(competencia: string) {
        FROM folha_itens WHERE mes_id = $1 ORDER BY array_position(ARRAY['Elenco','Prestadores permanentes','Comissão técnica','Outras despesas'], grupo), ordem`,
       [m.id],
     ),
-    query<{ descricao: string; valor: number; linha: number }>("SELECT descricao, valor::float, linha FROM folha_entradas WHERE mes_id=$1 ORDER BY linha", [m.id]),
+    query<{ id: string; descricao: string; valor: number; linha: number }>("SELECT id, descricao, valor::float, linha FROM folha_entradas WHERE mes_id=$1 ORDER BY linha", [m.id]),
   ]);
-  return { aba: m.aba, totalPlanilha: m.total_planilha === null ? null : Number(m.total_planilha), avisos: m.avisos ?? [], itens, entradas };
+  return { id: m.id, aba: m.aba, origem: m.origem, fechado: m.fechado, fechadoEm: m.fechado_em, fechadoPor: m.fechado_por, totalPlanilha: m.total_planilha === null ? null : Number(m.total_planilha), avisos: m.avisos ?? [], itens, entradas };
 }
 
 export async function plano() {
@@ -104,4 +105,16 @@ export async function baseIndicadores() {
 export async function indicadoresFolha() {
   const { itens, entradas } = await baseIndicadores();
   return serieTemporada(itens, entradas);
+}
+
+export async function buscarLinha(id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const [r] = await query<ItemFolha & { competencia: string; fechado: boolean }>(
+    `SELECT i.id, i.grupo, i.linha, i.ordem, i.nome, i.funcao, i.remuneracao::float, i.componentes, i.desconto::float, i.antecipacao::float,
+       i.a_pagar::float, i.trct::float, i.multa_fgts::float, i.outros, i.contrato, i.observacao, i.fora_do_total,
+       to_char(m.competencia,'YYYY-MM') competencia, m.fechado
+     FROM folha_itens i JOIN folha_meses m ON m.id = i.mes_id WHERE i.id = $1`,
+    [id],
+  );
+  return r ?? null;
 }

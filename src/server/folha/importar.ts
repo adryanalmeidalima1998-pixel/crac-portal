@@ -3,6 +3,7 @@ import { z } from "zod";
 import { GRUPOS } from "@/lib/folha/planilha";
 import { transaction } from "../db";
 import type { Usuario } from "../auth";
+import { mesesProtegidos } from "./edicao";
 
 const num = z.number().finite().nullable();
 const Item = z.object({
@@ -54,6 +55,11 @@ export async function gravarFolha(u: Usuario, input: ImportacaoFolhaInput) {
   const d = ImportacaoFolha.parse(input);
   if (!d.meses.length && !d.plano?.length && !d.abas.length) throw new Error("Nada para importar.");
   return transaction(async (c) => {
+    // Depois de importado, o mês é mantido no portal: a planilha não passa por cima
+    // de mês fechado nem de mês criado aqui.
+    const protegidos = await mesesProtegidos(c, d.meses.map((m) => `${d.ano}-${String(m.mes).padStart(2, "0")}`));
+    if (protegidos.length)
+      throw new Error(`Nada para importar: os meses ${protegidos.join(", ")} já são mantidos no portal (fechados ou lançados aqui). Tire essas abas ou reabra os meses.`);
     const itens = d.meses.reduce((a, m) => a + m.itens.length + m.entradas.length, 0) + (d.plano?.length ?? 0);
     const { rows } = await c.query<{ id: string }>(
       `INSERT INTO importacoes (arquivo, aba, sha256, linhas_lidas, linhas_importadas, linhas_ignoradas, mapeamento, avisos, criado_por)

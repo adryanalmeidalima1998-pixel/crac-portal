@@ -184,3 +184,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .pdf-card { display: flex; flex-direction: column; gap: 10px; border-top: 3px solid var(--accent); }
 .pdf-card .toolbar { margin-top: auto; }
 .pendencia-tipo { font-weight: 700; white-space: nowrap; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; flex-direction: row; }
+.check input { width: auto; }
+.linha-acoes { white-space: nowrap; text-align: right; }
+.linha-acoes a, .linha-acoes button { margin-left: 4px; }
+.mes-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

@@ -92,7 +92,7 @@ export default async function RelatorioFolha({ searchParams }: { searchParams: P
 
         {meses.some((m) => m.avisos.length) && (
           <div className="report-section">
-            <h2>Conferência da planilha</h2>
+            <h2>Ajustes feitos pelo portal na importação</h2>
             <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
               {meses.flatMap((m) => m.avisos.map((a, i) => <li key={m.competencia + i}><b>{mesCurto(m.competencia)}:</b> {a}</li>))}
             </ul>
