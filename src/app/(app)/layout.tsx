@@ -37,6 +37,37 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(pode(u, "elenco") ? [{ href: "/elenco", label: "Elenco", icone: "elenco" as const }] : []),
   ];
   if (futebol.length) grupos.push({ label: "Futebol", itens: futebol });
+  if (pode(u, "scouting")) {
+    grupos.push(
+      {
+        label: "Scouting",
+        itens: [
+          { href: "/scouting", label: "Central de scouting", icone: "central", exato: true },
+          { href: "/scouting/ligas", label: "Ligas e rankings", icone: "ligas" },
+          { href: "/scouting/ranking-perfis", label: "Ranking por perfil", icone: "ranking" },
+          { href: "/scouting/busca", label: "Busca avançada", icone: "busca" },
+          { href: "/scouting/jovens", label: "Jovens Sub-20", icone: "jovens" },
+          { href: "/scouting/data-lab", label: "Data Lab", icone: "datalab" },
+          { href: "/scouting/evolucao", label: "Evolução", icone: "evolucao" },
+          { href: "/scouting/comparar", label: "Comparar atletas", icone: "comparar" },
+          { href: "/scouting/mapa", label: "Mapa de perfis (ML)", icone: "mapa" },
+          { href: "/scouting/base-radar", label: "Base Radar", icone: "radar" },
+        ],
+      },
+      {
+        label: "Minha área de scouting",
+        itens: [
+          { href: "/scouting/listas-preferenciais", label: "Listas preferenciais", icone: "listas" },
+          { href: "/scouting/times-shadow", label: "Times Shadow", icone: "shadow" },
+          { href: "/scouting/carteira", label: "Carteira e alvos", icone: "carteira" },
+          { href: "/scouting/pareceres", label: "Pareceres", icone: "pareceres" },
+          ...(u.perfil === "admin" || u.perfil === "presidencia"
+            ? [{ href: "/scouting/importacoes", label: "Importar base Wyscout", icone: "importar" as const }]
+            : []),
+        ],
+      },
+    );
+  }
   if (podeEditar(u))
     grupos.push({
       label: "Dados",
@@ -52,7 +83,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     grupos.push({
       label: "Próximos módulos",
       itens: [
-        { href: "#futebol", label: "Scouting", icone: "futebol", breve: true },
         { href: "#juridico", label: "Jurídico", icone: "juridico", breve: true },
         { href: "#comercial", label: "Comercial", icone: "comercial", breve: true },
         { href: "#socio", label: "Sócio-torcedor", icone: "socio", breve: true },

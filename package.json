@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
+    "drizzle-orm": "^0.45.4",
     "geist": "^1.9.2",
     "lucide-react": "^1.89.0",
     "next": "^16.4.6",
