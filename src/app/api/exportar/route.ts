@@ -1,0 +1,19 @@
+import { usuarioAtual } from "@/server/auth";
+import { excel, respostaExcel } from "@/server/excel";
+import { exportar } from "@/server/finance/lancamentos";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  if (!(await usuarioAtual())) return new Response("Entre no portal.", { status: 401 });
+  const sp = Object.fromEntries(new URL(request.url).searchParams);
+  const linhas = await exportar(sp);
+  const buf = await excel([{
+    nome: "Lançamentos",
+    linhas: [
+      ["Tipo", "Competência", "Vencimento", "Pagamento", "Descrição", "Fornecedor/cliente", "Documento", "Categoria", "Centro de custo", "Conta", "Situação", "Valor"],
+      ...linhas.map((l) => [l.tipo, l.competencia, l.vencimento, l.pagamento, l.descricao, l.contraparte, l.documento, l.categoria, l.centro, l.conta, l.atrasado ? "em atraso" : l.situacao, l.valor]),
+    ],
+  }]);
+  return respostaExcel(buf, "lancamentos-crac.xlsx");
+}
