@@ -50,6 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           { href: "/scouting/data-lab", label: "Data Lab", icone: "datalab" },
           { href: "/scouting/evolucao", label: "Evolução", icone: "evolucao" },
           { href: "/scouting/comparar", label: "Comparar atletas", icone: "comparar" },
+          { href: "/scouting/comparacao", label: "Comparação por jogos", icone: "jogos" },
           { href: "/scouting/mapa", label: "Mapa de perfis (ML)", icone: "mapa" },
           { href: "/scouting/base-radar", label: "Base Radar", icone: "radar" },
         ],
@@ -61,6 +62,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           { href: "/scouting/times-shadow", label: "Times Shadow", icone: "shadow" },
           { href: "/scouting/carteira", label: "Carteira e alvos", icone: "carteira" },
           { href: "/scouting/pareceres", label: "Pareceres", icone: "pareceres" },
+          { href: "/scouting/relatorios", label: "Relatórios de jogadores", icone: "relatorios" },
+          { href: "/scouting/monitoramento", label: "Monitoramento", icone: "monitoramento" },
           ...(u.perfil === "admin" || u.perfil === "presidencia"
             ? [{ href: "/scouting/importacoes", label: "Importar base Wyscout", icone: "importar" as const }]
             : []),

@@ -17,6 +17,8 @@
     "@react-pdf/renderer": "^4.9.2",
     "drizzle-orm": "^0.45.4",
     "geist": "^1.9.2",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.89.0",
     "next": "^16.4.6",
     "papaparse": "^5.7.0",
@@ -27,6 +29,7 @@
     "recharts": "^3.11.3",
     "server-only": "^0.0.1",
     "write-excel-file": "^4.1.10",
+    "xlsx": "^0.18.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

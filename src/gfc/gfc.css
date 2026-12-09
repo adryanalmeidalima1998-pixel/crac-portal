@@ -11,6 +11,9 @@
 @source "../app/(app)/dm";
 @source "../app/(app)/elenco";
 @source "./";
+@source "../cig";
+@source "../app/(app)/scouting/comparacao";
+@source "../app/(app)/scouting/monitoramento";
 
 @theme {
   --font-display: var(--font), "Arial Narrow", sans-serif;
@@ -47,6 +50,8 @@
   color: var(--gfc-text);
   margin: -28px -32px -48px;
 }
+/* Relatórios de jogadores: ficam dentro da margem normal do portal. */
+.gfc.cig-scope { margin: 0; }
 .gfc .bc { font-family: var(--font-display) !important; }
 .gfc .font-display { font-family: var(--font-display); }
 .gfc-scroll-x { scrollbar-width: none; }
