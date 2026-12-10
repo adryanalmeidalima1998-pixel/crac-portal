@@ -109,11 +109,14 @@ export const MODULOS: Modulo[] = [
   },
   {
     id: "juridico", nome: "Jurídico e Contratos", descricao: "Modelos, minutas, contratos vigentes e vencimentos", area: "juridico", icone: "juridico",
-    inicio: "/juridico", rotas: ["/juridico"], implantacao: true,
+    inicio: "/juridico/contratos", rotas: ["/juridico"],
     grupos: [{ label: "Contratos", telas: [
-      { href: "/juridico", label: "Visão do módulo", icone: "juridico", exato: true },
-      { href: "#minutas", label: "Gerar minuta", icone: "pareceres", breve: true },
-      { href: "#contratos", label: "Contratos vigentes", icone: "listas", breve: true },
+      { href: "/juridico/minutas", label: "Minutas", icone: "pareceres" },
+      { href: "/juridico/minutas/nova", label: "Gerar minuta", icone: "importar", perfis: ["admin", "presidencia", "juridico", "comercial", "executivo"] },
+      { href: "/juridico/contratos", label: "Contratos", icone: "listas" },
+      { href: "/juridico/contratos?vencendo=1", label: "Vencimentos (60 dias)", icone: "agenda" },
+      { href: "/juridico/modelos", label: "Modelos de Word", icone: "cadastros", perfis: ["admin", "presidencia", "juridico"] },
+      { href: "/juridico/tipos", label: "Tipos e regras financeiras", icone: "orcamento", perfis: ["admin", "presidencia"] },
     ] }],
   },
   {
@@ -121,6 +124,7 @@ export const MODULOS: Modulo[] = [
     inicio: "/comercial", rotas: ["/comercial"], implantacao: true,
     grupos: [{ label: "Comercial", telas: [
       { href: "/comercial", label: "Visão do módulo", icone: "comercial", exato: true },
+      { href: "/juridico/contratos?tipo=patrocinio", label: "Contratos de patrocínio", icone: "carteira" },
       { href: "#patrocinios", label: "Patrocinadores e cotas", icone: "carteira", breve: true },
       { href: "#funil", label: "Funil de negociação", icone: "evolucao", breve: true },
     ] }],
@@ -130,6 +134,7 @@ export const MODULOS: Modulo[] = [
     inicio: "/patrimonio", rotas: ["/patrimonio"], implantacao: true,
     grupos: [{ label: "Patrimônio", telas: [
       { href: "/patrimonio", label: "Visão do módulo", icone: "patrimonio", exato: true },
+      { href: "/juridico/contratos?tipo=locacao", label: "Contratos de locação", icone: "listas" },
       { href: "#imoveis", label: "Imóveis e espaços", icone: "obras", breve: true },
       { href: "#bens", label: "Bens patrimoniais", icone: "cadastros", breve: true },
     ] }],
@@ -139,6 +144,7 @@ export const MODULOS: Modulo[] = [
     inicio: "/elenco", rotas: ["/elenco", "/futebol"],
     grupos: [{ label: "Futebol", telas: [
       { href: "/elenco", label: "Elenco", icone: "elenco" },
+      { href: "/juridico/contratos?tipo=imagem_atleta", label: "Contratos de imagem", icone: "pareceres" },
       { href: "#agenda", label: "Agenda, treinos e jogos", icone: "agenda", breve: true },
     ] }],
   },

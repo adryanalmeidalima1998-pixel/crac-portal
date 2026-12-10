@@ -3,7 +3,7 @@
  * Arquivo puro (sem servidor) para servir ao menu, às telas e aos testes. A validação
  * de verdade acontece no servidor, que chama estas mesmas funções.
  */
-export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado";
+export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado" | "juridico" | "comercial";
 
 /** Áreas (módulos). "dm" é Saúde e performance; "usuarios" é Configurações. */
 export type Area =
@@ -21,13 +21,15 @@ const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
   presidencia: { ...TODAS_EDITAR },
   // "compras: ler" dá acesso às requisições (abrir e acompanhar as próprias); o que cada um faz lá dentro
   // é decidido pelas ações abaixo e pelas alçadas de aprovação.
-  financeiro: { financeiro: "editar", compras: "ler" },
-  executivo: { dm: "ler", elenco: "editar", scouting: "editar", compras: "ler" },
+  financeiro: { financeiro: "editar", compras: "ler", juridico: "ler" },
+  executivo: { dm: "ler", elenco: "editar", scouting: "editar", compras: "ler", juridico: "ler" },
   saude: { dm: "editar", compras: "ler" },
   comissao: { dm: "ler", elenco: "ler", compras: "ler" },
   administrativo: {},
   compras: { compras: "editar", estoque: "ler" },
   almoxarifado: { estoque: "editar", compras: "ler" },
+  juridico: { juridico: "editar", comercial: "ler", patrimonio: "ler" },
+  comercial: { comercial: "editar", juridico: "ler" },
 };
 
 export const acessoArea = (perfil: Perfil, area: Area): Nivel | null => ACESSO[perfil]?.[area] ?? null;
@@ -37,10 +39,10 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 };
 
 /** Recursos com controle por ação. */
-export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque";
+export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos";
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
-  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber";
+  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   "fin.titulos": {
@@ -79,6 +81,14 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     compras: ["ver_todas", "incluir", "cancelar", "receber"],
     financeiro: ["ver_todas"],
   },
+  // Contratos: quem elabora depende do tipo (elaboraTipo); revisar é do jurídico, aprovar da presidência
+  // (regras em lib/juridico/contratos); "ativar" é a ativação financeira manual ou o reprocessamento.
+  "jur.contratos": {
+    admin: ["ver_todas", "ativar"],
+    presidencia: ["ver_todas", "ativar"],
+    juridico: ["ver_todas"],
+    financeiro: ["ver_todas", "ativar"],
+  },
   "est.estoque": {
     // receber: entrada de material do pedido; baixar: saída com motivo e destino; estornar: movimentos do próprio estoque.
     admin: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar"],
@@ -92,3 +102,8 @@ export const permite = (perfil: Perfil, recurso: Recurso, acao: Acao) => ACOES[r
 
 /** Administrador enxerga todas as entidades; os demais, só as vinculadas ao usuário. */
 export const veTodasEntidades = (perfil: Perfil) => perfil === "admin";
+
+/** Módulo de cada tipo de contrato -> quem elabora a minuta (além de jurídico, presidência e administrador). */
+const ELABORA: Record<string, Perfil[]> = { comercial: ["comercial"], patrimonio: [], futebol: ["executivo"], administrativo: [] };
+export const elaboraTipo = (perfil: Perfil, modulo: string) =>
+  perfil === "admin" || perfil === "presidencia" || perfil === "juridico" || (ELABORA[modulo] ?? []).includes(perfil);

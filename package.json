@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
+    "docx": "^9.16.2",
+    "docxtemplater": "^3.71.1",
     "drizzle-orm": "^0.45.4",
     "geist": "^1.9.2",
     "jspdf": "^4.2.1",
@@ -24,6 +26,7 @@
     "next": "^16.4.6",
     "papaparse": "^5.7.0",
     "pg": "^8.23.1",
+    "pizzip": "^3.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "read-excel-file": "^9.3.25",

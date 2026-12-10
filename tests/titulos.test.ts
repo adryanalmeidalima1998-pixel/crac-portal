@@ -75,8 +75,9 @@ describe("permissões e módulos", () => {
     const ids = (p: Parameters<typeof modulosDo>[0]) => modulosDo(p).map((m) => m.id);
     // Desde a etapa 2, quem pede compras (saúde, financeiro, executivo, comissão) também entra em Compras.
     expect(ids("saude")).toEqual(["compras", "saude"]);
-    expect(ids("financeiro")).toEqual(["financeiro", "compras"]);
-    expect(ids("executivo")).toEqual(["compras", "futebol", "saude", "scouting"]);
+    // Desde a etapa 5, financeiro (ativa parcelas de contratos) e executivo (contratos de imagem) também entram em Jurídico.
+    expect(ids("financeiro")).toEqual(["financeiro", "compras", "juridico"]);
+    expect(ids("executivo")).toEqual(["compras", "juridico", "futebol", "saude", "scouting"]);
     expect(ids("administrativo")).toEqual([]);
     expect(ids("admin")).toContain("configuracoes");
     expect(ids("presidencia")).not.toContain("configuracoes");

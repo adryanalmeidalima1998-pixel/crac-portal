@@ -1,5 +1,2 @@
-import { ModuloEmImplantacao } from "@/components/modulo-implantacao";
-
-export default function Page() {
-  return <ModuloEmImplantacao id="juridico" />;
-}
+import { redirect } from "next/navigation";
+export default function Juridico() { redirect("/juridico/contratos"); }

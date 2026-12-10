@@ -31,6 +31,8 @@ export function NovoUsuario() {
             <option value="comissao">Comissão técnica (consulta DM e elenco; pede compras)</option>
             <option value="compras">Compras (requisições, necessidades de compra e fornecedores)</option>
             <option value="almoxarifado">Almoxarifado (estoque, entregas e entradas)</option>
+            <option value="juridico">Jurídico (minutas, revisão e contratos)</option>
+            <option value="comercial">Comercial e marketing (patrocínios)</option>
             <option value="administrativo">Administrativo (sem módulos por enquanto)</option>
             <option value="admin">Administrador (tudo, inclusive usuários)</option>
           </select>

@@ -6,6 +6,8 @@ import { pendenciasFinanceiras } from "./finance/titulos";
 import { pendenciasCompras } from "./compras/requisicoes";
 import { itensParaPedido, pendenciasPedidos } from "./compras/pedidos";
 import { pedidosAReceber } from "./compras/recebimentos";
+import { pendenciasContratos } from "./juridico/contratos";
+import { podeArea } from "@/lib/permissoes";
 import { permite } from "@/lib/permissoes";
 import { hojeBR } from "@/lib/periodo";
 import { moeda } from "@/lib/format";
@@ -70,6 +72,19 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
     if (cmp.entregas)
       out.push({ id: "est-entregas", modulo: "Estoque", nivel: "alerta", qtd: cmp.entregas, titulo: "Entregas do almoxarifado a confirmar",
         detalhe: `${cmp.entregas} item(ns) reservados para requisições aprovadas`, href: "/estoque/entregas" });
+  }
+  if (podeArea(u.perfil, "juridico")) {
+    const j = await pendenciasContratos(u).catch(() => null);
+    const add = (id: string, qtd: number, titulo: string, href: string, nivel: "alerta" | "atencao" = "alerta") => {
+      if (qtd) out.push({ id, modulo: "Jurídico", nivel, qtd, titulo, detalhe: `${qtd} contrato(s)`, href });
+    };
+    if (j) {
+      add("jur-revisar", j.revisar, "Minutas aguardando revisão jurídica", "/juridico/minutas?status=em_revisao");
+      add("jur-aprovar", j.aprovar, "Contratos revisados aguardando sua aprovação", "/juridico/minutas?status=revisado");
+      add("jur-assinar", j.assinar, "Contratos aprovados aguardando assinatura", "/juridico/minutas?status=aprovado");
+      add("jur-ativar", j.ativar, "Contratos assinados ainda não ativados no financeiro", "/juridico/contratos?status=assinado");
+      add("jur-vencendo", j.vencendo, "Contratos vencendo em 60 dias", "/juridico/contratos?vencendo=1", "atencao");
+    }
   }
   if (u.perfil === "admin" || u.perfil === "presidencia") {
     for (const p of await pendenciasConfiguracao())
