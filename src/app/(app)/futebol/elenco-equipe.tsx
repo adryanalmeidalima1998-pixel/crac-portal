@@ -7,15 +7,19 @@ import { exigirArea } from "@/server/auth";
 import { SLOTS, elenco, minhasEquipes } from "@/server/futebol/elenco";
 import { disponibilidade, podeSaude } from "@/server/saude/disponibilidade";
 import { SITUACOES } from "@/lib/saude/disponibilidade";
+import { listarTemporadas, temporadaAtual } from "@/server/configuracao";
 
-export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: string } }) {
+export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: string; temporada?: string } }) {
   const u = await exigirArea("elenco");
   if (!permite(u.perfil, "fut.futebol", "ver")) notFound();
   const tipo = sp.tipo === "base" ? "base" : sp.tipo === "profissional" ? "profissional" : null;
   const eqs = (await minhasEquipes(u)).filter((e) => !tipo || e.tipo === tipo);
   const equipe = eqs.find((e) => e.id === sp.equipe) ?? eqs[0];
   if (!equipe) return (<><PageHead titulo={tipo === "base" ? "Base" : "Profissional"} /><Vazio titulo="Nenhuma equipe sua aqui"><p className="small">Você vê só as equipes em que está na comissão técnica.</p></Vazio></>);
-  const l = await elenco(u, [equipe.id]);
+  const [atual, temporadas] = await Promise.all([temporadaAtual(), listarTemporadas()]);
+  const temporada = temporadas.some((t) => String(t.ano) === sp.temporada) ? Number(sp.temporada) : atual;
+  const l = await elenco(u, [equipe.id], temporada === atual ? null : temporada);
+  const base = tipo ? `/futebol/${tipo}` : "/futebol/elenco";
   // Etapa 10: a disponibilidade do DM (só situação e previsão) aparece no elenco para o planejamento.
   const disp = new Map((podeSaude(u, "disponibilidade") ? await disponibilidade(u, { equipe: equipe.id }) : []).map((d) => [d.atleta_id, d]));
   const Disp = ({ id }: { id: number }) => { const d = disp.get(id); return d && d.situacao !== "disponivel" ? <span className={`disp disp-${d.situacao}`} style={{ marginLeft: 4 }} title={d.previsao_retorno ? `Retorno previsto ${data(d.previsao_retorno)}` : undefined}>{SITUACOES[d.situacao]}</span> : null; };
@@ -26,9 +30,21 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
         <Link className="btn btn-ghost" href={`/futebol?equipe=${equipe.id}`}>Agenda</Link>
         {podeSaude(u, "disponibilidade") && <Link className="btn btn-ghost" href={`/saude/disponibilidade?equipe=${equipe.id}`}>Disponibilidade</Link>}
       </PageHead>
-      {eqs.length > 1 && <div className="toolbar no-print" style={{ marginBottom: 12 }}>
-        {eqs.map((e) => <Link key={e.id} className="chip" aria-current={e.id === equipe.id ? "true" : undefined} href={`${tipo ? `/futebol/${tipo}` : "/futebol/elenco"}?equipe=${e.id}`}>{e.nome}</Link>)}
-      </div>}
+      <div className="toolbar no-print" style={{ marginBottom: 12, justifyContent: "space-between" }}>
+        <div className="toolbar">
+          {eqs.length > 1 && eqs.map((e) => <Link key={e.id} className="chip" aria-current={e.id === equipe.id ? "true" : undefined} href={`${base}?equipe=${e.id}&temporada=${temporada}`}>{e.nome}</Link>)}
+        </div>
+        <form className="toolbar" action={base}>
+          <input type="hidden" name="equipe" value={equipe.id} />
+          <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>Temporada
+            <select name="temporada" defaultValue={String(temporada)} aria-label="Temporada">
+              {temporadas.map((t) => <option key={t.ano} value={t.ano}>{t.ano}{t.atual ? " (atual)" : ""}</option>)}
+            </select>
+          </label>
+          <button className="btn btn-dark btn-sm">Ver</button>
+        </form>
+      </div>
+      {temporada !== atual && <p className="alert alert-info" style={{ marginBottom: 12 }}>Temporada {temporada}: quem esteve nesta equipe naquele ano, inclusive quem já saiu ou subiu (marcado como encerrado).</p>}
       {l.length === 0 ? <Vazio titulo="Nenhum atleta nesta equipe" /> : (
         <>
           <div className="campo-grid" style={{ marginBottom: 14 }}>
@@ -37,7 +53,7 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
               return (
                 <div key={s.id} className="campo-caixa">
                   <h3>{s.label}</h3>
-                  {at.length ? at.map((a) => <div key={a.id}><Link href={`/futebol/atletas/${a.id}`}>{a.numero != null ? `${a.numero} · ` : ""}{a.nome}</Link>{a.promovido && <span className="badge badge-info" style={{ marginLeft: 4 }}>promovido</span>}<Disp id={a.id} /></div>)
+                  {at.length ? at.map((a) => <div key={a.id}><Link href={`/futebol/atletas/${a.id}`}>{a.numero != null ? `${a.numero} · ` : ""}{a.nome}</Link>{a.promovido && <span className="badge badge-info" style={{ marginLeft: 4 }}>promovido</span>}{a.encerrado && <span className="badge badge-muted" style={{ marginLeft: 4 }}>encerrado</span>}<Disp id={a.id} /></div>)
                     : <span className="small muted">-</span>}
                 </div>
               );

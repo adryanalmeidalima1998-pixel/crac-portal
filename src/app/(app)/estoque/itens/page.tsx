@@ -10,11 +10,12 @@ import { listarItens } from "@/server/estoque";
 export const metadata = { title: "Itens e saldos" };
 const qbr = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
 
-export default async function Itens({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function Itens({ searchParams }: { searchParams: Promise<{ q?: string; abaixo?: string }> }) {
   const u = await exigirArea("estoque");
   if (!permite(u.perfil, "est.estoque", "ver")) notFound();
   const sp = await searchParams;
-  const itens = await listarItens({ q: sp.q });
+  const todos = await listarItens({ q: sp.q });
+  const itens = sp.abaixo ? todos.filter((i) => i.estoque_minimo > 0 && i.disponivel < i.estoque_minimo) : todos;
   const cadastra = permite(u.perfil, "est.estoque", "cadastrar");
   const movimenta = permite(u.perfil, "est.estoque", "movimentar");
   return (
@@ -31,6 +32,7 @@ export default async function Itens({ searchParams }: { searchParams: Promise<{ 
       )}
       <form className="card toolbar no-print" style={{ marginBottom: 14, padding: 12 }}>
         <input name="q" placeholder="Código, descrição ou categoria" defaultValue={sp.q ?? ""} style={{ minWidth: 240 }} aria-label="Buscar" />
+        <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="abaixo" value="1" defaultChecked={!!sp.abaixo} /> Só abaixo do mínimo</label>
         <button className="btn btn-dark btn-sm">Filtrar</button>
         <Link className="btn btn-ghost btn-sm" href="/estoque/itens">Limpar</Link>
       </form>

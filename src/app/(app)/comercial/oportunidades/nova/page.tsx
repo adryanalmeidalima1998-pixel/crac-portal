@@ -1,8 +1,8 @@
+import { temporadaAtual } from "@/server/configuracao";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
 import { OportunidadeForm } from "@/components/oportunidade-forms";
-import { hojeBR } from "@/lib/periodo";
 import { permite } from "@/lib/permissoes";
 import { exigirArea } from "@/server/auth";
 import { opcoesOportunidade } from "@/server/comercial/crm";
@@ -16,7 +16,7 @@ export default async function Nova() {
   return (
     <>
       <PageHead titulo="Nova oportunidade" kicker="Patrocinador do cadastro de parceiros"><Link className="btn btn-ghost" href="/comercial/funil">Voltar</Link></PageHead>
-      <div className="card"><OportunidadeForm o={null} parceiros={op.parceiros} usuarios={op.usuarios} temporada={Number(hojeBR().iso.slice(0, 4)) + 1} /></div>
+      <div className="card"><OportunidadeForm o={null} parceiros={op.parceiros} usuarios={op.usuarios} temporada={await temporadaAtual()} /></div>
     </>
   );
 }

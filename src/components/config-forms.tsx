@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { resolverPendenciaAction, salvarCentroAction, salvarEntidadeAction, salvarNaturezaAction, type Estado } from "@/server/actions/cadastros";
+import { configAction } from "@/server/actions/configuracao";
 
 function Retorno({ estado }: { estado: Estado }) {
   if (estado?.erro) return <p className="alert alert-error" role="alert">{estado.erro}</p>;
@@ -74,6 +75,20 @@ export function NaturezaForm({ n }: { n: Nat | null }) {
       </div>
       {n?.id && <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="ativo" defaultChecked={n.ativo} /> Ativa</label>}
       <div className="toolbar"><button className="btn btn-sm" disabled={pendente}>{pendente ? "Salvando..." : n?.id ? "Salvar" : "Criar natureza"}</button></div>
+    </form>
+  );
+}
+
+/** Formulário genérico de Configurações (temporadas, numeração). */
+export function FormCfg({ campos, rotulo, children, inline }: { campos: Record<string, string>; rotulo: string; children?: React.ReactNode; inline?: boolean }) {
+  const [estado, act, pendente] = useActionState(configAction, null);
+  return (
+    <form action={act} className={inline ? "toolbar" : "stack"} data-acao={campos.acao}>
+      {estado?.erro && <p className="alert alert-error" role="alert">{estado.erro}</p>}
+      {estado?.ok && <p className="alert alert-success" role="status">{estado.ok}</p>}
+      {Object.entries(campos).map(([n, v]) => <input key={n} type="hidden" name={n} value={v} />)}
+      {children}
+      <div className={inline ? undefined : "toolbar"}><button className="btn btn-sm" disabled={pendente}>{pendente ? "..." : rotulo}</button></div>
     </form>
   );
 }

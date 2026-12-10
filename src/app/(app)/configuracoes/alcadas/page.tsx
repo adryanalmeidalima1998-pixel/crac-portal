@@ -1,7 +1,7 @@
 import { PageHead } from "@/components/ui";
 import { AlcadaForm, RegrasCompraForm } from "@/components/estoque-forms";
 import { moeda } from "@/lib/format";
-import { exigirArea, PERFIS } from "@/server/auth";
+import { exigirConfig, PERFIS } from "@/server/auth";
 import { query } from "@/server/db";
 import { alcadasAtivas } from "@/server/compras/requisicoes";
 import { naturezaPadrao, parametrosCompra } from "@/server/compras/pedidos";
@@ -11,7 +11,7 @@ export const metadata = { title: "Alçadas de compras" };
 
 /** Quem aprova requisições de compra, até quanto e em quais centros de custo. Ninguém aprova a própria requisição. */
 export default async function Alcadas() {
-  await exigirArea("usuarios", "editar");
+  await exigirConfig("alcadas");
   const [lista, usuarios, centros, regras, naturezas, natureza] = await Promise.all([
     alcadasAtivas(),
     query<{ id: string; nome: string }>("SELECT id, nome FROM usuarios WHERE ativo ORDER BY nome"),

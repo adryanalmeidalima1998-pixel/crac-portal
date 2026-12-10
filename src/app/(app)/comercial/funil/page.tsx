@@ -1,3 +1,4 @@
+import { temporadaAtual } from "@/server/configuracao";
 import Link from "next/link";
 import { PageHead } from "@/components/ui";
 import { data, moeda } from "@/lib/format";
@@ -13,7 +14,7 @@ export const metadata = { title: "Funil comercial" };
 export default async function Funil({ searchParams }: { searchParams: Promise<{ temporada?: string; meus?: string; q?: string }> }) {
   const u = await exigirArea("comercial");
   const sp = await searchParams;
-  const temporada = sp.temporada === "todas" ? null : Number(sp.temporada) || Number(hojeBR().iso.slice(0, 4)) + 1;
+  const temporada = sp.temporada === "todas" ? null : Number(sp.temporada) || (await temporadaAtual());
   const cartoes = await funil(u, { temporada, responsavel: sp.meus === "1" ? "eu" : null, q: sp.q });
   const hoje = hojeBR().iso;
   return (

@@ -1,6 +1,6 @@
 import { PageHead } from "@/components/ui";
 import { ResolverPendencia } from "@/components/config-forms";
-import { exigirArea } from "@/server/auth";
+import { exigirConfig } from "@/server/auth";
 import { pendenciasConfiguracao } from "@/server/cadastros";
 import { gravacaoLiberada } from "@/server/finance/titulos";
 
@@ -8,7 +8,7 @@ export const metadata = { title: "Configurações" };
 
 /** Decisões que dependem do clube, registradas como pendência até alguém resolver. */
 export default async function Configuracoes() {
-  await exigirArea("usuarios", "editar");
+  await exigirConfig("pendencias");
   const lista = await pendenciasConfiguracao(false);
   return (
     <>

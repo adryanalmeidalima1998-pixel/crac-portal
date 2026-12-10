@@ -1,13 +1,13 @@
 import { PageHead } from "@/components/ui";
 import { NovaSenha, NovoUsuario } from "@/components/usuarios-forms";
-import { exigirUsuario, PERFIS, type Perfil } from "@/server/auth";
+import { exigirConfig, PERFIS, type Perfil } from "@/server/auth";
 import { ativarAction } from "@/server/actions/usuarios";
 import { query } from "@/server/db";
 
 export const metadata = { title: "Usuários" };
 
 export default async function Usuarios() {
-  const eu = await exigirUsuario("admin");
+  const eu = await exigirConfig("usuarios");
   const lista = await query<{ id: string; nome: string; email: string; perfil: Perfil; ativo: boolean; trocar_senha: boolean }>(
     "SELECT id, nome, email, perfil, ativo, trocar_senha FROM usuarios ORDER BY ativo DESC, nome",
   );

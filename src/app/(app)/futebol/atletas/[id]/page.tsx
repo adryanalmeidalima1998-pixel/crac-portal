@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { temporadaAtual } from "@/server/configuracao";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
 import { FormAcao } from "@/components/futebol-forms";
@@ -20,7 +21,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
   if (!a) notFound();
   const sp = await searchParams;
   const h = hojeBR().iso;
-  const temporada = Number(h.slice(0, 4)) + (h.slice(5, 7) >= "11" ? 1 : 0);
+  const temporada = await temporadaAtual();
   const parceiros = a.pode_mover ? await query<{ id: string; nome: string }>("SELECT id, nome FROM parceiros WHERE ativo AND 'atleta' = ANY(papeis) ORDER BY nome") : [];
   return (
     <>

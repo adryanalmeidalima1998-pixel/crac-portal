@@ -226,7 +226,7 @@ export async function pendenciasConfiguracao(apenasAbertas = true) {
 }
 
 export async function resolverPendencia(u: Usuario, chave: string, resolucao: string) {
-  if (u.perfil !== "admin") throw new ErroCadastro("Só o administrador registra decisões de configuração.");
+  if (!permite(u.perfil, "cfg.config", "pendencias")) throw new ErroCadastro("Só o administrador e a presidência registram decisões de configuração.");
   const r = resolucao.trim();
   if (r.length < 5) throw new ErroCadastro("Descreva a decisão tomada.");
   await query("UPDATE pendencias_configuracao SET resolvida_em = now(), resolvida_por = $2, resolucao = $3 WHERE chave = $1 AND resolvida_em IS NULL", [chave, u.id, r.slice(0, 1000)]);

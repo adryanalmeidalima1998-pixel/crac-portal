@@ -79,10 +79,12 @@ describe("permissões e módulos", () => {
     // Etapa 6: o financeiro consulta o painel comercial (contratado, a receber e recebido dos patrocínios).
     // Etapa 7: o financeiro consulta o Patrimônio (aluguéis e custo das manutenções); o administrativo opera a CRAC Propriedades.
     expect(ids("financeiro")).toEqual(["financeiro", "compras", "juridico", "comercial", "patrimonio"]);
-    expect(ids("executivo")).toEqual(["compras", "juridico", "futebol", "saude", "scouting"]);
+    // Etapa 17: o executivo de futebol mantém as temporadas (Configurações só com essa tela).
+    expect(ids("executivo")).toEqual(["compras", "juridico", "futebol", "saude", "scouting", "configuracoes"]);
     expect(ids("administrativo")).toEqual(["compras", "juridico", "patrimonio"]);
     expect(ids("admin")).toContain("configuracoes");
-    expect(ids("presidencia")).not.toContain("configuracoes");
+    // Etapa 17: a presidência entra em Configurações pelas operações que decide (alçadas, cadastros, temporadas, auditoria).
+    expect(ids("presidencia")).toContain("configuracoes");
     expect(podeArea("comissao", "elenco", "editar")).toBe(false);
   });
   it("telas que exigem edição somem para quem só consulta", () => {

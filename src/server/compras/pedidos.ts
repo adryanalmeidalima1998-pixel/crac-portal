@@ -538,7 +538,7 @@ export async function pendenciasPedidos(u: Usuario) {
 export const naturezaPadrao = async () => (await one<{ n: string | null }>("SELECT natureza_padrao_id n FROM cmp_parametros WHERE id"))?.n ?? null;
 
 export async function salvarParametros(u: Usuario, d: ParametrosCompra & { natureza_padrao_id?: string | null }) {
-  if (u.perfil !== "admin") throw new ErroCompras("Só o administrador altera as regras de compra.");
+  if (!permite(u.perfil, "cfg.config", "alcadas")) throw new ErroCompras("Só o administrador e a presidência alteram as regras de compra.");
   await transaction(async (c) => {
     await c.query(
       `UPDATE cmp_parametros SET cotacoes_minimas=$1, cotacao_a_partir_de=$2, pedido_direto_permitido=$3, pedido_direto_limite=$4, atualizado_em=now(), atualizado_por=$5,

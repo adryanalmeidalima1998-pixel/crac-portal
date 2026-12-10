@@ -1,11 +1,11 @@
 import { PageHead } from "@/components/ui";
 import { NaturezaForm } from "@/components/config-forms";
-import { exigirArea } from "@/server/auth";
+import { exigirConfig } from "@/server/auth";
 import { listarNaturezas } from "@/server/cadastros";
 
 export const metadata = { title: "Naturezas financeiras" };
 export default async function Naturezas() {
-  const u = await exigirArea("usuarios", "editar");
+  const u = await exigirConfig("naturezas");
   const lista = await listarNaturezas(u, true);
   return (
     <>

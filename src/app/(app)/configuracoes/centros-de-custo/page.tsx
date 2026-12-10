@@ -1,11 +1,11 @@
 import { PageHead } from "@/components/ui";
 import { CentroForm } from "@/components/config-forms";
-import { exigirArea } from "@/server/auth";
+import { exigirConfig } from "@/server/auth";
 import { listarCentros, listarEntidades } from "@/server/cadastros";
 
 export const metadata = { title: "Centros de custo" };
 export default async function Centros() {
-  const u = await exigirArea("usuarios", "editar");
+  const u = await exigirConfig("centros");
   const [centros, entidades] = await Promise.all([listarCentros(u, true), listarEntidades(u)]);
   return (
     <>

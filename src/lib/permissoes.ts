@@ -52,12 +52,13 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 };
 
 /** Recursos com controle por ação. */
-export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio" | "nut.nutricao" | "fut.futebol" | "sau.saude" | "fin.gerencial";
+export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio" | "nut.nutricao" | "fut.futebol" | "sau.saude" | "fin.gerencial" | "cfg.config";
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
   | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar" | "cardapio" | "producao" | "individual" | "dispensar" | "programar"
   | "clinico" | "disponibilidade" | "fisiologia" | "bem_estar" | "maturacao" | "materiais"
-  | "orcar" | "conciliar";
+  | "orcar" | "conciliar"
+  | "usuarios" | "entidades" | "centros" | "naturezas" | "alcadas" | "numeracao" | "temporadas" | "auditoria" | "permissoes" | "pendencias";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   "fin.titulos": {
@@ -150,6 +151,14 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   // só das equipes em que está (mesma regra do Futebol).
   // Financeiro gerencial: orçamento, fluxo, custos, conciliação e relatórios. Orçar é decisão da presidência;
   // o financeiro concilia o extrato com os lançamentos.
+  // Etapa 17: Configurações por operação. O administrador faz tudo; a presidência decide alçadas, cadastros
+  // financeiros, temporadas e pendências de definição e consulta auditoria e permissões; o executivo de futebol
+  // mantém as temporadas. Usuários, entidades e numeração ficam só com o administrador.
+  "cfg.config": {
+    admin: ["usuarios", "entidades", "centros", "naturezas", "alcadas", "numeracao", "temporadas", "auditoria", "permissoes", "pendencias"],
+    presidencia: ["centros", "naturezas", "alcadas", "temporadas", "auditoria", "permissoes", "pendencias"],
+    executivo: ["temporadas"],
+  },
   "fin.gerencial": {
     admin: ["ver", "orcar", "conciliar"],
     presidencia: ["ver", "orcar", "conciliar"],
@@ -181,3 +190,7 @@ export const veTodasEntidades = (perfil: Perfil) => perfil === "admin";
 const ELABORA: Record<string, Perfil[]> = { comercial: ["comercial"], patrimonio: ["administrativo"], futebol: ["executivo"], administrativo: [] };
 export const elaboraTipo = (perfil: Perfil, modulo: string) =>
   perfil === "admin" || perfil === "presidencia" || perfil === "juridico" || (ELABORA[modulo] ?? []).includes(perfil);
+
+/** Matriz completa (para a tela de perfis e permissões e para os testes de acesso). */
+export const matrizAcesso = () => ACESSO;
+export const matrizAcoes = () => ACOES;

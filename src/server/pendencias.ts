@@ -77,6 +77,15 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
       out.push({ id: "est-entregas", modulo: "Estoque", nivel: "alerta", qtd: cmp.entregas, titulo: "Entregas do almoxarifado a confirmar",
         detalhe: `${cmp.entregas} item(ns) reservados para requisições aprovadas`, href: "/estoque/entregas" });
   }
+  // Etapa 17: estoque abaixo do mínimo (disponível somado nos locais), para o almoxarifado e para Compras.
+  if (permite(u.perfil, "est.estoque", "ver") || permite(u.perfil, "cmp.pedidos", "incluir")) {
+    const n = (await query<{ n: number }>(
+      `SELECT COUNT(*)::int n FROM est_itens i WHERE i.ativo AND i.estoque_minimo > 0 AND
+         COALESCE((SELECT SUM(CASE WHEN m.tipo IN ('entrada','ajuste_entrada') THEN m.quantidade ELSE -m.quantidade END) FROM est_movimentos m WHERE m.item_id = i.id), 0)
+         - COALESCE((SELECT SUM(r.quantidade) FROM est_reservas r WHERE r.item_id = i.id AND r.status = 'ativa'), 0) < i.estoque_minimo`).catch(() => [{ n: 0 }]))[0].n;
+    if (n) out.push({ id: "est-minimo", modulo: "Estoque", nivel: "alerta", qtd: n, titulo: "Itens abaixo do estoque mínimo",
+      detalhe: `${n} item(ns) com disponível menor que o mínimo: avaliar reposição`, href: permite(u.perfil, "est.estoque", "ver") ? "/estoque/itens?abaixo=1" : "/compras/necessidades" });
+  }
   if (podeArea(u.perfil, "juridico")) {
     const j = await pendenciasContratos(u).catch(() => null);
     const add = (id: string, qtd: number, titulo: string, href: string, nivel: "alerta" | "atencao" = "alerta") => {
@@ -134,7 +143,7 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
   if (u.perfil === "admin" || u.perfil === "presidencia") {
     for (const p of await pendenciasConfiguracao())
       out.push({ id: `cfg-${p.chave}`, modulo: "Configurações", nivel: "info", qtd: 1, titulo: p.titulo, detalhe: p.descricao,
-        href: u.perfil === "admin" ? "/configuracoes" : "/" });
+        href: "/configuracoes" });
   }
   return out;
 });

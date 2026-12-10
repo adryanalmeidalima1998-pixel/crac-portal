@@ -27,6 +27,8 @@ export type Tela = {
   breve?: boolean;
   /** Área própria da tela, quando difere da do módulo (ex.: Nutrição dentro de Saúde e Performance). */
   area?: Area;
+  /** A tela vale pela ação (acao), sem exigir a área do módulo (Configurações por responsável autorizado). */
+  semArea?: boolean;
 };
 export type GrupoTelas = { label: string; telas: Tela[] };
 export type Modulo = {
@@ -122,7 +124,7 @@ export const MODULOS: Modulo[] = [
     inicio: "/juridico/contratos", rotas: ["/juridico"],
     grupos: [{ label: "Contratos", telas: [
       { href: "/juridico/minutas", label: "Minutas", icone: "pareceres" },
-      { href: "/juridico/minutas/nova", label: "Gerar minuta", icone: "importar", perfis: ["admin", "presidencia", "juridico", "comercial", "executivo"] },
+      { href: "/juridico/minutas/nova", label: "Gerar minuta", icone: "importar", perfis: ["admin", "presidencia", "juridico", "comercial", "executivo", "administrativo"] },
       { href: "/juridico/contratos", label: "Contratos", icone: "listas" },
       { href: "/juridico/contratos?vencendo=1", label: "Vencimentos (60 dias)", icone: "agenda" },
       { href: "/juridico/modelos", label: "Modelos de Word", icone: "cadastros", perfis: ["admin", "presidencia", "juridico"] },
@@ -259,21 +261,31 @@ export const MODULOS: Modulo[] = [
     ] }],
   },
   {
-    id: "configuracoes", nome: "Configurações", descricao: "Usuários, entidades, centros de custo e naturezas", area: "usuarios", icone: "cadastros",
+    id: "configuracoes", nome: "Configurações", descricao: "Usuários, permissões, cadastros, alçadas, numeração, temporadas e auditoria", area: "usuarios", icone: "cadastros", entraPelasTelas: true,
     inicio: "/configuracoes", rotas: ["/configuracoes", "/usuarios"],
-    grupos: [{ label: "Configurações", telas: [
-      { href: "/configuracoes", label: "Pendências de configuração", icone: "pendencias", exato: true },
-      { href: "/usuarios", label: "Usuários", icone: "usuarios" },
-      { href: "/configuracoes/entidades", label: "Entidades", icone: "entidades" },
-      { href: "/configuracoes/centros-de-custo", label: "Centros de custo", icone: "centros" },
-      { href: "/configuracoes/naturezas", label: "Naturezas financeiras", icone: "naturezas" },
-      { href: "/configuracoes/alcadas", label: "Alçadas e regras de compras", icone: "orcamento" },
-    ] }],
+    grupos: [
+      { label: "Acesso", telas: [
+        { href: "/configuracoes", label: "Pendências de definição", icone: "pendencias", exato: true, semArea: true, acao: { recurso: "cfg.config", acao: "pendencias" } },
+        { href: "/usuarios", label: "Usuários", icone: "usuarios", semArea: true, acao: { recurso: "cfg.config", acao: "usuarios" } },
+        { href: "/configuracoes/permissoes", label: "Perfis e permissões", icone: "usuarios", semArea: true, acao: { recurso: "cfg.config", acao: "permissoes" } },
+        { href: "/configuracoes/auditoria", label: "Auditoria", icone: "listas", semArea: true, acao: { recurso: "cfg.config", acao: "auditoria" } },
+      ] },
+      { label: "Cadastros", telas: [
+        { href: "/configuracoes/entidades", label: "Entidades", icone: "entidades", semArea: true, acao: { recurso: "cfg.config", acao: "entidades" } },
+        { href: "/configuracoes/centros-de-custo", label: "Centros de custo", icone: "centros", semArea: true, acao: { recurso: "cfg.config", acao: "centros" } },
+        { href: "/configuracoes/naturezas", label: "Naturezas financeiras", icone: "naturezas", semArea: true, acao: { recurso: "cfg.config", acao: "naturezas" } },
+        { href: "/configuracoes/temporadas", label: "Temporadas", icone: "agenda", semArea: true, acao: { recurso: "cfg.config", acao: "temporadas" } },
+      ] },
+      { label: "Regras", telas: [
+        { href: "/configuracoes/alcadas", label: "Alçadas e regras de compras", icone: "orcamento", semArea: true, acao: { recurso: "cfg.config", acao: "alcadas" } },
+        { href: "/configuracoes/numeracao", label: "Numeração de documentos", icone: "lancamentos", semArea: true, acao: { recurso: "cfg.config", acao: "numeracao" } },
+      ] },
+    ],
   },
 ];
 
 const telaVisivel = (perfil: Perfil, m: Modulo, t: Tela) =>
-  podeArea(perfil, t.area ?? m.area) &&
+  (t.semArea && t.acao ? true : podeArea(perfil, t.area ?? m.area)) &&
   (!t.editar || podeArea(perfil, t.area ?? m.area, "editar")) &&
   (!t.acao || permite(perfil, t.acao.recurso, t.acao.acao)) &&
   (!t.perfis || t.perfis.includes(perfil));
@@ -282,7 +294,7 @@ const telaVisivel = (perfil: Perfil, m: Modulo, t: Tela) =>
 export function modulosDo(perfil: Perfil): Modulo[] {
   // O módulo aparece para quem acessa a área dele ou a área de alguma tela dele (ex.: a cozinha entra em
   // Saúde e Performance só pela Nutrição, sem ver o departamento médico). O início vira a primeira tela visível.
-  return MODULOS.filter((m) => podeArea(perfil, m.area) || (m.entraPelasTelas && m.grupos.some((g) => g.telas.some((t) => t.area && podeArea(perfil, t.area)))))
+  return MODULOS.filter((m) => podeArea(perfil, m.area) || (m.entraPelasTelas && m.grupos.some((g) => g.telas.some((t) => (t.area && podeArea(perfil, t.area)) || (t.semArea && telaVisivel(perfil, m, t))))))
     .map((m) => {
       const grupos = m.grupos.map((g) => ({ ...g, telas: g.telas.filter((t) => telaVisivel(perfil, m, t)) })).filter((g) => g.telas.length);
       const inicio = podeArea(perfil, m.area) ? m.inicio : grupos[0]?.telas.find((t) => !t.breve)?.href ?? m.inicio;

@@ -34,7 +34,7 @@ export const PERFIS: Record<Perfil, string> = {
  * acessa não aparece no menu, e a página ou a API responde como se não existisse.
  */
 export type { Area, Nivel } from "@/lib/permissoes";
-import { acessoArea, type Area, type Nivel } from "@/lib/permissoes";
+import { acessoArea, permite, type Acao, type Area, type Nivel } from "@/lib/permissoes";
 export const acesso = (u: Pick<Usuario, "perfil">, area: Area): Nivel | null => acessoArea(u.perfil, area);
 export const pode = (u: Pick<Usuario, "perfil">, area: Area, nivel: Nivel = "ler") => {
   const a = acesso(u, area);
@@ -63,6 +63,14 @@ export async function exigirArea(area: Area, nivel: Nivel = "ler"): Promise<Usua
   if (!pode(u, area, nivel)) notFound();
   return u;
 }
+
+/** Operação de Configurações: o administrador ou o responsável autorizado (perfil x ação em cfg.config). */
+export async function exigirConfig(acao: Acao): Promise<Usuario> {
+  const u = await exigirLogin();
+  if (!permite(u.perfil, "cfg.config", acao)) notFound();
+  return u;
+}
+export const podeConfig = (u: Pick<Usuario, "perfil">, acao: Acao) => permite(u.perfil, "cfg.config", acao);
 
 export async function entrar(email: string, senha: string): Promise<boolean> {
   const u = await one<{ id: string; senha_hash: string }>(

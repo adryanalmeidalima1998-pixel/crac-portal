@@ -1,6 +1,6 @@
 import { PageHead } from "@/components/ui";
 import { EntidadeForm } from "@/components/config-forms";
-import { PERFIS, exigirArea } from "@/server/auth";
+import { PERFIS, exigirConfig } from "@/server/auth";
 import { acessosEntidades, listarEntidades } from "@/server/cadastros";
 import { acessoEntidadeAction } from "@/server/actions/cadastros";
 import { query } from "@/server/db";
@@ -9,7 +9,7 @@ export const metadata = { title: "Entidades" };
 
 /** Entidades donas dos documentos e quem enxerga cada uma. */
 export default async function Entidades() {
-  const u = await exigirArea("usuarios", "editar");
+  const u = await exigirConfig("entidades");
   const [entidades, acessos, usuarios] = await Promise.all([
     listarEntidades(u), acessosEntidades(),
     query<{ id: string; nome: string; perfil: keyof typeof PERFIS }>("SELECT id, nome, perfil FROM usuarios WHERE ativo ORDER BY nome"),

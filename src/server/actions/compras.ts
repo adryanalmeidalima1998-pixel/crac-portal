@@ -1,4 +1,5 @@
 "use server";
+import { permite } from "@/lib/permissoes";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -146,7 +147,7 @@ const AlcadaForm = z.object({
 export async function salvarAlcadaAction(_: Estado, form: FormData): Promise<Estado> {
   try {
     const u = await eu();
-    if (u.perfil !== "admin") return { erro: "Só o administrador altera alçadas." };
+    if (!permite(u.perfil, "cfg.config", "alcadas")) return { erro: "Só o administrador e a presidência alteram alçadas." };
     const p = AlcadaForm.safeParse({ ...Object.fromEntries(form), valor_maximo: numeroBR(form.get("valor_maximo")), ativo: form.get("id") ? form.get("ativo") === "on" : true,
       documentos: form.getAll("documentos").map(String) });
     if (!p.success) return { erro: p.error.issues[0]?.message ?? "Confira os campos." };

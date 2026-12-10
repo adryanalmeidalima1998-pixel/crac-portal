@@ -1,4 +1,5 @@
 import "server-only";
+import { temporadaAtual } from "../configuracao";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { one, query, transaction } from "../db";
@@ -47,19 +48,27 @@ export async function exigirEquipe(u: Usuario, equipeId: string) {
 
 export type AtletaElenco = {
   id: number; nome: string; posicao: string | null; numero: number | null; pe_dominante: string | null; data_nascimento: string | null; idade: number | null;
-  ativo: boolean; contrato_fim: string | null; equipe_id: string; temporada: number; desde: string; slot: FieldSlot | null; promovido: boolean;
+  ativo: boolean; contrato_fim: string | null; equipe_id: string; temporada: number; desde: string; slot: FieldSlot | null; promovido: boolean; encerrado: boolean;
 };
 
 /** Atletas com vínculo aberto nas equipes pedidas (já filtradas pelo acesso do usuário), com a caixa do campograma. */
-export async function elenco(u: Usuario, equipeIds: string[]) {
+export async function elenco(u: Usuario, equipeIds: string[], temporada: number | null = null) {
   const visiveis = new Set((await minhasEquipes(u)).map((e) => e.id));
   const ids = equipeIds.filter((e) => visiveis.has(e));
   if (!ids.length) return [];
+  // Sem temporada (ou na atual): vínculos abertos. Outra temporada: o último vínculo de cada atleta naquela temporada
+  // nas equipes pedidas, mesmo que já encerrado (quem subiu da base continua aparecendo na base daquele ano).
   const l = await query<Omit<AtletaElenco, "idade" | "slot">>(
-    `SELECT s.id, s.nome, s.posicao, s.numero, s.pe_dominante, to_char(s.data_nascimento,'YYYY-MM-DD') data_nascimento, COALESCE(s.ativo, true) ativo,
-            to_char(s.contrato_fim,'YYYY-MM-DD') contrato_fim, v.equipe_id, v.temporada, to_char(v.inicio,'YYYY-MM-DD') desde, v.motivo = 'promocao' promovido
-     FROM fut_vinculos v JOIN squad s ON s.id = v.atleta_id WHERE v.fim IS NULL AND v.equipe_id = ANY($1::uuid[])
-     ORDER BY s.numero NULLS LAST, s.nome`, [ids]);
+    temporada === null
+      ? `SELECT s.id, s.nome, s.posicao, s.numero, s.pe_dominante, to_char(s.data_nascimento,'YYYY-MM-DD') data_nascimento, COALESCE(s.ativo, true) ativo,
+                to_char(s.contrato_fim,'YYYY-MM-DD') contrato_fim, v.equipe_id, v.temporada, to_char(v.inicio,'YYYY-MM-DD') desde, v.motivo = 'promocao' promovido, false encerrado
+         FROM fut_vinculos v JOIN squad s ON s.id = v.atleta_id WHERE v.fim IS NULL AND v.equipe_id = ANY($1::uuid[])
+         ORDER BY s.numero NULLS LAST, s.nome`
+      : `SELECT * FROM (SELECT DISTINCT ON (s.id) s.id, s.nome, s.posicao, s.numero, s.pe_dominante, to_char(s.data_nascimento,'YYYY-MM-DD') data_nascimento, COALESCE(s.ativo, true) ativo,
+                to_char(s.contrato_fim,'YYYY-MM-DD') contrato_fim, v.equipe_id, v.temporada, to_char(v.inicio,'YYYY-MM-DD') desde, v.motivo = 'promocao' promovido, v.fim IS NOT NULL encerrado
+         FROM fut_vinculos v JOIN squad s ON s.id = v.atleta_id WHERE v.temporada = $2 AND v.equipe_id = ANY($1::uuid[])
+         ORDER BY s.id, v.inicio DESC) x ORDER BY numero NULLS LAST, nome`,
+    temporada === null ? [ids] : [ids, temporada]);
   const slots = assignSlots(l.map((a) => ({ id: String(a.id), position: a.posicao, dominantFoot: pe(a.pe_dominante) })));
   const h = hoje();
   return l.map((a) => ({ ...a, idade: idadeEm(a.data_nascimento, h), slot: slots.get(String(a.id)) ?? null }));
@@ -138,7 +147,8 @@ export async function moverAtleta(u: Usuario, atletaId: number, d: z.infer<typeo
 }
 
 /** Vínculo inicial de um atleta novo cadastrado pelo Elenco (na equipe escolhida ou no Profissional). */
-export async function vincularNovoAtleta(u: Usuario, atletaId: number, equipeId: string | null, temporada = Number(hoje().slice(0, 4)) + (hoje().slice(5, 7) === "12" ? 1 : 0)) {
+export async function vincularNovoAtleta(u: Usuario, atletaId: number, equipeId: string | null, temporadaInformada?: number) {
+  const temporada = temporadaInformada ?? (await temporadaAtual());
   const equipes = await minhasEquipes(u);
   const e = equipeId ? equipes.find((x) => x.id === equipeId) : equipes.find((x) => x.tipo === "profissional") ?? equipes[0];
   if (!e) return null;
