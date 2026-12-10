@@ -60,6 +60,7 @@ export const CotacaoEntrada = z.object({
 export const PedidoEntrada = z.object({
   entidade_id: z.string().uuid("Escolha a entidade."),
   fornecedor_id: z.string().uuid("Escolha o fornecedor."),
+  natureza: z.enum(["material", "servico"]).default("material"),
   prazo_entrega: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable().or(z.literal("")).transform((v) => v || null),
   condicao_pagamento: z.string().trim().min(2, "Informe a condição de pagamento.").max(200),
   observacao: z.string().trim().max(2000).optional().nullable().transform((v) => v || null),
@@ -180,9 +181,9 @@ async function gravarConteudo(c: PoolClient, u: Usuario, pedidoId: string | null
   const antes = (await c.query<{ r: string }>("SELECT requisicao_item_id r FROM cmp_pedido_itens WHERE pedido_id = $1 AND requisicao_item_id IS NOT NULL", [id])).rows.map((x) => x.r);
   await c.query(
     `UPDATE cmp_pedidos SET entidade_id=$2, fornecedor_id=$3, origem=$4, justificativa_direto=$5, prazo_entrega=$6, condicao_pagamento=$7, observacao=$8,
-       subtotal=$9, desconto_itens=$10, desconto_geral=$11, frete=$12, total=$13, cotacao_justificativa=$14, atualizado_em=now() WHERE id=$1`,
+       subtotal=$9, desconto_itens=$10, desconto_geral=$11, frete=$12, total=$13, cotacao_justificativa=$14, natureza=$15, atualizado_em=now() WHERE id=$1`,
     [id, d.entidade_id, d.fornecedor_id, origem, origem === "direto" ? d.justificativa_direto : null, d.prazo_entrega, d.condicao_pagamento, d.observacao,
-      reais(a.subtotal), reais(a.desconto_itens), reais(a.desconto_geral), reais(a.frete), reais(a.total), d.cotacao_justificativa],
+      reais(a.subtotal), reais(a.desconto_itens), reais(a.desconto_geral), reais(a.frete), reais(a.total), d.cotacao_justificativa, d.natureza],
   );
   await c.query("DELETE FROM cmp_pedido_itens WHERE pedido_id = $1", [id]);
   for (const [i, it] of d.itens.entries()) {
@@ -404,7 +405,7 @@ export type ItemPedido = {
 };
 export type Pedido = {
   id: string; numero: string; entidade_id: string; entidade: string; entidade_cnpj: string | null; fornecedor_id: string; fornecedor: string; fornecedor_documento: string | null;
-  fornecedor_email: string | null; fornecedor_telefone: string | null; fornecedor_cidade: string | null; origem: "requisicao" | "direto"; justificativa_direto: string | null;
+  fornecedor_email: string | null; fornecedor_telefone: string | null; fornecedor_cidade: string | null; origem: "requisicao" | "direto"; justificativa_direto: string | null; natureza: "material" | "servico";
   status: StatusPedido; status_recebimento: StatusRecebimento; data_pedido: string; prazo_entrega: string | null; condicao_pagamento: string; observacao: string | null;
   subtotal: number; desconto_itens: number; desconto_geral: number; frete: number; total: number; cotacao_justificativa: string | null;
   criado_por: string; criador: string; aprovador: string | null; decidido_em: string | null; enviado_em: string | null; criado_em: string; proxima: string;
@@ -421,7 +422,7 @@ export async function obterPedido(u: Usuario, id: string): Promise<Pedido | null
   const ents = await idsEntidades(u);
   const p = await one<Omit<Pedido, "itens" | "cotacoes" | "historico" | "envios" | "pode" | "motivo_bloqueio" | "proxima"> & { aprovador_id: string | null }>(
     `SELECT p.id, p.numero, p.entidade_id, e.nome entidade, e.cnpj entidade_cnpj, p.fornecedor_id, pa.nome fornecedor, pa.documento fornecedor_documento,
-            pa.email fornecedor_email, pa.telefone fornecedor_telefone, concat_ws('/', pa.cidade, pa.uf) fornecedor_cidade, p.origem, p.justificativa_direto,
+            pa.email fornecedor_email, pa.telefone fornecedor_telefone, concat_ws('/', pa.cidade, pa.uf) fornecedor_cidade, p.origem, p.justificativa_direto, p.natureza,
             p.status, p.status_recebimento, to_char(p.data_pedido, 'YYYY-MM-DD') data_pedido, to_char(p.prazo_entrega, 'YYYY-MM-DD') prazo_entrega,
             p.condicao_pagamento, p.observacao, p.subtotal::float subtotal, p.desconto_itens::float desconto_itens, p.desconto_geral::float desconto_geral,
             p.frete::float frete, p.total::float total, p.cotacao_justificativa, p.criado_por, cr.nome criador, ap.nome aprovador, p.aprovador_id,
@@ -448,7 +449,8 @@ export async function obterPedido(u: Usuario, id: string): Promise<Pedido | null
   const ctx = { status: p.status, criado_por: p.criado_por, total: Math.round(p.total * 100), centros: [...new Set(rateios.map((r) => r.centro_custo_id))], recebimento: p.status_recebimento };
   const alc = await alcadasAtivas("pedido");
   const decide = p.status === "aguardando_aprovacao" && podeExecutarPedido("aprovar", u, ctx, alc, podeComprar(u)).ok;
-  if (!(veTodos(u) || p.criado_por === u.id || p.aprovador_id === u.id || decide)) return null;
+  const recebe = (permite(u.perfil, "est.estoque", "receber") || permite(u.perfil, "cmp.pedidos", "receber")) && (p.status === "aprovado" || p.status === "enviado");
+  if (!(veTodos(u) || p.criado_por === u.id || p.aprovador_id === u.id || decide || recebe)) return null;
   const [cotacoes, hist, envios] = await Promise.all([
     query<Pedido["cotacoes"][number]>(
       `SELECT c.fornecedor_id, COALESCE(pa.nome_fantasia, pa.nome) fornecedor, c.valor_total::float valor_total, c.prazo_entrega_dias, c.condicao_pagamento,
@@ -533,12 +535,20 @@ export async function pendenciasPedidos(u: Usuario) {
   return { aprovar: aprovar.length, valorAprovar: aprovar.reduce((a, p) => a + p.total, 0), enviar, devolvidos };
 }
 
-export async function salvarParametros(u: Usuario, d: ParametrosCompra) {
+export const naturezaPadrao = async () => (await one<{ n: string | null }>("SELECT natureza_padrao_id n FROM cmp_parametros WHERE id"))?.n ?? null;
+
+export async function salvarParametros(u: Usuario, d: ParametrosCompra & { natureza_padrao_id?: string | null }) {
   if (u.perfil !== "admin") throw new ErroCompras("Só o administrador altera as regras de compra.");
   await transaction(async (c) => {
     await c.query(
-      `UPDATE cmp_parametros SET cotacoes_minimas=$1, cotacao_a_partir_de=$2, pedido_direto_permitido=$3, pedido_direto_limite=$4, atualizado_em=now(), atualizado_por=$5 WHERE id`,
-      [d.cotacoes_minimas, d.cotacao_a_partir_de, d.pedido_direto_permitido, d.pedido_direto_limite, u.id]);
+      `UPDATE cmp_parametros SET cotacoes_minimas=$1, cotacao_a_partir_de=$2, pedido_direto_permitido=$3, pedido_direto_limite=$4, atualizado_em=now(), atualizado_por=$5,
+         natureza_padrao_id=COALESCE($6, natureza_padrao_id) WHERE id`,
+      [d.cotacoes_minimas, d.cotacao_a_partir_de, d.pedido_direto_permitido, d.pedido_direto_limite, u.id, d.natureza_padrao_id ?? null]);
+    if (d.natureza_padrao_id) {
+      const ok = await c.query("SELECT 1 FROM categorias WHERE id = $1 AND tipo = 'despesa' AND ativo", [d.natureza_padrao_id]);
+      if (!ok.rowCount) throw new ErroCompras("A natureza padrão precisa ser uma despesa ativa.");
+      await c.query("UPDATE pendencias_configuracao SET resolvida_em = now(), resolvida_por = $1, resolucao = 'Natureza padrão definida' WHERE chave = 'natureza_compras' AND resolvida_em IS NULL", [u.id]);
+    }
     await c.query("INSERT INTO auditoria (usuario_id, acao, alvo, detalhes) VALUES ($1, 'compras.regras', 'cmp_parametros', $2)", [u.id, JSON.stringify(d)]);
   });
 }

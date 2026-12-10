@@ -12,7 +12,7 @@ type Linha = {
 type Cot = { fornecedor_id: string; valor_total: string; prazo_entrega_dias: string; condicao_pagamento: string; validade: string; observacao: string; escolhida: boolean };
 
 export type InicialPedido = {
-  id: string | null; entidade_id: string; fornecedor_id: string; prazo_entrega: string | null; condicao_pagamento: string; observacao: string | null;
+  id: string | null; natureza?: "material" | "servico"; entidade_id: string; fornecedor_id: string; prazo_entrega: string | null; condicao_pagamento: string; observacao: string | null;
   frete: number; desconto_geral: number; justificativa_direto: string | null; cotacao_justificativa: string | null;
   itens: { requisicao_item_id: string | null; origem: string | null; saldo: number | null; item_id: string | null; descricao: string; unidade: string; quantidade: number;
     valor_unitario: number | null; desconto: number; rateio: { centro_custo_id: string; percentual: number }[] }[];
@@ -32,7 +32,7 @@ export function PedidoForm({ chave, inicial, opcoes }: {
 }) {
   const [estado, acao, pendente] = useActionState(salvarPedidoAction, null);
   const [cab, setCab] = useState({
-    entidade_id: inicial.entidade_id, fornecedor_id: inicial.fornecedor_id, prazo_entrega: inicial.prazo_entrega ?? "", condicao_pagamento: inicial.condicao_pagamento,
+    natureza: inicial.natureza ?? "material", entidade_id: inicial.entidade_id, fornecedor_id: inicial.fornecedor_id, prazo_entrega: inicial.prazo_entrega ?? "", condicao_pagamento: inicial.condicao_pagamento,
     observacao: inicial.observacao ?? "", frete: inicial.frete ? br(inicial.frete) : "", desconto_geral: inicial.desconto_geral ? br(inicial.desconto_geral) : "",
     justificativa_direto: inicial.justificativa_direto ?? "", cotacao_justificativa: inicial.cotacao_justificativa ?? "",
   });
@@ -90,6 +90,11 @@ export function PedidoForm({ chave, inicial, opcoes }: {
             <select value={cab.fornecedor_id} required onChange={(e) => setCab({ ...cab, fornecedor_id: e.target.value })}>
               <option value="" disabled>Escolha</option>
               {opcoes.fornecedores.map((f) => <option key={f.id} value={f.id}>{f.nome}{f.documento ? ` · ${f.documento}` : ""}</option>)}
+            </select>
+          </label>
+          <label>Natureza
+            <select value={cab.natureza} onChange={(e) => setCab({ ...cab, natureza: e.target.value as "material" | "servico" })}>
+              <option value="material">Material (entra no estoque)</option><option value="servico">Serviço (aceite, sem estoque)</option>
             </select>
           </label>
           <label>Prazo de entrega<input type="date" value={cab.prazo_entrega} onChange={(e) => setCab({ ...cab, prazo_entrega: e.target.value })} /></label>

@@ -5,6 +5,7 @@ import { pendenciasConfiguracao } from "./cadastros";
 import { pendenciasFinanceiras } from "./finance/titulos";
 import { pendenciasCompras } from "./compras/requisicoes";
 import { itensParaPedido, pendenciasPedidos } from "./compras/pedidos";
+import { pedidosAReceber } from "./compras/recebimentos";
 import { permite } from "@/lib/permissoes";
 import { hojeBR } from "@/lib/periodo";
 import { moeda } from "@/lib/format";
@@ -57,6 +58,15 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
     if (ped?.devolvidos)
       out.push({ id: "ped-devolvidos", modulo: "Compras", nivel: "alerta", qtd: ped.devolvidos, titulo: "Pedidos devolvidos para ajuste",
         detalhe: `${ped.devolvidos} pedido(s)`, href: "/compras/pedidos?escopo=todos&status=devolvido" });
+    const receber = await pedidosAReceber(u).catch(() => []);
+    const mat = receber.filter((p) => p.natureza === "material").length;
+    const srv = receber.filter((p) => p.natureza === "servico").length;
+    if (mat)
+      out.push({ id: "ped-receber", modulo: "Estoque", nivel: "atencao", qtd: mat, titulo: "Pedidos de compra aguardando entrega",
+        detalhe: `${mat} pedido(s) aprovados para receber`, href: "/estoque/entrada" });
+    if (srv)
+      out.push({ id: "ped-aceite", modulo: "Compras", nivel: "atencao", qtd: srv, titulo: "Serviços aguardando aceite",
+        detalhe: `${srv} pedido(s) de serviço`, href: "/compras/pedidos?escopo=todos&status=enviado" });
     if (cmp.entregas)
       out.push({ id: "est-entregas", modulo: "Estoque", nivel: "alerta", qtd: cmp.entregas, titulo: "Entregas do almoxarifado a confirmar",
         detalhe: `${cmp.entregas} item(ns) reservados para requisições aprovadas`, href: "/estoque/entregas" });

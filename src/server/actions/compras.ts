@@ -109,7 +109,8 @@ export async function entregarAction(_: Estado, form: FormData): Promise<Estado>
 
 export async function criarItemAction(_: Estado, form: FormData): Promise<Estado> {
   try {
-    const p = ItemForm.safeParse({ ...Object.fromEntries(form), estoque_minimo: numeroBR(form.get("estoque_minimo")) || 0, custo_referencia: numeroBR(form.get("custo_referencia")) });
+    const p = ItemForm.safeParse({ ...Object.fromEntries(form), estoque_minimo: numeroBR(form.get("estoque_minimo")) || 0, custo_referencia: numeroBR(form.get("custo_referencia")),
+      controla_lote: form.get("controla_lote") === "on", controla_validade: form.get("controla_validade") === "on" });
     if (!p.success) return { erro: p.error.issues[0]?.message ?? "Confira os campos." };
     await criarItem(await eu(), p.data);
     revalidatePath("/estoque/itens");

@@ -174,7 +174,7 @@ export const NovoTitulo = z.object({
   temporada: z.string().trim().regex(/^(\d{4})?$/, "Temporada inválida.").optional().transform((v) => v || null),
   valor_total: dinheiro,
   parcelas: z.array(z.object({ vencimento: dataIso, valor: dinheiro })).min(1).max(360),
-  origem_tipo: z.enum(["manual", "folha", "contrato", "pedido_compra", "patrocinio", "importacao"]).default("manual"),
+  origem_tipo: z.enum(["manual", "folha", "contrato", "pedido_compra", "patrocinio", "importacao", "documento_fiscal"]).default("manual"),
   origem_id: z.string().trim().max(80).optional().transform((v) => v || null),
   origem_descricao: z.string().trim().max(200).optional().transform((v) => v || null),
   observacoes: z.string().trim().max(2000).optional().transform((v) => v || null),
@@ -183,6 +183,45 @@ export const NovoTitulo = z.object({
 export type NovoTitulo = z.infer<typeof NovoTitulo>;
 
 export { gerarParcelas };
+
+/**
+ * Grava título e parcelas dentro de uma transação já aberta (usado também pelo recebimento de compras,
+ * que gera o título na mesma transação do movimento de estoque). Quem chama confere permissão e acesso.
+ */
+export async function inserirTitulo(c: PoolClient, u: Usuario, dados: NovoTitulo): Promise<{ id: string; numero: string; repetido: boolean }> {
+  const erro = validarParcelas(dados.valor_total, dados.parcelas);
+  if (erro) throw new ErroFinanceiro(erro);
+  const ok = await c.query(
+    `SELECT (SELECT ativa FROM entidades WHERE id = $1) ent, (SELECT ativo FROM parceiros WHERE id = $2) par,
+            (SELECT tipo FROM categorias WHERE id = $3 AND ativo) nat, (SELECT ativo FROM centros_custo WHERE id = $4) cc`,
+    [dados.entidade_id, dados.parceiro_id, dados.natureza_id, dados.centro_custo_id],
+  );
+  const r = ok.rows[0];
+  if (!r.ent) throw new ErroFinanceiro("Entidade inativa ou inexistente.");
+  if (!r.par) throw new ErroFinanceiro("Parceiro inativo ou inexistente.");
+  if (r.nat !== NATUREZA_TIPO[dados.tipo]) throw new ErroFinanceiro(`A natureza precisa ser de ${NATUREZA_TIPO[dados.tipo]}.`);
+  if (!r.cc) throw new ErroFinanceiro("Centro de custo inativo ou inexistente.");
+  const numero = await proximoNumero(c, PREFIXO[dados.tipo], Number(dados.competencia.slice(0, 4)));
+  const ins = await c.query<{ id: string }>(
+    `INSERT INTO fin_titulos (numero, tipo, entidade_id, parceiro_id, natureza_id, centro_custo_id, descricao, documento, competencia, temporada,
+       valor_total, origem_tipo, origem_id, origem_descricao, observacoes, chave_envio, criado_por)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+     ON CONFLICT (chave_envio) DO NOTHING RETURNING id`,
+    [numero, dados.tipo, dados.entidade_id, dados.parceiro_id, dados.natureza_id, dados.centro_custo_id, dados.descricao, dados.documento,
+      dados.competencia, dados.temporada, dados.valor_total, dados.origem_tipo, dados.origem_id, dados.origem_descricao, dados.observacoes,
+      dados.chave_envio, u.id],
+  );
+  if (!ins.rows[0]) {
+    // Outro envio com a mesma chave gravou primeiro: devolve aquele.
+    const outro = await c.query<{ id: string; numero: string }>("SELECT id, numero FROM fin_titulos WHERE chave_envio = $1", [dados.chave_envio]);
+    return { ...outro.rows[0], repetido: true };
+  }
+  const id = ins.rows[0].id;
+  for (const [i, p] of dados.parcelas.entries())
+    await c.query("INSERT INTO fin_parcelas (titulo_id, numero, vencimento, valor) VALUES ($1, $2, $3, $4)", [id, i + 1, p.vencimento, p.valor]);
+  await auditar(c, u, "titulo.incluir", numero, { id, tipo: dados.tipo, valor: dados.valor_total, parcelas: dados.parcelas.length, entidade: dados.entidade_id, origem: dados.origem_tipo });
+  return { id, numero, repetido: false };
+}
 
 /** Cria o título com parcelas numa transação. Reenvio com a mesma chave devolve o mesmo título. */
 export async function criarTitulo(u: Usuario, dados: NovoTitulo): Promise<{ id: string; numero: string; repetido: boolean }> {
@@ -194,36 +233,7 @@ export async function criarTitulo(u: Usuario, dados: NovoTitulo): Promise<{ id: 
   return transaction(async (c) => {
     const ja = await c.query<{ id: string; numero: string }>("SELECT id, numero FROM fin_titulos WHERE chave_envio = $1", [dados.chave_envio]);
     if (ja.rows[0]) return { ...ja.rows[0], repetido: true };
-    const ok = await c.query(
-      `SELECT (SELECT ativa FROM entidades WHERE id = $1) ent, (SELECT ativo FROM parceiros WHERE id = $2) par,
-              (SELECT tipo FROM categorias WHERE id = $3 AND ativo) nat, (SELECT ativo FROM centros_custo WHERE id = $4) cc`,
-      [dados.entidade_id, dados.parceiro_id, dados.natureza_id, dados.centro_custo_id],
-    );
-    const r = ok.rows[0];
-    if (!r.ent) throw new ErroFinanceiro("Entidade inativa ou inexistente.");
-    if (!r.par) throw new ErroFinanceiro("Parceiro inativo ou inexistente.");
-    if (r.nat !== NATUREZA_TIPO[dados.tipo]) throw new ErroFinanceiro(`A natureza precisa ser de ${NATUREZA_TIPO[dados.tipo]}.`);
-    if (!r.cc) throw new ErroFinanceiro("Centro de custo inativo ou inexistente.");
-    const numero = await proximoNumero(c, PREFIXO[dados.tipo], Number(dados.competencia.slice(0, 4)));
-    const ins = await c.query<{ id: string }>(
-      `INSERT INTO fin_titulos (numero, tipo, entidade_id, parceiro_id, natureza_id, centro_custo_id, descricao, documento, competencia, temporada,
-         valor_total, origem_tipo, origem_id, origem_descricao, observacoes, chave_envio, criado_por)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
-       ON CONFLICT (chave_envio) DO NOTHING RETURNING id`,
-      [numero, dados.tipo, dados.entidade_id, dados.parceiro_id, dados.natureza_id, dados.centro_custo_id, dados.descricao, dados.documento,
-        dados.competencia, dados.temporada, dados.valor_total, dados.origem_tipo, dados.origem_id, dados.origem_descricao, dados.observacoes,
-        dados.chave_envio, u.id],
-    );
-    if (!ins.rows[0]) {
-      // Outro envio com a mesma chave gravou primeiro: devolve aquele.
-      const outro = await c.query<{ id: string; numero: string }>("SELECT id, numero FROM fin_titulos WHERE chave_envio = $1", [dados.chave_envio]);
-      return { ...outro.rows[0], repetido: true };
-    }
-    const id = ins.rows[0].id;
-    for (const [i, p] of dados.parcelas.entries())
-      await c.query("INSERT INTO fin_parcelas (titulo_id, numero, vencimento, valor) VALUES ($1, $2, $3, $4)", [id, i + 1, p.vencimento, p.valor]);
-    await auditar(c, u, "titulo.incluir", numero, { id, tipo: dados.tipo, valor: dados.valor_total, parcelas: dados.parcelas.length, entidade: dados.entidade_id });
-    return { id, numero, repetido: false };
+    return inserirTitulo(c, u, dados);
   });
 }
 

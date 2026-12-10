@@ -1,5 +1,2 @@
 import { redirect } from "next/navigation";
-
-export default function Page() {
-  redirect("/estoque/itens");
-}
+export default function Estoque() { redirect("/estoque/saldos"); }

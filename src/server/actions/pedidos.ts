@@ -95,12 +95,14 @@ const ParametrosForm = z.object({
   cotacao_a_partir_de: z.coerce.number().min(0),
   pedido_direto_permitido: z.boolean(),
   pedido_direto_limite: z.union([z.literal(""), z.coerce.number().min(0)]).transform((v) => (v === "" ? null : v)),
+  natureza_padrao_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
 });
 export async function salvarParametrosAction(_: Estado, form: FormData): Promise<Estado> {
   try {
     const p = ParametrosForm.safeParse({
       cotacoes_minimas: form.get("cotacoes_minimas"), cotacao_a_partir_de: numeroBR(form.get("cotacao_a_partir_de")) || 0,
       pedido_direto_permitido: form.get("pedido_direto_permitido") === "on", pedido_direto_limite: numeroBR(form.get("pedido_direto_limite")),
+      natureza_padrao_id: form.get("natureza_padrao_id"),
     });
     if (!p.success) return { erro: p.error.issues[0]?.message ?? "Confira os campos." };
     await salvarParametros(await eu(), p.data);

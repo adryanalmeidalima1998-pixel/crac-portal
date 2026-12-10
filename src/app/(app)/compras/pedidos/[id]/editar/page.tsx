@@ -19,7 +19,7 @@ export default async function EditarPedido({ params }: { params: Promise<{ id: s
     <>
       <PageHead titulo={`Ajustar ${p.numero}`} kicker={STATUS_TXT[p.status] ?? ""}><Link className="btn btn-ghost" href={`/compras/pedidos/${p.id}`}>Voltar</Link></PageHead>
       <PedidoForm chave={randomUUID()} opcoes={opcoes} inicial={{
-        id: p.id, entidade_id: p.entidade_id, fornecedor_id: p.fornecedor_id, prazo_entrega: p.prazo_entrega, condicao_pagamento: p.condicao_pagamento, observacao: p.observacao,
+        id: p.id, natureza: p.natureza, entidade_id: p.entidade_id, fornecedor_id: p.fornecedor_id, prazo_entrega: p.prazo_entrega, condicao_pagamento: p.condicao_pagamento, observacao: p.observacao,
         frete: p.frete, desconto_geral: p.desconto_geral, justificativa_direto: p.justificativa_direto, cotacao_justificativa: p.cotacao_justificativa, cotacoes: p.cotacoes,
         itens: p.itens.map((i) => ({
           requisicao_item_id: i.requisicao_item_id, origem: i.requisicao ? `${i.requisicao} item ${i.requisicao_ordem}` : null,

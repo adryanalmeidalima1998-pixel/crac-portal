@@ -7,6 +7,10 @@ import { proximoNumero } from "./numeracao";
 import { hojeBR } from "@/lib/periodo";
 import { permite, type Acao } from "@/lib/permissoes";
 import { mil } from "@/lib/compras/requisicoes";
+import {
+  conferirDestino, conferirDisponivel, conferirLoteValidade, entra, podeEstornarMovimento, tipoEstorno,
+  type OrigemMov, type TipoMov,
+} from "@/lib/estoque/regras";
 
 export class ErroEstoque extends Error {}
 function exigir(u: Usuario, acao: Acao) {
@@ -67,6 +71,8 @@ export async function disponivelTravado(c: PoolClient, itemId: string, localId: 
 }
 
 export const ItemForm = z.object({
+  controla_lote: z.boolean().default(false),
+  controla_validade: z.boolean().default(false),
   codigo: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9.-]{1,29}$/, "Código: letras, números, ponto ou hífen (2 a 30)."),
   descricao: z.string().trim().min(2).max(160),
   unidade: z.string().trim().min(1).max(10),
@@ -75,12 +81,13 @@ export const ItemForm = z.object({
   custo_referencia: z.union([z.literal(""), z.coerce.number().min(0)]).optional().transform((v) => (v === "" || v === undefined ? null : v)),
 });
 
-export async function criarItem(u: Usuario, d: z.infer<typeof ItemForm>) {
+type ItemDados = z.infer<typeof ItemForm>;
+export async function criarItem(u: Usuario, d: Omit<ItemDados, "controla_lote" | "controla_validade"> & Partial<Pick<ItemDados, "controla_lote" | "controla_validade">>) {
   exigir(u, "cadastrar");
   try {
     const r = await one<{ id: string }>(
-      "INSERT INTO est_itens (codigo, descricao, unidade, categoria, estoque_minimo, custo_referencia, criado_por) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id",
-      [d.codigo, d.descricao, d.unidade, d.categoria, d.estoque_minimo, d.custo_referencia, u.id],
+      "INSERT INTO est_itens (codigo, descricao, unidade, categoria, estoque_minimo, custo_referencia, criado_por, controla_lote, controla_validade) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id",
+      [d.codigo, d.descricao, d.unidade, d.categoria, d.estoque_minimo, d.custo_referencia, u.id, d.controla_lote ?? false, d.controla_validade ?? false],
     );
     await query("INSERT INTO auditoria (usuario_id, acao, alvo, detalhes) VALUES ($1, 'estoque.item_incluir', $2, '{}')", [u.id, d.codigo]);
     return r!.id;
@@ -174,9 +181,10 @@ export async function confirmarEntrega(u: Usuario, reservaId: string, recebidoPo
     const hoje = hojeBR().iso;
     const numero = await proximoNumero(c, "MOV", Number(hoje.slice(0, 4)));
     const m = await c.query<{ id: string }>(
-      `INSERT INTO est_movimentos (numero, item_id, local_id, tipo, quantidade, data_movimento, origem_tipo, origem_id, observacao, chave_envio, criado_por)
-       VALUES ($1,$2,$3,'saida',$4,$5,'entrega_requisicao',$6,$7,$8,$9) RETURNING id`,
-      [numero, rs.item_id, rs.local_id, rs.quantidade, hoje, rs.ri, `Entregue a ${quem}`.slice(0, 500), chave, u.id],
+      `INSERT INTO est_movimentos (numero, item_id, local_id, tipo, quantidade, data_movimento, origem_tipo, origem_id, observacao, chave_envio, criado_por,
+         motivo, destino_tipo, destino_requisicao_id, destino_descricao)
+       VALUES ($1,$2,$3,'saida',$4,$5,'entrega_requisicao',$6,$7,$8,$9,'entrega_interna','requisicao',$10,$11) RETURNING id`,
+      [numero, rs.item_id, rs.local_id, rs.quantidade, hoje, rs.ri, `Entregue a ${quem}`.slice(0, 500), chave, u.id, rs.req, quem.slice(0, 200)],
     );
     await c.query("UPDATE est_reservas SET status='entregue', movimento_id=$2, baixada_em=now(), baixada_por=$3, recebido_por=$4 WHERE id=$1", [reservaId, m.rows[0].id, u.id, quem.slice(0, 120)]);
     await c.query(
@@ -204,4 +212,241 @@ export async function concluirSeAtendida(c: PoolClient, u: Usuario, requisicaoId
       [requisicaoId, u.id],
     );
   }
+}
+
+// ---------------------------------------------------------------- Etapa 4: entrada avulsa, baixa, estorno
+
+export type NovoMovimento = {
+  item_id: string; local_id: string; tipo: TipoMov; quantidade: number; data_movimento: string; origem_tipo: OrigemMov; origem_id?: string | null;
+  custo_unitario?: number | null; observacao?: string | null; chave_envio: string; lote?: string | null; validade?: string | null; documento_ref?: string | null;
+  motivo?: string | null; destino_tipo?: string | null; destino_centro_custo_id?: string | null; destino_requisicao_id?: string | null; destino_descricao?: string | null;
+  estorno_de?: string | null; motivo_estorno?: string | null;
+};
+
+/** Grava um movimento dentro de uma transação aberta (quem chama já travou e conferiu o saldo). */
+export async function inserirMovimento(c: PoolClient, u: Usuario, m: NovoMovimento) {
+  const numero = await proximoNumero(c, "MOV", Number(m.data_movimento.slice(0, 4)));
+  const r = await c.query<{ id: string }>(
+    `INSERT INTO est_movimentos (numero, item_id, local_id, tipo, quantidade, custo_unitario, data_movimento, origem_tipo, origem_id, observacao, chave_envio, criado_por,
+       lote, validade, documento_ref, motivo, destino_tipo, destino_centro_custo_id, destino_requisicao_id, destino_descricao, estorno_de, motivo_estorno)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING id`,
+    [numero, m.item_id, m.local_id, m.tipo, m.quantidade, m.custo_unitario ?? null, m.data_movimento, m.origem_tipo, m.origem_id ?? null, m.observacao ?? null,
+      m.chave_envio, u.id, m.lote ?? null, m.validade ?? null, m.documento_ref ?? null, m.motivo ?? null, m.destino_tipo ?? null, m.destino_centro_custo_id ?? null,
+      m.destino_requisicao_id ?? null, m.destino_descricao ?? null, m.estorno_de ?? null, m.motivo_estorno ?? null],
+  );
+  await auditar(c, u, `estoque.${m.origem_tipo}`, numero, { tipo: m.tipo, item: m.item_id, local: m.local_id, quantidade: m.quantidade, origem: m.origem_id ?? null });
+  return { id: r.rows[0].id, numero };
+}
+
+const opcional = (max: number) => z.string().trim().max(max).optional().nullable().transform((v) => v || null);
+const dataOpc = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable().or(z.literal("")).transform((v) => v || null);
+
+export const EntradaAvulsa = z.object({
+  item_id: z.string().uuid("Escolha o item."),
+  local_id: z.string().uuid("Escolha o local."),
+  origem_tipo: z.enum(["doacao", "devolucao", "inventario", "saldo_inicial"], { message: "Escolha a origem da entrada." }),
+  quantidade: z.coerce.number().positive("Quantidade precisa ser maior que zero.").max(9_999_999),
+  custo_unitario: z.union([z.literal(""), z.null(), z.coerce.number().min(0)]).optional().transform((v) => (typeof v === "number" ? v : null)),
+  data_movimento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data."),
+  lote: opcional(40), validade: dataOpc, documento_ref: opcional(120), observacao: opcional(500),
+  chave_envio: z.string().uuid(),
+});
+
+async function itemAtivo(c: PoolClient, id: string) {
+  const r = await c.query<{ id: string; codigo: string; unidade: string; controla_lote: boolean; controla_validade: boolean }>(
+    "SELECT id, codigo, unidade, controla_lote, controla_validade FROM est_itens WHERE id = $1 AND ativo", [id]);
+  if (!r.rows[0]) throw new ErroEstoque("Item inativo ou inexistente.");
+  return r.rows[0];
+}
+async function localAtivo(c: PoolClient, id: string) {
+  const r = await c.query("SELECT 1 FROM est_locais WHERE id = $1 AND ativo", [id]);
+  if (!r.rowCount) throw new ErroEstoque("Local inativo ou inexistente.");
+}
+
+/** Entrada sem pedido (doação, devolução, inventário, saldo inicial): só movimenta estoque, sem obrigação financeira. */
+export async function registrarEntradaAvulsa(u: Usuario, d: z.infer<typeof EntradaAvulsa>) {
+  exigir(u, "movimentar");
+  return transaction(async (c) => {
+    const ja = await c.query<{ id: string; numero: string }>("SELECT id, numero FROM est_movimentos WHERE chave_envio = $1", [d.chave_envio]);
+    if (ja.rows[0]) return { ...ja.rows[0], repetido: true };
+    const it = await itemAtivo(c, d.item_id);
+    await localAtivo(c, d.local_id);
+    const e = conferirLoteValidade(it, d.lote, d.validade, hojeBR().iso, true);
+    if (e) throw new ErroEstoque(e);
+    await disponivelTravado(c, d.item_id, d.local_id);
+    const tipo: TipoMov = d.origem_tipo === "inventario" ? "ajuste_entrada" : "entrada";
+    const m = await inserirMovimento(c, u, { ...d, tipo });
+    return { ...m, repetido: false };
+  });
+}
+
+export const Baixa = z.object({
+  item_id: z.string().uuid("Escolha o item."),
+  local_id: z.string().uuid("Escolha o local."),
+  quantidade: z.coerce.number().positive("Quantidade precisa ser maior que zero.").max(9_999_999),
+  motivo: z.enum(["consumo", "entrega_interna", "dispensacao", "perda", "vencimento", "avaria", "ajuste", "outro"], { message: "Escolha o motivo." }),
+  destino_tipo: z.enum(["setor", "requisicao", "dispensacao", "outro"], { message: "Escolha o destino." }),
+  destino_centro_custo_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
+  destino_requisicao_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
+  destino_descricao: opcional(200),
+  lote: opcional(40), documento_ref: opcional(120), observacao: opcional(500),
+  data_movimento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data."),
+  chave_envio: z.string().uuid(),
+});
+
+/**
+ * Baixa (saída) com motivo e destino. O saldo do item no local é travado na transação: duas baixas
+ * ao mesmo tempo esperam uma pela outra, e a segunda vê o saldo já reduzido.
+ */
+export async function darBaixa(u: Usuario, d: z.infer<typeof Baixa>) {
+  exigir(u, "baixar");
+  const e = conferirDestino({ destino_tipo: d.destino_tipo, centro_custo_id: d.destino_centro_custo_id, requisicao_id: d.destino_requisicao_id, descricao: d.destino_descricao });
+  if (e) throw new ErroEstoque(e);
+  return transaction(async (c) => {
+    const ja = await c.query<{ id: string; numero: string }>("SELECT id, numero FROM est_movimentos WHERE chave_envio = $1", [d.chave_envio]);
+    if (ja.rows[0]) return { ...ja.rows[0], repetido: true };
+    const it = await itemAtivo(c, d.item_id);
+    await localAtivo(c, d.local_id);
+    if (it.controla_lote && !d.lote) throw new ErroEstoque("Este item exige lote: informe o lote que saiu.");
+    if (d.destino_centro_custo_id && !(await c.query("SELECT 1 FROM centros_custo WHERE id = $1 AND ativo", [d.destino_centro_custo_id])).rowCount)
+      throw new ErroEstoque("Setor inativo ou inexistente.");
+    if (d.destino_requisicao_id && !(await c.query("SELECT 1 FROM cmp_requisicoes WHERE id = $1", [d.destino_requisicao_id])).rowCount)
+      throw new ErroEstoque("Requisição não encontrada.");
+    const s = await disponivelTravado(c, d.item_id, d.local_id);
+    const erro = conferirDisponivel(d.quantidade, s.disponivel, it.unidade);
+    if (erro) throw new ErroEstoque(erro);
+    const m = await inserirMovimento(c, u, {
+      ...d, tipo: "saida", origem_tipo: "baixa",
+      destino_centro_custo_id: d.destino_tipo === "setor" ? d.destino_centro_custo_id : null,
+      destino_requisicao_id: d.destino_tipo === "requisicao" ? d.destino_requisicao_id : null,
+    });
+    return { ...m, repetido: false };
+  });
+}
+
+/**
+ * Estorno: grava o movimento oposto, ligado ao original, com motivo. Estornar uma entrada exige que
+ * o saldo ainda esteja disponível (não se estorna o que já saiu).
+ */
+export async function estornarMovimento(u: Usuario, id: string, motivo: string, chave: string) {
+  exigir(u, "estornar");
+  const m = motivo.trim();
+  if (m.length < 5) throw new ErroEstoque("Explique o motivo do estorno.");
+  return transaction(async (c) => {
+    const ja = await c.query<{ id: string; numero: string }>("SELECT id, numero FROM est_movimentos WHERE chave_envio = $1", [chave]);
+    if (ja.rows[0]) return { ...ja.rows[0], repetido: true };
+    const r = await c.query<{ id: string; numero: string; item_id: string; local_id: string; tipo: TipoMov; quantidade: number; origem_tipo: OrigemMov; estorno_de: string | null; lote: string | null; validade: string | null; estornado: boolean }>(
+      `SELECT m.id, m.numero, m.item_id, m.local_id, m.tipo, m.quantidade::float quantidade, m.origem_tipo, m.estorno_de, m.lote, to_char(m.validade, 'YYYY-MM-DD') validade,
+              EXISTS (SELECT 1 FROM est_movimentos e WHERE e.estorno_de = m.id) estornado
+       FROM est_movimentos m WHERE m.id = $1 FOR UPDATE`, [id]);
+    const o = r.rows[0];
+    if (!o) throw new ErroEstoque("Movimento não encontrado.");
+    const bloqueio = podeEstornarMovimento(o);
+    if (bloqueio) throw new ErroEstoque(bloqueio);
+    return { ...(await estornarNaTransacao(c, u, o, m, chave)), repetido: false };
+  });
+}
+
+/** Movimento oposto (usado também no estorno de recebimento). */
+export async function estornarNaTransacao(c: PoolClient, u: Usuario, o: { id: string; numero: string; item_id: string; local_id: string; tipo: TipoMov; quantidade: number; lote: string | null; validade: string | null }, motivo: string, chave: string) {
+  const s = await disponivelTravado(c, o.item_id, o.local_id);
+  if (entra(o.tipo)) {
+    const e = conferirDisponivel(o.quantidade, s.disponivel);
+    if (e) throw new ErroEstoque(`${o.numero}: não dá para estornar a entrada, parte já saiu ou está reservada. ${e}`);
+  }
+  return inserirMovimento(c, u, {
+    item_id: o.item_id, local_id: o.local_id, tipo: tipoEstorno(o.tipo), quantidade: o.quantidade, data_movimento: hojeBR().iso, origem_tipo: "estorno",
+    origem_id: o.id, estorno_de: o.id, motivo_estorno: motivo.slice(0, 500), observacao: `Estorno de ${o.numero}`, lote: o.lote, validade: o.validade, chave_envio: chave,
+  });
+}
+
+export type Movimento = {
+  id: string; numero: string; tipo: TipoMov; origem_tipo: OrigemMov; item_id: string; item: string; codigo: string; unidade: string; local_id: string; local: string;
+  quantidade: number; data_movimento: string; custo_unitario: number | null; lote: string | null; validade: string | null; documento_ref: string | null;
+  motivo: string | null; destino_tipo: string | null; destino_centro: string | null; destino_requisicao_id: string | null; destino_requisicao: string | null;
+  destino_descricao: string | null; observacao: string | null; usuario: string | null; criado_em: string;
+  estorno_de: string | null; estorno_de_numero: string | null; motivo_estorno: string | null; estornado_por_id: string | null; estornado_por_numero: string | null;
+  recebimento_id: string | null; recebimento: string | null; pedido_id: string | null; pedido: string | null; documento_fiscal: string | null;
+  requisicao_origem_id: string | null; requisicao_origem: string | null;
+};
+
+const SQL_MOV = `
+  SELECT m.id, m.numero, m.tipo, m.origem_tipo, m.item_id, i.descricao item, i.codigo, i.unidade, m.local_id, l.nome local, m.quantidade::float quantidade,
+         to_char(m.data_movimento, 'YYYY-MM-DD') data_movimento, m.custo_unitario::float custo_unitario, m.lote, to_char(m.validade, 'YYYY-MM-DD') validade, m.documento_ref,
+         m.motivo, m.destino_tipo, cc.nome destino_centro, m.destino_requisicao_id, dr.numero destino_requisicao, m.destino_descricao, m.observacao, u.nome usuario,
+         to_char(m.criado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') criado_em,
+         m.estorno_de, eo.numero estorno_de_numero, m.motivo_estorno, ep.id estornado_por_id, ep.numero estornado_por_numero,
+         rc.id recebimento_id, rc.numero recebimento, pd.id pedido_id, pd.numero pedido,
+         CASE WHEN df.id IS NULL THEN NULL ELSE upper(df.tipo) || ' ' || df.numero || CASE WHEN df.serie <> '' THEN '/' || df.serie ELSE '' END END documento_fiscal,
+         rq.id requisicao_origem_id, rq.numero requisicao_origem
+  FROM est_movimentos m JOIN est_itens i ON i.id = m.item_id JOIN est_locais l ON l.id = m.local_id LEFT JOIN usuarios u ON u.id = m.criado_por
+  LEFT JOIN centros_custo cc ON cc.id = m.destino_centro_custo_id LEFT JOIN cmp_requisicoes dr ON dr.id = m.destino_requisicao_id
+  LEFT JOIN est_movimentos eo ON eo.id = m.estorno_de LEFT JOIN est_movimentos ep ON ep.estorno_de = m.id
+  LEFT JOIN cmp_recebimentos rc ON m.origem_tipo = 'recebimento_compra' AND rc.id = m.origem_id LEFT JOIN cmp_pedidos pd ON pd.id = rc.pedido_id
+  LEFT JOIN fin_documentos_fiscais df ON df.id = rc.documento_fiscal_id
+  LEFT JOIN cmp_requisicao_itens ri ON m.origem_tipo = 'entrega_requisicao' AND ri.id = m.origem_id LEFT JOIN cmp_requisicoes rq ON rq.id = ri.requisicao_id`;
+
+export async function consultarMovimentos(u: Usuario, f: { item?: string | null; local?: string | null; tipo?: string | null; origem?: string | null; de?: string | null; ate?: string | null; q?: string | null }) {
+  exigir(u, "ver");
+  const p: unknown[] = [];
+  const w: string[] = [];
+  const add = (sql: string, v: unknown) => { p.push(v); w.push(sql.replaceAll("?", `$${p.length}`)); };
+  if (f.item && /^[0-9a-f-]{36}$/i.test(f.item)) add("m.item_id = ?", f.item);
+  if (f.local && /^[0-9a-f-]{36}$/i.test(f.local)) add("m.local_id = ?", f.local);
+  if (f.tipo === "entradas") w.push("m.tipo IN ('entrada','ajuste_entrada')");
+  if (f.tipo === "saidas") w.push("m.tipo IN ('saida','ajuste_saida')");
+  if (f.origem && /^[a-z_]+$/.test(f.origem)) add("m.origem_tipo = ?", f.origem);
+  if (f.de && /^\d{4}-\d{2}-\d{2}$/.test(f.de)) add("m.data_movimento >= ?", f.de);
+  if (f.ate && /^\d{4}-\d{2}-\d{2}$/.test(f.ate)) add("m.data_movimento <= ?", f.ate);
+  if (f.q?.trim()) add("(m.numero ILIKE ? OR i.descricao ILIKE ? OR i.codigo ILIKE ? OR COALESCE(m.lote,'') ILIKE ? OR COALESCE(m.documento_ref,'') ILIKE ? OR COALESCE(m.destino_descricao,'') ILIKE ?)",
+    `%${f.q.trim().replace(/[%_\\]/g, (c) => "\\" + c)}%`);
+  return query<Movimento>(`${SQL_MOV} ${w.length ? "WHERE " + w.join(" AND ") : ""} ORDER BY m.criado_em DESC, m.numero DESC LIMIT 1000`, p);
+}
+
+export async function obterMovimento(u: Usuario, id: string) {
+  exigir(u, "ver");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  return one<Movimento>(`${SQL_MOV} WHERE m.id = $1`, [id]);
+}
+
+/** Saldos por item e local, com a validade mais próxima entre as entradas daquele local. */
+export async function saldosPorLocal(u: Usuario, f: { q?: string | null; local?: string | null; zerados?: boolean }) {
+  exigir(u, "ver");
+  const p: unknown[] = [];
+  const w: string[] = ["i.ativo"];
+  if (f.q?.trim()) { p.push(`%${f.q.trim().replace(/[%_\\]/g, (c) => "\\" + c)}%`); w.push(`(i.codigo ILIKE $${p.length} OR i.descricao ILIKE $${p.length})`); }
+  if (f.local && /^[0-9a-f-]{36}$/i.test(f.local)) { p.push(f.local); w.push(`s.local_id = $${p.length}`); }
+  if (!f.zerados) w.push("(s.fisico <> 0 OR s.reservado <> 0)");
+  return query<{ item_id: string; codigo: string; item: string; unidade: string; estoque_minimo: number; local_id: string; local: string; fisico: number; reservado: number;
+    disponivel: number; validade_proxima: string | null; ultimo_mov: string | null }>(
+    `WITH s AS (${SALDOS})
+     SELECT i.id item_id, i.codigo, i.descricao item, i.unidade, i.estoque_minimo::float estoque_minimo, l.id local_id, l.nome local, s.fisico, s.reservado, s.disponivel,
+            (SELECT to_char(MIN(m.validade), 'YYYY-MM-DD') FROM est_movimentos m WHERE m.item_id = i.id AND m.local_id = l.id AND m.validade IS NOT NULL
+               AND m.tipo IN ('entrada','ajuste_entrada') AND m.origem_tipo <> 'estorno' AND NOT EXISTS (SELECT 1 FROM est_movimentos e WHERE e.estorno_de = m.id)) validade_proxima,
+            (SELECT to_char(MAX(m.data_movimento), 'YYYY-MM-DD') FROM est_movimentos m WHERE m.item_id = i.id AND m.local_id = l.id) ultimo_mov
+     FROM s JOIN est_itens i ON i.id = s.item_id JOIN est_locais l ON l.id = s.local_id
+     WHERE ${w.join(" AND ")} ORDER BY i.descricao, l.nome LIMIT 3000`,
+    p,
+  );
+}
+
+/** Opções dos formulários de entrada avulsa e baixa. */
+export async function opcoesMovimento() {
+  const [itens, locais, centros, requisicoes] = await Promise.all([
+    query<{ id: string; codigo: string; descricao: string; unidade: string; controla_lote: boolean; controla_validade: boolean }>(
+      "SELECT id, codigo, descricao, unidade, controla_lote, controla_validade FROM est_itens WHERE ativo ORDER BY codigo"),
+    listarLocais(),
+    query<{ id: string; nome: string }>("SELECT id, nome FROM centros_custo WHERE ativo ORDER BY nome"),
+    query<{ id: string; numero: string; solicitante: string }>(
+      `SELECT r.id, r.numero, u.nome solicitante FROM cmp_requisicoes r JOIN usuarios u ON u.id = r.solicitante_id
+       WHERE r.status IN ('aprovada', 'concluida') ORDER BY r.criado_em DESC LIMIT 200`),
+  ]);
+  return { itens, locais, centros, requisicoes };
+}
+
+/** Saldo de um item num local (consulta, sem trava). */
+export async function disponivelItemLocal(itemId: string, localId: string) {
+  return (await one<{ fisico: number; disponivel: number }>(
+    `WITH s AS (${SALDOS}) SELECT COALESCE(fisico, 0)::float fisico, COALESCE(disponivel, 0)::float disponivel FROM s WHERE item_id = $1 AND local_id = $2`,
+    [itemId, localId])) ?? { fisico: 0, disponivel: 0 };
 }

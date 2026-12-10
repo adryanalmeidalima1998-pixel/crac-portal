@@ -91,14 +91,21 @@ export const MODULOS: Modulo[] = [
     ],
   },
   {
-    id: "estoque", nome: "Estoque", descricao: "Itens, saldos por local, entregas e movimentações", area: "estoque", icone: "estoque",
-    inicio: "/estoque/itens", rotas: ["/estoque"],
-    grupos: [{ label: "Estoque", telas: [
-      { href: "/estoque/itens", label: "Itens e saldos", icone: "cadastros", acao: { recurso: "est.estoque", acao: "ver" } },
-      { href: "/estoque/entregas", label: "Entregas a confirmar", icone: "receber", acao: { recurso: "est.estoque", acao: "ver" } },
-      { href: "/estoque/movimentos", label: "Movimentações", icone: "importacoes", acao: { recurso: "est.estoque", acao: "ver" } },
-      { href: "#inventario", label: "Inventário", icone: "listas", breve: true },
-    ] }],
+    id: "estoque", nome: "Estoque", descricao: "Entradas, baixas, saldos por item e local, entregas e movimentações", area: "estoque", icone: "estoque",
+    inicio: "/estoque/saldos", rotas: ["/estoque"],
+    grupos: [
+      { label: "Operação", telas: [
+        { href: "/estoque/entrada", label: "Registrar entrada", icone: "importar", acao: { recurso: "est.estoque", acao: "movimentar" } },
+        { href: "/estoque/baixa", label: "Dar baixa", icone: "pagar", acao: { recurso: "est.estoque", acao: "baixar" } },
+        { href: "/estoque/entregas", label: "Entregas a confirmar", icone: "receber", acao: { recurso: "est.estoque", acao: "ver" } },
+      ] },
+      { label: "Consulta", telas: [
+        { href: "/estoque/saldos", label: "Saldos por item e local", icone: "planilha", acao: { recurso: "est.estoque", acao: "ver" } },
+        { href: "/estoque/movimentos", label: "Movimentações", icone: "importacoes", acao: { recurso: "est.estoque", acao: "ver" } },
+        { href: "/estoque/itens", label: "Itens (cadastro)", icone: "cadastros", acao: { recurso: "est.estoque", acao: "ver" } },
+        { href: "#inventario", label: "Inventário", icone: "listas", breve: true },
+      ] },
+    ],
   },
   {
     id: "juridico", nome: "Jurídico e Contratos", descricao: "Modelos, minutas, contratos vigentes e vencimentos", area: "juridico", icone: "juridico",

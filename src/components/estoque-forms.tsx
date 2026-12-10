@@ -22,6 +22,10 @@ export function NovoItem() {
         <label>Estoque mínimo<input name="estoque_minimo" inputMode="decimal" defaultValue="0" /></label>
         <label>Custo de referência (R$)<input name="custo_referencia" inputMode="decimal" placeholder="Opcional" /></label>
       </div>
+      <div className="toolbar">
+        <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="controla_lote" /> Exige lote na entrada e na baixa</label>
+        <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="controla_validade" /> Exige validade na entrada</label>
+      </div>
       <div className="toolbar"><button className="btn btn-sm" disabled={pendente}>{pendente ? "Salvando..." : "Cadastrar item"}</button></div>
     </form>
   );
@@ -88,7 +92,8 @@ export function AlcadaForm({ a, perfis, usuarios, centros }: { a: Alc | null; pe
 }
 
 const brv = (v: number | null) => (v == null ? "" : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-export function RegrasCompraForm({ r }: { r: { cotacoes_minimas: number; cotacao_a_partir_de: number; pedido_direto_permitido: boolean; pedido_direto_limite: number | null } }) {
+export function RegrasCompraForm({ r, naturezas, natureza }: { r: { cotacoes_minimas: number; cotacao_a_partir_de: number; pedido_direto_permitido: boolean; pedido_direto_limite: number | null };
+  naturezas: { id: string; nome: string }[]; natureza: string | null }) {
   const [estado, acao, pendente] = useActionState(salvarParametrosAction, null);
   return (
     <form action={acao} className="stack">
@@ -96,6 +101,9 @@ export function RegrasCompraForm({ r }: { r: { cotacoes_minimas: number; cotacao
       <div className="form-row">
         <label>Cotações mínimas<input name="cotacoes_minimas" type="number" min={0} max={10} defaultValue={r.cotacoes_minimas} /></label>
         <label>Exigir cotação a partir de (R$)<input name="cotacao_a_partir_de" inputMode="decimal" defaultValue={brv(r.cotacao_a_partir_de)} /></label>
+        <label>Natureza financeira padrão das compras
+          <select name="natureza_padrao_id" defaultValue={natureza ?? ""}><option value="">Definir depois</option>{naturezas.map((n) => <option key={n.id} value={n.id}>{n.nome}</option>)}</select>
+        </label>
         <label>Pedido direto até (R$)<input name="pedido_direto_limite" inputMode="decimal" placeholder="Vazio = sem limite" defaultValue={brv(r.pedido_direto_limite)} /></label>
       </div>
       <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="pedido_direto_permitido" defaultChecked={r.pedido_direto_permitido} /> Permitir pedido direto (sem requisição), sempre com justificativa</label>

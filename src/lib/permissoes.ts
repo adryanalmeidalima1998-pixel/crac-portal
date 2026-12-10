@@ -40,7 +40,7 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque";
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
-  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar";
+  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   "fin.titulos": {
@@ -71,16 +71,19 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   },
   // Pedido de compra: Compras monta e envia; aprovar depende da alçada de pedido. O financeiro acompanha
   // os pedidos porque eles são compromissos de compra (o título a pagar nasce no recebimento).
+  // "receber" aqui é o aceite de serviço (sem entrada física); "estornar" desfaz um recebimento (mexe no
+  // pedido e no título do documento fiscal), por isso fica com presidência e administrador.
   "cmp.pedidos": {
-    admin: ["ver_todas", "incluir", "cancelar"],
-    presidencia: ["ver_todas", "incluir", "cancelar"],
-    compras: ["ver_todas", "incluir", "cancelar"],
+    admin: ["ver_todas", "incluir", "cancelar", "receber", "estornar"],
+    presidencia: ["ver_todas", "incluir", "cancelar", "receber", "estornar"],
+    compras: ["ver_todas", "incluir", "cancelar", "receber"],
     financeiro: ["ver_todas"],
   },
   "est.estoque": {
-    admin: ["ver", "movimentar", "entregar", "cadastrar"],
-    presidencia: ["ver", "movimentar", "entregar", "cadastrar"],
-    almoxarifado: ["ver", "movimentar", "entregar", "cadastrar"],
+    // receber: entrada de material do pedido; baixar: saída com motivo e destino; estornar: movimentos do próprio estoque.
+    admin: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar"],
+    presidencia: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar"],
+    almoxarifado: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar"],
     compras: ["ver"],
   },
 };
