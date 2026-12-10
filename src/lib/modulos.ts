@@ -74,24 +74,28 @@ export const MODULOS: Modulo[] = [
     ],
   },
   {
-    id: "compras", nome: "Compras", descricao: "Requisições, cotações, pedidos e fornecedores", area: "compras", icone: "compras",
-    inicio: "/compras", rotas: ["/compras"], implantacao: true,
-    grupos: [{ label: "Compras", telas: [
-      { href: "/compras", label: "Visão do módulo", icone: "compras", exato: true },
-      { href: "#requisicoes", label: "Requisições de compra", icone: "lancamentos", breve: true },
-      { href: "#cotacoes", label: "Cotações", icone: "comparar", breve: true },
-      { href: "#pedidos", label: "Pedidos de compra", icone: "pagar", breve: true },
-      { href: "/financeiro/parceiros?papel=fornecedor", label: "Fornecedores", icone: "parceiros", acao: { recurso: "cad.parceiros", acao: "ver" } },
-    ] }],
+    id: "compras", nome: "Compras", descricao: "Requisições, aprovações, necessidades de compra e fornecedores", area: "compras", icone: "compras",
+    inicio: "/compras/requisicoes", rotas: ["/compras"],
+    grupos: [
+      { label: "Requisições", telas: [
+        { href: "/compras/requisicoes", label: "Requisições de compra", icone: "lancamentos" },
+        { href: "/compras/requisicoes/nova", label: "Nova requisição", icone: "importar", acao: { recurso: "cmp.requisicoes", acao: "solicitar" } },
+      ] },
+      { label: "Equipe de Compras", telas: [
+        { href: "/compras/necessidades", label: "Necessidades de compra", icone: "pagar", acao: { recurso: "cmp.requisicoes", acao: "comprar" } },
+        { href: "/financeiro/parceiros?papel=fornecedor", label: "Fornecedores", icone: "parceiros", acao: { recurso: "cad.parceiros", acao: "ver" } },
+        { href: "#cotacoes", label: "Cotações", icone: "comparar", breve: true, acao: { recurso: "cmp.requisicoes", acao: "comprar" } },
+        { href: "#pedidos", label: "Pedidos de compra", icone: "pagar", breve: true, acao: { recurso: "cmp.requisicoes", acao: "comprar" } },
+      ] },
+    ],
   },
   {
-    id: "estoque", nome: "Estoque", descricao: "Itens, entradas, saídas, inventário e kits", area: "estoque", icone: "estoque",
-    inicio: "/estoque", rotas: ["/estoque"], implantacao: true,
+    id: "estoque", nome: "Estoque", descricao: "Itens, saldos por local, entregas e movimentações", area: "estoque", icone: "estoque",
+    inicio: "/estoque/itens", rotas: ["/estoque"],
     grupos: [{ label: "Estoque", telas: [
-      { href: "/estoque", label: "Visão do módulo", icone: "estoque", exato: true },
-      { href: "#itens", label: "Itens", icone: "cadastros", breve: true },
-      { href: "#entradas", label: "Entradas", icone: "receber", breve: true },
-      { href: "#saidas", label: "Saídas e baixas", icone: "pagar", breve: true },
+      { href: "/estoque/itens", label: "Itens e saldos", icone: "cadastros", acao: { recurso: "est.estoque", acao: "ver" } },
+      { href: "/estoque/entregas", label: "Entregas a confirmar", icone: "receber", acao: { recurso: "est.estoque", acao: "ver" } },
+      { href: "/estoque/movimentos", label: "Movimentações", icone: "importacoes", acao: { recurso: "est.estoque", acao: "ver" } },
       { href: "#inventario", label: "Inventário", icone: "listas", breve: true },
     ] }],
   },
@@ -185,6 +189,7 @@ export const MODULOS: Modulo[] = [
       { href: "/configuracoes/entidades", label: "Entidades", icone: "entidades" },
       { href: "/configuracoes/centros-de-custo", label: "Centros de custo", icone: "centros" },
       { href: "/configuracoes/naturezas", label: "Naturezas financeiras", icone: "naturezas" },
+      { href: "/configuracoes/alcadas", label: "Alçadas de compras", icone: "orcamento" },
     ] }],
   },
 ];

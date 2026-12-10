@@ -10,7 +10,7 @@ export type EstadoUsuario = { erro?: string; senha?: string; email?: string } | 
 const Novo = z.object({
   nome: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().email().max(200),
-  perfil: z.enum(["admin", "presidencia", "financeiro", "executivo", "saude", "comissao", "administrativo"]),
+  perfil: z.enum(["admin", "presidencia", "financeiro", "executivo", "saude", "comissao", "administrativo", "compras", "almoxarifado"]),
 });
 
 export async function criarUsuarioAction(_: EstadoUsuario, form: FormData): Promise<EstadoUsuario> {
@@ -20,6 +20,8 @@ export async function criarUsuarioAction(_: EstadoUsuario, form: FormData): Prom
   const senha = generateTempPassword();
   const r = await query("INSERT INTO usuarios (email, nome, senha_hash, perfil) VALUES ($1,$2,$3,$4) ON CONFLICT (email) DO NOTHING RETURNING id", [p.data.email, p.data.nome, await hashPassword(senha), p.data.perfil]);
   if (!r.length) return { erro: "Já existe usuário com esse e-mail." };
+  // Todo usuário novo enxerga a entidade principal (CRAC); outras entidades são liberadas em Configurações > Entidades.
+  await query("INSERT INTO usuario_entidades (usuario_id, entidade_id) SELECT $1, id FROM entidades WHERE nome_curto = 'CRAC' ON CONFLICT DO NOTHING", [r[0].id]);
   await registrar(u.id, "usuario.criado", String(r[0].id), { email: p.data.email, perfil: p.data.perfil });
   revalidatePath("/usuarios");
   return { senha, email: p.data.email };

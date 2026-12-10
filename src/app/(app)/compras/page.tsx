@@ -1,5 +1,5 @@
-import { ModuloEmImplantacao } from "@/components/modulo-implantacao";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <ModuloEmImplantacao id="compras" />;
+  redirect("/compras/requisicoes");
 }

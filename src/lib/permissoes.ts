@@ -3,7 +3,7 @@
  * Arquivo puro (sem servidor) para servir ao menu, às telas e aos testes. A validação
  * de verdade acontece no servidor, que chama estas mesmas funções.
  */
-export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo";
+export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado";
 
 /** Áreas (módulos). "dm" é Saúde e performance; "usuarios" é Configurações. */
 export type Area =
@@ -19,11 +19,15 @@ const TODAS_EDITAR: Partial<Record<Area, Nivel>> = {
 const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
   admin: { ...TODAS_EDITAR, usuarios: "editar" },
   presidencia: { ...TODAS_EDITAR },
-  financeiro: { financeiro: "editar" },
-  executivo: { dm: "ler", elenco: "editar", scouting: "editar" },
-  saude: { dm: "editar" },
-  comissao: { dm: "ler", elenco: "ler" },
+  // "compras: ler" dá acesso às requisições (abrir e acompanhar as próprias); o que cada um faz lá dentro
+  // é decidido pelas ações abaixo e pelas alçadas de aprovação.
+  financeiro: { financeiro: "editar", compras: "ler" },
+  executivo: { dm: "ler", elenco: "editar", scouting: "editar", compras: "ler" },
+  saude: { dm: "editar", compras: "ler" },
+  comissao: { dm: "ler", elenco: "ler", compras: "ler" },
   administrativo: {},
+  compras: { compras: "editar", estoque: "ler" },
+  almoxarifado: { estoque: "editar", compras: "ler" },
 };
 
 export const acessoArea = (perfil: Perfil, area: Area): Nivel | null => ACESSO[perfil]?.[area] ?? null;
@@ -33,8 +37,10 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 };
 
 /** Recursos com controle por ação. */
-export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas";
-export type Acao = "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar";
+export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "est.estoque";
+export type Acao =
+  | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
+  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   "fin.titulos": {
@@ -47,10 +53,28 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     admin: ["ver", "incluir", "alterar"],
     presidencia: ["ver", "incluir", "alterar"],
     financeiro: ["ver", "incluir", "alterar"],
+    compras: ["ver", "incluir", "alterar"],
   },
   "cad.entidades": { admin: ["ver", "incluir", "alterar"], presidencia: ["ver"] },
   "cad.centros": { admin: ["ver", "incluir", "alterar"], presidencia: ["ver", "incluir", "alterar"], financeiro: ["ver"] },
   "cad.naturezas": { admin: ["ver", "incluir", "alterar"], presidencia: ["ver", "incluir", "alterar"], financeiro: ["ver"] },
+  // Aprovar requisição não é ação de perfil: depende da alçada (Configurações > Alçadas de compras).
+  "cmp.requisicoes": {
+    admin: ["solicitar", "ver_todas", "comprar"],
+    presidencia: ["solicitar", "ver_todas", "comprar"],
+    compras: ["solicitar", "ver_todas", "comprar"],
+    almoxarifado: ["solicitar", "ver_todas"],
+    financeiro: ["solicitar"],
+    executivo: ["solicitar"],
+    saude: ["solicitar"],
+    comissao: ["solicitar"],
+  },
+  "est.estoque": {
+    admin: ["ver", "movimentar", "entregar", "cadastrar"],
+    presidencia: ["ver", "movimentar", "entregar", "cadastrar"],
+    almoxarifado: ["ver", "movimentar", "entregar", "cadastrar"],
+    compras: ["ver"],
+  },
 };
 
 export const permite = (perfil: Perfil, recurso: Recurso, acao: Acao) => ACOES[recurso]?.[perfil]?.includes(acao) ?? false;

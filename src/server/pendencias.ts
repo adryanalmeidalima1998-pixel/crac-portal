@@ -3,6 +3,7 @@ import { cache } from "react";
 import type { Usuario } from "./auth";
 import { pendenciasConfiguracao } from "./cadastros";
 import { pendenciasFinanceiras } from "./finance/titulos";
+import { pendenciasCompras } from "./compras/requisicoes";
 import { hojeBR } from "@/lib/periodo";
 import { moeda } from "@/lib/format";
 
@@ -27,6 +28,24 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
     if (fin.receber_7_qtd)
       out.push({ id: "receber-7", modulo: "Financeiro", nivel: "atencao", qtd: fin.receber_7_qtd, titulo: "A receber nos próximos 7 dias",
         detalhe: `${fin.receber_7_qtd} parcela(s), ${moeda(fin.receber_7)}`, href: `/financeiro/contas-a-receber?vencDe=${h}&vencAte=${ate7}` });
+  }
+  const cmp = await pendenciasCompras(u).catch(() => null);
+  if (cmp) {
+    if (cmp.aprovar)
+      out.push({ id: "req-aprovar", modulo: "Compras", nivel: "alerta", qtd: cmp.aprovar, titulo: "Requisições de compra para sua decisão",
+        detalhe: `${cmp.aprovar} requisição(ões), ${moeda(cmp.valorAprovar)} a comprar`, href: "/compras/requisicoes?escopo=aprovar" });
+    if (cmp.devolvidas)
+      out.push({ id: "req-devolvidas", modulo: "Compras", nivel: "alerta", qtd: cmp.devolvidas, titulo: "Requisições devolvidas para você ajustar",
+        detalhe: `${cmp.devolvidas} requisição(ões)`, href: "/compras/requisicoes?escopo=minhas&status=devolvida" });
+    if (cmp.rascunhos)
+      out.push({ id: "req-rascunhos", modulo: "Compras", nivel: "atencao", qtd: cmp.rascunhos, titulo: "Rascunhos de requisição não enviados",
+        detalhe: `${cmp.rascunhos} rascunho(s)`, href: "/compras/requisicoes?escopo=minhas&status=rascunho" });
+    if (cmp.necessidades)
+      out.push({ id: "req-necessidades", modulo: "Compras", nivel: "alerta", qtd: cmp.necessidades, titulo: "Necessidades de compra aprovadas",
+        detalhe: `${cmp.necessidades} item(ns) para cotar e comprar`, href: "/compras/necessidades" });
+    if (cmp.entregas)
+      out.push({ id: "est-entregas", modulo: "Estoque", nivel: "alerta", qtd: cmp.entregas, titulo: "Entregas do almoxarifado a confirmar",
+        detalhe: `${cmp.entregas} item(ns) reservados para requisições aprovadas`, href: "/estoque/entregas" });
   }
   if (u.perfil === "admin" || u.perfil === "presidencia") {
     for (const p of await pendenciasConfiguracao())

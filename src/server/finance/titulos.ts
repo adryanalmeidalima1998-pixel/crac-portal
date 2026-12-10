@@ -4,6 +4,7 @@ import { z } from "zod";
 import { one, query, transaction } from "../db";
 import type { Usuario } from "../auth";
 import { idsEntidades } from "../entidades";
+import { proximoNumero } from "../numeracao";
 import { hojeBR } from "@/lib/periodo";
 import { permite, type Acao } from "@/lib/permissoes";
 import {
@@ -30,15 +31,6 @@ function exigir(u: Usuario, acao: Acao) {
 
 const PREFIXO: Record<TipoTitulo, string> = { pagar: "CP", receber: "CR" };
 const NATUREZA_TIPO: Record<TipoTitulo, string> = { pagar: "despesa", receber: "receita" };
-
-async function proximoNumero(c: PoolClient, prefixo: string, ano: number) {
-  const r = await c.query<{ ultimo: number }>(
-    `INSERT INTO documento_sequencias (prefixo, ano, ultimo) VALUES ($1, $2, 1)
-     ON CONFLICT (prefixo, ano) DO UPDATE SET ultimo = documento_sequencias.ultimo + 1 RETURNING ultimo`,
-    [prefixo, ano],
-  );
-  return `${prefixo}-${ano}-${String(r.rows[0].ultimo).padStart(4, "0")}`;
-}
 
 async function auditar(c: PoolClient, u: Usuario, acao: string, alvo: string, detalhes: object) {
   await c.query("INSERT INTO auditoria (usuario_id, acao, alvo, detalhes) VALUES ($1, $2, $3, $4)", [u.id, acao, alvo, JSON.stringify(detalhes)]);

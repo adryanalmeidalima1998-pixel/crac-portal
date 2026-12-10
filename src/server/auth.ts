@@ -20,6 +20,8 @@ export const PERFIS: Record<Perfil, string> = {
   saude: "Saúde e performance",
   comissao: "Comissão técnica",
   administrativo: "Administrativo",
+  compras: "Compras",
+  almoxarifado: "Almoxarifado",
 };
 
 /**

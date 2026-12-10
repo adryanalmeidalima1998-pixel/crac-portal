@@ -305,3 +305,10 @@ details.acao[open] > summary { margin-bottom: 10px; }
 }
 @media print { .topbar, .erp .sidebar { display: none !important; } .erp-body { display: block; } }
 .badge-info { color: var(--accent-strong); background: var(--accent-soft); }
+
+/* Requisição de compra */
+.req-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.req-item legend { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: var(--navy); padding: 0 6px; }
+.saldo-box { background: var(--accent-soft); border: 1px solid #b9dcf0; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
+.saldo-box ul { margin: 0; padding-left: 18px; }
+.historico { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }

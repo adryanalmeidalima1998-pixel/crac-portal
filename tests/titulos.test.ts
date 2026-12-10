@@ -73,9 +73,10 @@ describe("permissões e módulos", () => {
   });
   it("cada perfil vê só os seus módulos", () => {
     const ids = (p: Parameters<typeof modulosDo>[0]) => modulosDo(p).map((m) => m.id);
-    expect(ids("saude")).toEqual(["saude"]);
-    expect(ids("financeiro")).toEqual(["financeiro"]);
-    expect(ids("executivo")).toEqual(["futebol", "saude", "scouting"]);
+    // Desde a etapa 2, quem pede compras (saúde, financeiro, executivo, comissão) também entra em Compras.
+    expect(ids("saude")).toEqual(["compras", "saude"]);
+    expect(ids("financeiro")).toEqual(["financeiro", "compras"]);
+    expect(ids("executivo")).toEqual(["compras", "futebol", "saude", "scouting"]);
     expect(ids("administrativo")).toEqual([]);
     expect(ids("admin")).toContain("configuracoes");
     expect(ids("presidencia")).not.toContain("configuracoes");
