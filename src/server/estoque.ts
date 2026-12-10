@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { one, query, transaction } from "./db";
@@ -449,4 +450,63 @@ export async function disponivelItemLocal(itemId: string, localId: string) {
   return (await one<{ fisico: number; disponivel: number }>(
     `WITH s AS (${SALDOS}) SELECT COALESCE(fisico, 0)::float fisico, COALESCE(disponivel, 0)::float disponivel FROM s WHERE item_id = $1 AND local_id = $2`,
     [itemId, localId])) ?? { fisico: 0, disponivel: 0 };
+}
+
+// ---------------------------------------------------------------- Etapa 8: transferência entre locais
+
+export const Transferencia = z.object({
+  item_id: z.string().uuid("Escolha o item."),
+  de_local_id: z.string().uuid("Escolha o local de origem."),
+  para_local_id: z.string().uuid("Escolha o local de destino."),
+  quantidade: z.coerce.number().positive("Quantidade precisa ser maior que zero.").max(9_999_999),
+  lote: opcional(40),
+  data_movimento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data."),
+  observacao: opcional(500),
+  chave_envio: z.string().uuid(),
+});
+export type Transferencia = z.infer<typeof Transferencia>;
+
+/**
+ * Transferência: saída no local de origem e entrada no destino na mesma transação, uma apontando para a outra.
+ * O saldo da origem é travado. Reenviar a mesma chave devolve a transferência já feita. Quem chama já conferiu a permissão.
+ */
+export async function transferirNaTransacao(c: PoolClient, u: Usuario, d: Transferencia, origem: { id?: string | null; observacao?: string | null } = {}) {
+  const ja = await c.query<{ id: string; numero: string; par_id: string }>("SELECT id, numero, par_id FROM est_movimentos WHERE chave_envio = $1", [d.chave_envio]);
+  if (ja.rows[0]) return { saida_id: ja.rows[0].id, entrada_id: ja.rows[0].par_id, numero: ja.rows[0].numero, repetido: true };
+  if (d.de_local_id === d.para_local_id) throw new ErroEstoque("Origem e destino são o mesmo local.");
+  const it = await itemAtivo(c, d.item_id);
+  await localAtivo(c, d.de_local_id);
+  await localAtivo(c, d.para_local_id);
+  if (it.controla_lote && !d.lote) throw new ErroEstoque("Este item exige lote: informe o lote transferido.");
+  // Trava os dois saldos sempre na mesma ordem (evita espera cruzada entre transferências opostas).
+  const [a, b] = [d.de_local_id, d.para_local_id].sort();
+  const sa = await disponivelTravado(c, d.item_id, a);
+  const sb = await disponivelTravado(c, d.item_id, b);
+  const s = a === d.de_local_id ? sa : sb;
+  const erro = conferirDisponivel(d.quantidade, s.disponivel, it.unidade);
+  if (erro) throw new ErroEstoque(erro);
+  // A validade acompanha o lote (a mais recente registrada para ele na origem).
+  const validade = d.lote ? (await c.query<{ v: string | null }>(
+    "SELECT to_char(MAX(validade),'YYYY-MM-DD') v FROM est_movimentos WHERE item_id = $1 AND local_id = $2 AND lote = $3 AND tipo IN ('entrada','ajuste_entrada')",
+    [d.item_id, d.de_local_id, d.lote])).rows[0]?.v ?? null : null;
+  const custo = (await c.query<{ v: number | null }>("SELECT custo_referencia::float v FROM est_itens WHERE id = $1", [d.item_id])).rows[0]?.v ?? null;
+  const obs = d.observacao ?? origem.observacao ?? null;
+  const saida = await inserirMovimento(c, u, {
+    item_id: d.item_id, local_id: d.de_local_id, tipo: "saida", quantidade: d.quantidade, data_movimento: d.data_movimento, origem_tipo: "transferencia",
+    origem_id: origem.id ?? null, motivo: "entrega_interna", destino_tipo: "outro", destino_descricao: "Transferência para outro local", lote: d.lote, validade,
+    custo_unitario: custo, observacao: obs, chave_envio: d.chave_envio,
+  });
+  const entrada = await inserirMovimento(c, u, {
+    item_id: d.item_id, local_id: d.para_local_id, tipo: "entrada", quantidade: d.quantidade, data_movimento: d.data_movimento, origem_tipo: "transferencia",
+    origem_id: origem.id ?? null, lote: d.lote, validade, custo_unitario: custo, observacao: obs, chave_envio: randomUUID(),
+  });
+  await c.query("UPDATE est_movimentos SET par_id = $2 WHERE id = $1", [saida.id, entrada.id]);
+  await c.query("UPDATE est_movimentos SET par_id = $2 WHERE id = $1", [entrada.id, saida.id]);
+  return { saida_id: saida.id, entrada_id: entrada.id, numero: saida.numero, repetido: false };
+}
+
+/** Transferência pelo Estoque (almoxarifado). */
+export async function transferir(u: Usuario, d: Transferencia) {
+  exigir(u, "movimentar");
+  return transaction((c) => transferirNaTransacao(c, u, d));
 }

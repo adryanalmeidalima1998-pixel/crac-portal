@@ -9,6 +9,7 @@ import { pedidosAReceber } from "./compras/recebimentos";
 import { pendenciasContratos } from "./juridico/contratos";
 import { pendenciasCrm } from "./comercial/crm";
 import { pendenciasPatrimonio } from "./patrimonio/imoveis";
+import { pendenciasNutricao } from "./nutricao/cardapios";
 import { podeArea } from "@/lib/permissoes";
 import { permite } from "@/lib/permissoes";
 import { hojeBR } from "@/lib/periodo";
@@ -108,6 +109,17 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
       detalhe: `${pat.docs_vencendo} documento(s)`, href: "/patrimonio/documentos?situacao=vence_em_breve" });
     if (pat.locacoes_vencendo) out.push({ id: "pat-locacoes", modulo: "Patrimônio", nivel: "atencao", qtd: pat.locacoes_vencendo, titulo: "Locações perto do fim da vigência",
       detalhe: `${pat.locacoes_vencendo} locação(ões)`, href: "/patrimonio/locacoes" });
+  }
+  const nut = await pendenciasNutricao(u).catch(() => null);
+  if (nut) {
+    if (nut.comprar_hoje) out.push({ id: "nut-comprar", modulo: "Nutrição", nivel: "alerta", qtd: nut.comprar_hoje, titulo: "Insumos de hoje que faltam no clube",
+      detalhe: `${nut.comprar_hoje} item(ns) sem saldo na cozinha nem no almoxarifado`, href: "/nutricao/cozinha" });
+    if (nut.abastecer_hoje) out.push({ id: "nut-transferir", modulo: "Nutrição", nivel: "alerta", qtd: nut.abastecer_hoje, titulo: "Transferir do almoxarifado para a cozinha",
+      detalhe: `${nut.abastecer_hoje} item(ns) para os cardápios de hoje`, href: "/nutricao/cozinha" });
+    if (nut.preparos_hoje) out.push({ id: "nut-preparos", modulo: "Nutrição", nivel: "atencao", qtd: nut.preparos_hoje, titulo: "Refeições de hoje sem preparo confirmado",
+      detalhe: `${nut.preparos_hoje} refeição(ões)`, href: "/nutricao/cozinha" });
+    if (nut.dispensacoes) out.push({ id: "nut-dispensacoes", modulo: "Nutrição", nivel: "atencao", qtd: nut.dispensacoes, titulo: "Suplementos a entregar",
+      detalhe: `${nut.dispensacoes} dispensação(ões) pendente(s)`, href: "/nutricao/suplementacao" });
   }
   if (u.perfil === "admin" || u.perfil === "presidencia") {
     for (const p of await pendenciasConfiguracao())

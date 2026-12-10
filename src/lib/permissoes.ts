@@ -3,17 +3,17 @@
  * Arquivo puro (sem servidor) para servir ao menu, às telas e aos testes. A validação
  * de verdade acontece no servidor, que chama estas mesmas funções.
  */
-export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado" | "juridico" | "comercial";
+export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado" | "juridico" | "comercial" | "nutricao" | "cozinha";
 
 /** Áreas (módulos). "dm" é Saúde e performance; "usuarios" é Configurações. */
 export type Area =
   | "financeiro" | "compras" | "estoque" | "juridico" | "comercial" | "patrimonio"
-  | "elenco" | "dm" | "scouting" | "rh" | "usuarios";
+  | "elenco" | "dm" | "nutricao" | "scouting" | "rh" | "usuarios";
 export type Nivel = "ler" | "editar";
 
 const TODAS_EDITAR: Partial<Record<Area, Nivel>> = {
   financeiro: "editar", compras: "editar", estoque: "editar", juridico: "editar", comercial: "editar", patrimonio: "editar",
-  elenco: "editar", dm: "editar", scouting: "editar", rh: "editar",
+  elenco: "editar", dm: "editar", nutricao: "editar", scouting: "editar", rh: "editar",
 };
 
 const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
@@ -23,7 +23,7 @@ const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
   // é decidido pelas ações abaixo e pelas alçadas de aprovação.
   financeiro: { financeiro: "editar", compras: "ler", juridico: "ler", comercial: "ler", patrimonio: "ler" },
   executivo: { dm: "ler", elenco: "editar", scouting: "editar", compras: "ler", juridico: "ler" },
-  saude: { dm: "editar", compras: "ler" },
+  saude: { dm: "editar", nutricao: "editar", compras: "ler" },
   comissao: { dm: "ler", elenco: "ler", compras: "ler" },
   // Administrativo cuida da CRAC Propriedades: imóveis, bens, manutenção e minutas de locação.
   administrativo: { patrimonio: "editar", juridico: "ler", compras: "ler" },
@@ -31,6 +31,10 @@ const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
   almoxarifado: { estoque: "editar", compras: "ler" },
   juridico: { juridico: "editar", comercial: "ler", patrimonio: "ler" },
   comercial: { comercial: "editar", juridico: "ler" },
+  // Etapa 8: nutricionista (cardápios, acompanhamento individual, suplementação) e Cozinha/Refeitório
+  // (operação: cardápios publicados, abastecimento, produção). A cozinha não vê dados individuais.
+  nutricao: { nutricao: "editar", compras: "ler" },
+  cozinha: { nutricao: "editar", compras: "ler" },
 };
 
 export const acessoArea = (perfil: Perfil, area: Area): Nivel | null => ACESSO[perfil]?.[area] ?? null;
@@ -40,10 +44,10 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 };
 
 /** Recursos com controle por ação. */
-export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio";
+export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio" | "nut.nutricao";
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
-  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar";
+  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar" | "cardapio" | "producao" | "individual" | "dispensar";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   "fin.titulos": {
@@ -72,6 +76,8 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     saude: ["solicitar"],
     comissao: ["solicitar"],
     administrativo: ["solicitar"],
+    nutricao: ["solicitar"],
+    cozinha: ["solicitar"],
   },
   // Pedido de compra: Compras monta e envia; aprovar depende da alçada de pedido. O financeiro acompanha
   // os pedidos porque eles são compromissos de compra (o título a pagar nasce no recebimento).
@@ -107,6 +113,16 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     administrativo: ["ver", "cadastrar", "manutencao"],
     juridico: ["ver"],
     financeiro: ["ver"],
+  },
+  // Nutrição: "ver" (cardápios publicados e operação), "cardapio" (fichas e cardápios), "producao" (abastecer a cozinha,
+  // requisitar insumos, confirmar o preparo), "individual" (avaliações, planos, hidratação: só profissionais),
+  // "dispensar" (suplementação), "estornar" (desfazer uma confirmação), "configurar" (locais e centro de custo).
+  "nut.nutricao": {
+    admin: ["ver", "cardapio", "producao", "individual", "dispensar", "estornar", "configurar"],
+    presidencia: ["ver", "cardapio", "estornar", "configurar"],
+    nutricao: ["ver", "cardapio", "producao", "individual", "dispensar", "estornar", "configurar"],
+    saude: ["ver", "individual", "dispensar"],
+    cozinha: ["ver", "producao"],
   },
   "est.estoque": {
     // receber: entrada de material do pedido; baixar: saída com motivo e destino; estornar: movimentos do próprio estoque.

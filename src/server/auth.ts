@@ -24,6 +24,8 @@ export const PERFIS: Record<Perfil, string> = {
   almoxarifado: "Almoxarifado",
   juridico: "Jurídico",
   comercial: "Comercial e marketing",
+  nutricao: "Nutrição",
+  cozinha: "Cozinha e refeitório",
 };
 
 /**

@@ -33,6 +33,8 @@ export function NovoUsuario() {
             <option value="almoxarifado">Almoxarifado (estoque, entregas e entradas)</option>
             <option value="juridico">Jurídico (minutas, revisão e contratos)</option>
             <option value="comercial">Comercial e marketing (patrocínios)</option>
+            <option value="nutricao">Nutrição (cardápios, acompanhamento e suplementação)</option>
+            <option value="cozinha">Cozinha e refeitório (operação, sem dados individuais)</option>
             <option value="administrativo">Administrativo (sem módulos por enquanto)</option>
             <option value="admin">Administrador (tudo, inclusive usuários)</option>
           </select>

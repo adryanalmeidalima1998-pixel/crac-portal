@@ -25,6 +25,8 @@ export type Tela = {
   perfis?: Perfil[];
   /** Planejada, ainda não construída: aparece como "em implantação". */
   breve?: boolean;
+  /** Área própria da tela, quando difere da do módulo (ex.: Nutrição dentro de Saúde e Performance). */
+  area?: Area;
 };
 export type GrupoTelas = { label: string; telas: Tela[] };
 export type Modulo = {
@@ -97,6 +99,7 @@ export const MODULOS: Modulo[] = [
       { label: "Operação", telas: [
         { href: "/estoque/entrada", label: "Registrar entrada", icone: "importar", acao: { recurso: "est.estoque", acao: "movimentar" } },
         { href: "/estoque/baixa", label: "Dar baixa", icone: "pagar", acao: { recurso: "est.estoque", acao: "baixar" } },
+        { href: "/estoque/transferencia", label: "Transferir entre locais", icone: "fluxo", acao: { recurso: "est.estoque", acao: "movimentar" } },
         { href: "/estoque/entregas", label: "Entregas a confirmar", icone: "receber", acao: { recurso: "est.estoque", acao: "ver" } },
       ] },
       { label: "Consulta", telas: [
@@ -172,12 +175,21 @@ export const MODULOS: Modulo[] = [
     ] }],
   },
   {
-    id: "saude", nome: "Saúde e Performance", descricao: "Departamento médico, nutrição e fisiologia", area: "dm", icone: "dm",
-    inicio: "/dm", rotas: ["/dm", "/saude"],
-    grupos: [{ label: "Saúde e performance", telas: [
-      { href: "/dm", label: "Departamento médico", icone: "dm" },
-      { href: "#nutricao", label: "Nutrição", icone: "nutricao", breve: true },
-    ] }],
+    id: "saude", nome: "Saúde e Performance", descricao: "Departamento médico, nutrição, cozinha e refeitório", area: "dm", icone: "dm",
+    inicio: "/dm", rotas: ["/dm", "/saude", "/nutricao"],
+    grupos: [
+      { label: "Saúde", telas: [{ href: "/dm", label: "Departamento médico", icone: "dm", area: "dm" }] },
+      { label: "Nutrição", telas: [
+        { href: "/nutricao/cardapios", label: "Cardápios", icone: "agenda", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "ver" } },
+        { href: "/nutricao/fichas", label: "Fichas de preparo", icone: "listas", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "cardapio" } },
+        { href: "/nutricao/atletas", label: "Acompanhamento nutricional", icone: "evolucao", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "individual" } },
+        { href: "/nutricao/suplementacao", label: "Suplementação", icone: "nutricao", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "dispensar" } },
+      ] },
+      { label: "Cozinha e Refeitório", telas: [
+        { href: "/nutricao/cozinha", label: "Operação do dia", icone: "nutricao", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "ver" } },
+        { href: "/nutricao/configuracao", label: "Locais e centro de custo", icone: "pendencias", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "configurar" } },
+      ] },
+    ],
   },
   {
     id: "scouting", nome: "Scouting e Mercado", descricao: "Base de ligas, rankings, comparação e acompanhamento", area: "scouting", icone: "central",
@@ -232,16 +244,22 @@ export const MODULOS: Modulo[] = [
 ];
 
 const telaVisivel = (perfil: Perfil, m: Modulo, t: Tela) =>
-  (!t.editar || podeArea(perfil, m.area, "editar")) &&
+  podeArea(perfil, t.area ?? m.area) &&
+  (!t.editar || podeArea(perfil, t.area ?? m.area, "editar")) &&
   (!t.acao || permite(perfil, t.acao.recurso, t.acao.acao)) &&
   (!t.perfis || t.perfis.includes(perfil));
 
 /** Módulos e telas que o perfil enxerga (o resto não aparece em lugar nenhum). */
 export function modulosDo(perfil: Perfil): Modulo[] {
-  return MODULOS.filter((m) => podeArea(perfil, m.area)).map((m) => ({
-    ...m,
-    grupos: m.grupos.map((g) => ({ ...g, telas: g.telas.filter((t) => telaVisivel(perfil, m, t)) })).filter((g) => g.telas.length),
-  }));
+  // O módulo aparece para quem acessa a área dele ou a área de alguma tela dele (ex.: a cozinha entra em
+  // Saúde e Performance só pela Nutrição, sem ver o departamento médico). O início vira a primeira tela visível.
+  return MODULOS.filter((m) => podeArea(perfil, m.area) || m.grupos.some((g) => g.telas.some((t) => t.area && podeArea(perfil, t.area))))
+    .map((m) => {
+      const grupos = m.grupos.map((g) => ({ ...g, telas: g.telas.filter((t) => telaVisivel(perfil, m, t)) })).filter((g) => g.telas.length);
+      const inicio = podeArea(perfil, m.area) ? m.inicio : grupos[0]?.telas.find((t) => !t.breve)?.href ?? m.inicio;
+      return { ...m, inicio, grupos };
+    })
+    .filter((m) => m.grupos.length || podeArea(perfil, m.area));
 }
 
 /** Módulo dono de uma rota (prefixo mais longo vence). */

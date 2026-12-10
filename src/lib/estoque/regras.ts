@@ -3,7 +3,7 @@
  * ser estornado, saldo do pedido por item e identidade do documento fiscal. Sem banco.
  */
 export type TipoMov = "entrada" | "saida" | "ajuste_entrada" | "ajuste_saida";
-export type OrigemMov = "saldo_inicial" | "inventario" | "entrega_requisicao" | "recebimento_compra" | "avulso" | "doacao" | "devolucao" | "baixa" | "estorno";
+export type OrigemMov = "saldo_inicial" | "inventario" | "entrega_requisicao" | "recebimento_compra" | "avulso" | "doacao" | "devolucao" | "baixa" | "estorno" | "transferencia";
 
 export const mil = (v: number) => Math.round(v * 1000);
 export const demil = (v: number) => v / 1000;
@@ -12,7 +12,7 @@ export const entra = (t: TipoMov) => t === "entrada" || t === "ajuste_entrada";
 export const TIPO_MOV: Record<TipoMov, string> = { entrada: "Entrada", saida: "Saída", ajuste_entrada: "Ajuste (+)", ajuste_saida: "Ajuste (-)" };
 export const ORIGEM_MOV: Record<OrigemMov, string> = {
   saldo_inicial: "Saldo inicial", inventario: "Inventário", entrega_requisicao: "Entrega de requisição", recebimento_compra: "Recebimento de compra",
-  avulso: "Avulso", doacao: "Doação", devolucao: "Devolução", baixa: "Baixa", estorno: "Estorno",
+  avulso: "Avulso", doacao: "Doação", devolucao: "Devolução", baixa: "Baixa", estorno: "Estorno", transferencia: "Transferência entre locais",
 };
 export const MOTIVOS_BAIXA = {
   consumo: "Consumo do setor", entrega_interna: "Entrega interna", dispensacao: "Dispensação (atleta/paciente)", perda: "Perda ou extravio",
@@ -56,6 +56,7 @@ export function podeEstornarMovimento(m: { origem_tipo: OrigemMov; estorno_de: s
   if (m.estorno_de) return "Um estorno não é estornado. Faça um novo movimento.";
   if (m.estornado) return "Este movimento já foi estornado.";
   if (m.origem_tipo === "recebimento_compra") return "Movimento de recebimento: estorne pelo recebimento no pedido de compra.";
+  if (m.origem_tipo === "transferencia") return "Transferência: faça a transferência de volta (destino para origem), que movimenta os dois locais juntos.";
   if (m.origem_tipo === "entrega_requisicao") return "Entrega de requisição: registre uma devolução (entrada avulsa) para voltar o item ao estoque.";
   return null;
 }
