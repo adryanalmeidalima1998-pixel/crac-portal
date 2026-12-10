@@ -11,6 +11,7 @@ export type InicialContrato = {
   valor_total: number; parcelas_qtd: number | null; primeiro_vencimento: string | null; intervalo_meses: number; forma_pagamento: string | null; reajuste: string | null;
   foro: string | null; clausulas_especificas: string | null; natureza_id: string | null; centro_custo_id: string | null; versao_atual: number;
   oportunidade_id?: string | null; oportunidade_rotulo?: string | null;
+  imovel_id?: string | null; imovel_rotulo?: string | null; entidade_rotulo?: string | null;
 };
 
 const num = (s: string) => { const t = (s ?? "").trim(); if (!t) return NaN; return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t); };
@@ -56,7 +57,7 @@ export function ContratoForm({ chave, inicial, opcoes }: {
     objeto: f.objeto, vigencia_inicio: f.vigencia_inicio, vigencia_fim: f.vigencia_fim, data_efeito: f.data_efeito,
     valor_total: Number.isFinite(valor) ? valor : 0, parcelas_qtd: f.parcelas_qtd, primeiro_vencimento: f.primeiro_vencimento, intervalo_meses: Number(f.intervalo_meses),
     forma_pagamento: f.forma_pagamento, reajuste: f.reajuste, foro: f.foro, clausulas_especificas: f.clausulas_especificas, natureza_id: f.natureza_id, centro_custo_id: f.centro_custo_id,
-    oportunidade_id: inicial.oportunidade_id ?? null,
+    oportunidade_id: inicial.oportunidade_id ?? null, imovel_id: inicial.imovel_id ?? null,
   });
 
   return (
@@ -70,14 +71,16 @@ export function ContratoForm({ chave, inicial, opcoes }: {
         <h2>{filho ? `${inicial.especie === "aditivo" ? "Aditivo" : "Distrato"} do contrato ${inicial.pai_numero}` : "Tipo e partes"}</h2>
         <div className="form-row">
           <label>Tipo de contrato
-            <select value={tipoId} disabled={filho || !novo} onChange={(e) => { setTipoId(e.target.value); const t = opcoes.tipos.find((x) => x.id === e.target.value); setPartes((ps) => ps.map((p, i) => (i === 0 && t ? { ...p, papel: t.papel_parte } : p))); }}>
+            <select value={tipoId} disabled={filho || !novo || !!inicial.imovel_id} onChange={(e) => { setTipoId(e.target.value); const t = opcoes.tipos.find((x) => x.id === e.target.value); setPartes((ps) => ps.map((p, i) => (i === 0 && t ? { ...p, papel: t.papel_parte } : p))); }}>
               {opcoes.tipos.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
             </select>
           </label>
-          {opcoes.entidades.length > 1 && !filho && (
+          {opcoes.entidades.length > 1 && !filho && !inicial.imovel_id && (
             <label>Entidade<select value={f.entidade_id} onChange={(e) => set({ entidade_id: e.target.value })}>{opcoes.entidades.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></label>
           )}
         </div>
+        {inicial.imovel_rotulo && <p className="small"><span className="badge badge-info">CRAC Propriedades</span> Locação do imóvel {inicial.imovel_rotulo}: ao salvar, a locação fica ligada a este contrato.
+          Parte contratante pelo clube: <strong>{inicial.entidade_rotulo ?? "entidade configurada"}</strong> (Patrimônio &gt; Configuração).</p>}
         {inicial.oportunidade_rotulo && <p className="small"><span className="badge badge-info">CRM</span> Minuta da oportunidade {inicial.oportunidade_rotulo}: ao salvar, o contrato fica vinculado a ela.</p>}
         {tipo && (
           <p className="small muted">

@@ -8,6 +8,7 @@ import { itensParaPedido, pendenciasPedidos } from "./compras/pedidos";
 import { pedidosAReceber } from "./compras/recebimentos";
 import { pendenciasContratos } from "./juridico/contratos";
 import { pendenciasCrm } from "./comercial/crm";
+import { pendenciasPatrimonio } from "./patrimonio/imoveis";
 import { podeArea } from "@/lib/permissoes";
 import { permite } from "@/lib/permissoes";
 import { hojeBR } from "@/lib/periodo";
@@ -94,6 +95,19 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
     if (crm.tarefas) out.push({ id: "crm-tarefas", modulo: "Comercial", nivel: "alerta", qtd: crm.tarefas, titulo: "Tarefas comerciais vencidas", detalhe: `${crm.tarefas} tarefa(s)`, href: "/comercial/funil?meus=1" });
     if (crm.contrapartidas) out.push({ id: "crm-contrapartidas", modulo: "Comercial", nivel: "atencao", qtd: crm.contrapartidas, titulo: "Contrapartidas com prazo vencido",
       detalhe: `${crm.contrapartidas} contrapartida(s) não entregues`, href: "/comercial/funil?temporada=todas" });
+  }
+  const pat = await pendenciasPatrimonio(u).catch(() => null);
+  if (pat) {
+    if (pat.minhas_atrasadas) out.push({ id: "pat-om-minhas", modulo: "Patrimônio", nivel: "alerta", qtd: pat.minhas_atrasadas, titulo: "Suas ordens de manutenção com prazo vencido",
+      detalhe: `${pat.minhas_atrasadas} ordem(ns)`, href: "/patrimonio/manutencoes?minhas=1&atrasadas=1" });
+    if (pat.atrasadas) out.push({ id: "pat-om-atrasadas", modulo: "Patrimônio", nivel: "atencao", qtd: pat.atrasadas, titulo: "Ordens de manutenção atrasadas",
+      detalhe: `${pat.atrasadas} ordem(ns) com prazo vencido`, href: "/patrimonio/manutencoes?atrasadas=1" });
+    if (pat.docs_vencidos) out.push({ id: "pat-docs-vencidos", modulo: "Patrimônio", nivel: "alerta", qtd: pat.docs_vencidos, titulo: "Documentos de imóveis vencidos",
+      detalhe: `${pat.docs_vencidos} documento(s)`, href: "/patrimonio/documentos?situacao=vencido" });
+    if (pat.docs_vencendo) out.push({ id: "pat-docs-vencendo", modulo: "Patrimônio", nivel: "atencao", qtd: pat.docs_vencendo, titulo: "Documentos de imóveis perto do vencimento",
+      detalhe: `${pat.docs_vencendo} documento(s)`, href: "/patrimonio/documentos?situacao=vence_em_breve" });
+    if (pat.locacoes_vencendo) out.push({ id: "pat-locacoes", modulo: "Patrimônio", nivel: "atencao", qtd: pat.locacoes_vencendo, titulo: "Locações perto do fim da vigência",
+      detalhe: `${pat.locacoes_vencendo} locação(ões)`, href: "/patrimonio/locacoes" });
   }
   if (u.perfil === "admin" || u.perfil === "presidencia") {
     for (const p of await pendenciasConfiguracao())

@@ -48,7 +48,8 @@ export async function salvarRequisicaoAction(_: Estado, form: FormData): Promise
     if (!p.success) return { erro: p.error.issues[0]?.message ?? "Confira os campos." };
     const existente = String(form.get("id") ?? "");
     if (existente) await atualizarRequisicao(u, existente, p.data);
-    id = existente || (await criarRequisicao(u, p.data, false));
+    const manut = z.string().uuid().safeParse(form.get("manutencao_id")).data ?? null;
+    id = existente || (await criarRequisicao(u, p.data, false, manut));
     if (enviar) {
       // O rascunho fica salvo mesmo se o envio for recusado (ex.: falta valor estimado): o erro aparece na requisição.
       try { await enviarRequisicao(u, id); } catch (e) { erroEnvio = mensagem(e); }

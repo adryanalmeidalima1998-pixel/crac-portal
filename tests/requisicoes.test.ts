@@ -62,7 +62,8 @@ describe("experiência por papel", () => {
     expect(telas("compras", "compras")).toContain("/compras/necessidades");
     expect(telas("almoxarifado", "estoque")).toContain("/estoque/entregas");
     expect(modulosDo("saude").some((m) => m.id === "estoque")).toBe(false);
-    expect(modulosDo("administrativo")).toEqual([]);
+    // Etapa 7: o administrativo (CRAC Propriedades) pede compras para as manutenções.
+    expect(modulosDo("administrativo").map((m) => m.id)).toEqual(["compras", "juridico", "patrimonio"]);
     expect(permite("almoxarifado", "est.estoque", "entregar")).toBe(true);
     expect(permite("compras", "est.estoque", "entregar")).toBe(false);
   });

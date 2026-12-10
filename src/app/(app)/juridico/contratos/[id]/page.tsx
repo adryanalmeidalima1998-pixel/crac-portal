@@ -8,6 +8,8 @@ import { hojeBR } from "@/lib/periodo";
 import { CONDICOES, ESPECIES, PERIODICIDADE, STATUS_CONTRATO } from "@/lib/juridico/contratos";
 import { exigirArea } from "@/server/auth";
 import { obterContrato } from "@/server/juridico/contratos";
+import { one } from "@/server/db";
+import { podeArea } from "@/lib/permissoes";
 
 export const metadata = { title: "Contrato" };
 
@@ -31,6 +33,9 @@ export default async function Contrato({ params, searchParams }: { params: Promi
   if (!k) notFound();
   const sp = await searchParams;
   const hoje = hojeBR().iso;
+  // Locação da CRAC Propriedades ligada a este contrato (ou ao contrato inicial do aditivo).
+  const imovel = await one<{ id: string; nome: string; papel: string }>(
+    "SELECT i.id, i.codigo || ' · ' || i.nome nome, l.papel FROM pat_locacoes l JOIN pat_imoveis i ON i.id = l.imovel_id WHERE l.contrato_id = $1", [k.contrato_pai_id ?? k.id]);
   const ok = sp.ok ? OK[sp.ok] : null;
   const ativ = sp.situacao === "ativado" ? ` Financeiro: ${sp.titulo ? `título ${sp.titulo}` : "título reaproveitado"}${sp.parcelas ? `, ${sp.parcelas} parcela(s) criada(s), ${sp.reaproveitadas} reaproveitada(s)` : ""}.`
     : sp.situacao === "nao_ativado" && sp.motivo ? ` Financeiro ainda não ativado: ${sp.motivo}` : sp.situacao === "pendente_integracao" ? " Financeiro: pendente da integração." : "";
@@ -60,6 +65,7 @@ export default async function Contrato({ params, searchParams }: { params: Promi
           <div><dt>Revisão jurídica</dt><dd>{k.versao_revisada ? `versão ${k.versao_revisada}` : "-"}</dd></div>
           <div><dt>Assinatura</dt><dd>{k.data_assinatura ? data(k.data_assinatura) : "-"}</dd></div>
           <div><dt>Elaborado por</dt><dd>{k.criador} em {k.criado_em}</dd></div>
+          {imovel && <div><dt>Imóvel (locação)</dt><dd>{podeArea(u.perfil, "patrimonio") ? <Link href={`/patrimonio/imoveis/${imovel.id}`}>{imovel.nome}</Link> : imovel.nome} <span className="small muted">{imovel.papel === "locador" ? "clube locador" : "clube locatário"}</span></dd></div>}
           {k.contrato_pai_id && <div><dt>Contrato inicial</dt><dd><Link href={`/juridico/contratos/${k.contrato_pai_id}`}>{k.pai_numero}</Link></dd></div>}
         </dl>
       </div>

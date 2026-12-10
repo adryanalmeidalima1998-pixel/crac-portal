@@ -1,4 +1,6 @@
 import "server-only";
+import { vincularRequisicaoNaTransacao } from "../patrimonio/manutencoes";
+import { ErroPatrimonio } from "../patrimonio/comum";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { one, query, transaction } from "../db";
@@ -236,7 +238,7 @@ async function validarCabecalho(c: PoolClient, u: Usuario, d: RequisicaoEntrada)
 }
 
 /** Cria a requisição (rascunho) e, se pedido, já envia para aprovação. Reenvio com a mesma chave não duplica. */
-export async function criarRequisicao(u: Usuario, d: RequisicaoEntrada, enviarJa: boolean) {
+export async function criarRequisicao(u: Usuario, d: RequisicaoEntrada, enviarJa: boolean, manutencaoId: string | null = null) {
   exigirSolicitar(u);
   const id = await transaction(async (c) => {
     const ja = await c.query<{ id: string }>("SELECT id FROM cmp_requisicoes WHERE chave_envio = $1", [d.chave_envio]);
@@ -250,6 +252,13 @@ export async function criarRequisicao(u: Usuario, d: RequisicaoEntrada, enviarJa
     );
     await gravarItens(c, r.rows[0].id, d.itens);
     await historico(c, u, r.rows[0].id, "criar", null, "rascunho", null);
+    if (manutencaoId) {
+      // Requisição aberta pela ordem de manutenção: nasce vinculada a ela (o custo da compra volta para a ordem).
+      try { await vincularRequisicaoNaTransacao(c, u, manutencaoId, r.rows[0].id); } catch (e) {
+        if (e instanceof ErroPatrimonio) throw new ErroCompras(e.message);
+        throw e;
+      }
+    }
     return r.rows[0].id;
   });
   if (enviarJa) await enviarRequisicao(u, id);

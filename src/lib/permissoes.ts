@@ -21,11 +21,12 @@ const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
   presidencia: { ...TODAS_EDITAR },
   // "compras: ler" dá acesso às requisições (abrir e acompanhar as próprias); o que cada um faz lá dentro
   // é decidido pelas ações abaixo e pelas alçadas de aprovação.
-  financeiro: { financeiro: "editar", compras: "ler", juridico: "ler", comercial: "ler" },
+  financeiro: { financeiro: "editar", compras: "ler", juridico: "ler", comercial: "ler", patrimonio: "ler" },
   executivo: { dm: "ler", elenco: "editar", scouting: "editar", compras: "ler", juridico: "ler" },
   saude: { dm: "editar", compras: "ler" },
   comissao: { dm: "ler", elenco: "ler", compras: "ler" },
-  administrativo: {},
+  // Administrativo cuida da CRAC Propriedades: imóveis, bens, manutenção e minutas de locação.
+  administrativo: { patrimonio: "editar", juridico: "ler", compras: "ler" },
   compras: { compras: "editar", estoque: "ler" },
   almoxarifado: { estoque: "editar", compras: "ler" },
   juridico: { juridico: "editar", comercial: "ler", patrimonio: "ler" },
@@ -39,10 +40,10 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 };
 
 /** Recursos com controle por ação. */
-export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm";
+export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio";
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
-  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar";
+  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   "fin.titulos": {
@@ -70,6 +71,7 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     executivo: ["solicitar"],
     saude: ["solicitar"],
     comissao: ["solicitar"],
+    administrativo: ["solicitar"],
   },
   // Pedido de compra: Compras monta e envia; aprovar depende da alçada de pedido. O financeiro acompanha
   // os pedidos porque eles são compromissos de compra (o título a pagar nasce no recebimento).
@@ -97,6 +99,15 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     financeiro: ["ver"],
     juridico: ["ver"],
   },
+  // Patrimônio (CRAC Propriedades e bens): "cadastrar" mexe em imóveis, documentos, bens e locações;
+  // "manutencao" abre e conduz ordens de manutenção; "configurar" define a organização e os alertas.
+  "pat.patrimonio": {
+    admin: ["ver", "cadastrar", "manutencao", "configurar"],
+    presidencia: ["ver", "cadastrar", "manutencao", "configurar"],
+    administrativo: ["ver", "cadastrar", "manutencao"],
+    juridico: ["ver"],
+    financeiro: ["ver"],
+  },
   "est.estoque": {
     // receber: entrada de material do pedido; baixar: saída com motivo e destino; estornar: movimentos do próprio estoque.
     admin: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar"],
@@ -112,6 +123,6 @@ export const permite = (perfil: Perfil, recurso: Recurso, acao: Acao) => ACOES[r
 export const veTodasEntidades = (perfil: Perfil) => perfil === "admin";
 
 /** Módulo de cada tipo de contrato -> quem elabora a minuta (além de jurídico, presidência e administrador). */
-const ELABORA: Record<string, Perfil[]> = { comercial: ["comercial"], patrimonio: [], futebol: ["executivo"], administrativo: [] };
+const ELABORA: Record<string, Perfil[]> = { comercial: ["comercial"], patrimonio: ["administrativo"], futebol: ["executivo"], administrativo: [] };
 export const elaboraTipo = (perfil: Perfil, modulo: string) =>
   perfil === "admin" || perfil === "presidencia" || perfil === "juridico" || (ELABORA[modulo] ?? []).includes(perfil);

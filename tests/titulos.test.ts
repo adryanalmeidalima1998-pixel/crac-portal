@@ -77,9 +77,10 @@ describe("permissões e módulos", () => {
     expect(ids("saude")).toEqual(["compras", "saude"]);
     // Desde a etapa 5, financeiro (ativa parcelas de contratos) e executivo (contratos de imagem) também entram em Jurídico.
     // Etapa 6: o financeiro consulta o painel comercial (contratado, a receber e recebido dos patrocínios).
-    expect(ids("financeiro")).toEqual(["financeiro", "compras", "juridico", "comercial"]);
+    // Etapa 7: o financeiro consulta o Patrimônio (aluguéis e custo das manutenções); o administrativo opera a CRAC Propriedades.
+    expect(ids("financeiro")).toEqual(["financeiro", "compras", "juridico", "comercial", "patrimonio"]);
     expect(ids("executivo")).toEqual(["compras", "juridico", "futebol", "saude", "scouting"]);
-    expect(ids("administrativo")).toEqual([]);
+    expect(ids("administrativo")).toEqual(["compras", "juridico", "patrimonio"]);
     expect(ids("admin")).toContain("configuracoes");
     expect(ids("presidencia")).not.toContain("configuracoes");
     expect(podeArea("comissao", "elenco", "editar")).toBe(false);

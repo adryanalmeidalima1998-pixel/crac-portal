@@ -20,8 +20,10 @@ const br = (v: number, d = 2) => v.toLocaleString("pt-BR", { minimumFractionDigi
 const qbr = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
 
 /** Nova requisição ou ajuste de rascunho/devolvida: vários itens, catálogo ou descrição livre, atendimento pelo almoxarifado. */
-export function RequisicaoForm({ chave, hoje, opcoes, inicial }: {
+export function RequisicaoForm({ chave, hoje, opcoes, inicial, manutencao }: {
   chave: string; hoje: string; inicial: InicialRequisicao | null;
+  /** Requisição aberta por uma ordem de manutenção: nasce vinculada a ela. */
+  manutencao?: { id: string; numero: string; titulo: string; local: string | null } | null;
   opcoes: { entidades: (Op & { curto: string })[]; centros: Op[]; catalogo: Catalogo[] };
 }) {
   const [estado, acao, pendente] = useActionState(salvarRequisicaoAction, null);
@@ -60,6 +62,8 @@ export function RequisicaoForm({ chave, hoje, opcoes, inicial }: {
       {estado?.erro && <p className="alert alert-error" role="alert">{estado.erro}</p>}
       <input type="hidden" name="id" value={inicial?.id ?? ""} />
       <input type="hidden" name="chave_envio" value={chave} />
+      {manutencao && <input type="hidden" name="manutencao_id" value={manutencao.id} />}
+      {manutencao && <p className="small"><span className="badge badge-info">Manutenção</span> Requisição da ordem {manutencao.numero} ({manutencao.titulo}): ao salvar, fica vinculada a ela e o custo da compra aparece na ordem.</p>}
       <input type="hidden" name="itens_json" value={json} />
       <div className="card stack">
         <h2>Solicitação</h2>
@@ -88,7 +92,7 @@ export function RequisicaoForm({ chave, hoje, opcoes, inicial }: {
             </select>
           </label>
         </div>
-        <label>Justificativa<textarea name="justificativa" rows={2} required minLength={5} maxLength={2000} defaultValue={inicial?.justificativa ?? ""}
+        <label>Justificativa<textarea name="justificativa" rows={2} required minLength={5} maxLength={2000} defaultValue={inicial?.justificativa ?? (manutencao ? `Manutenção ${manutencao.numero}: ${manutencao.titulo}${manutencao.local ? ` (${manutencao.local})` : ""}.` : "")}
           placeholder="Para que serve a compra e por que agora" /></label>
       </div>
 

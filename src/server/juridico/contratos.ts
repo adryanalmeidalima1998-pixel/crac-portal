@@ -9,6 +9,8 @@ import { proximoNumero } from "../numeracao";
 import { gravacaoLiberada, inserirTitulo, ErroFinanceiro } from "../finance/titulos";
 import { modeloDemonstracao, preencherModelo } from "./documentos";
 import { sincronizarContratoAssinado } from "../comercial/crm";
+import { conferirEntidadeLocacao, vincularLocacaoNaTransacao } from "../patrimonio/imoveis";
+import { ErroPatrimonio } from "../patrimonio/comum";
 import { hojeBR } from "@/lib/periodo";
 import { elaboraTipo, permite } from "@/lib/permissoes";
 import { competenciaDe } from "@/lib/finance/titulos";
@@ -62,6 +64,7 @@ export const ContratoEntrada = z.object({
   natureza_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
   centro_custo_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
   oportunidade_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
+  imovel_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
   chave_envio: z.string().uuid(),
 });
 export type ContratoEntrada = z.infer<typeof ContratoEntrada>;
@@ -149,6 +152,17 @@ export async function criarContrato(u: Usuario, d: ContratoEntrada, anexos: Arqu
       await c.query("INSERT INTO jur_anexos (contrato_id, versao, nome, descricao, mime, tamanho, conteudo, enviado_por) VALUES ($1,1,$2,$3,$4,$5,$6,$7)",
         [id, a.nome, a.descricao, a.mime, a.bytes.length, a.bytes, u.id]);
     await gerarVersaoNaTransacao(c, u, id, "Versão inicial");
+    if (d.imovel_id && d.especie === "contrato") {
+      // Minuta de locação aberta pelo imóvel (CRAC Propriedades): a locação nasce ligada a este contrato,
+      // com a parte contratante da entidade configurada e a direção (pagar/receber) do tipo.
+      try {
+        await conferirEntidadeLocacao(d.entidade_id);
+        await vincularLocacaoNaTransacao(c, u, d.imovel_id, id);
+      } catch (e) {
+        if (e instanceof ErroPatrimonio) throw new ErroContrato(e.message);
+        throw e;
+      }
+    }
     if (d.oportunidade_id && d.especie === "contrato") {
       // Minuta gerada a partir de uma oportunidade do CRM: fica vinculada a ela (do mesmo parceiro, sem contrato ainda).
       const o = await c.query<{ id: string }>(

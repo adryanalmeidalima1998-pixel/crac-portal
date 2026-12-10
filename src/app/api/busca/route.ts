@@ -49,6 +49,22 @@ export async function GET(req: Request) {
       ).catch(() => []);
       for (const a of r) out.push({ tipo: "Scouting", titulo: a.name, detalhe: a.team, href: `/scouting/atleta/${a.id}` });
     })());
+  if (permite(u.perfil, "pat.patrimonio", "ver"))
+    tarefas.push((async () => {
+      const ents = await idsEntidades(u);
+      if (!ents.length) return;
+      const [im, bens, om] = await Promise.all([
+        query<{ id: string; codigo: string; nome: string; cidade: string | null }>(
+          "SELECT id, codigo, nome, cidade FROM pat_imoveis WHERE entidade_id = ANY($1::uuid[]) AND (nome ILIKE $2 OR codigo ILIKE $2 OR COALESCE(endereco,'') ILIKE $2 OR COALESCE(matricula,'') ILIKE $2) ORDER BY nome LIMIT 5", [ents, like]),
+        query<{ id: string; codigo: string; descricao: string; plaqueta: string | null }>(
+          "SELECT id, codigo, descricao, plaqueta FROM pat_bens WHERE entidade_id = ANY($1::uuid[]) AND (descricao ILIKE $2 OR codigo ILIKE $2 OR COALESCE(plaqueta,'') ILIKE $2 OR COALESCE(numero_serie,'') ILIKE $2) ORDER BY descricao LIMIT 5", [ents, like]),
+        query<{ id: string; numero: string; titulo: string }>(
+          "SELECT id, numero, titulo FROM pat_manutencoes WHERE entidade_id = ANY($1::uuid[]) AND (numero ILIKE $2 OR titulo ILIKE $2) ORDER BY criado_em DESC LIMIT 5", [ents, like]),
+      ]);
+      for (const i of im) out.push({ tipo: "Imóvel", titulo: `${i.codigo} · ${i.nome}`, detalhe: i.cidade ?? undefined, href: `/patrimonio/imoveis/${i.id}` });
+      for (const b of bens) out.push({ tipo: "Bem", titulo: `${b.codigo} · ${b.descricao}`, detalhe: b.plaqueta ? `plaqueta ${b.plaqueta}` : undefined, href: `/patrimonio/bens/${b.id}` });
+      for (const m of om) out.push({ tipo: "Manutenção", titulo: `${m.numero} · ${m.titulo}`, href: `/patrimonio/manutencoes/${m.id}` });
+    })());
   await Promise.all(tarefas);
   return NextResponse.json({ resultados: out }, { headers: { "Cache-Control": "private, no-store" } });
 }

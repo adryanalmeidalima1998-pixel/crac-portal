@@ -140,14 +140,27 @@ export const MODULOS: Modulo[] = [
     ],
   },
   {
-    id: "patrimonio", nome: "Patrimônio", descricao: "Imóveis, locações, bens e manutenção", area: "patrimonio", icone: "patrimonio",
-    inicio: "/patrimonio", rotas: ["/patrimonio"], implantacao: true,
-    grupos: [{ label: "Patrimônio", telas: [
-      { href: "/patrimonio", label: "Visão do módulo", icone: "patrimonio", exato: true },
-      { href: "/juridico/contratos?tipo=locacao", label: "Contratos de locação", icone: "listas" },
-      { href: "#imoveis", label: "Imóveis e espaços", icone: "obras", breve: true },
-      { href: "#bens", label: "Bens patrimoniais", icone: "cadastros", breve: true },
-    ] }],
+    id: "patrimonio", nome: "Patrimônio", descricao: "CRAC Propriedades: imóveis, locações, documentos e manutenção; bens móveis", area: "patrimonio", icone: "patrimonio",
+    inicio: "/patrimonio", rotas: ["/patrimonio"],
+    grupos: [
+      { label: "CRAC Propriedades", telas: [
+        { href: "/patrimonio", label: "Painel", icone: "painel", exato: true, acao: { recurso: "pat.patrimonio", acao: "ver" } },
+        { href: "/patrimonio/imoveis", label: "Imóveis e espaços", icone: "obras", acao: { recurso: "pat.patrimonio", acao: "ver" } },
+        { href: "/patrimonio/locacoes", label: "Locações", icone: "listas", acao: { recurso: "pat.patrimonio", acao: "ver" } },
+        { href: "/patrimonio/documentos", label: "Documentos e vencimentos", icone: "agenda", acao: { recurso: "pat.patrimonio", acao: "ver" } },
+      ] },
+      { label: "Manutenção", telas: [
+        { href: "/patrimonio/manutencoes", label: "Ordens de manutenção", icone: "monitoramento", acao: { recurso: "pat.patrimonio", acao: "ver" } },
+        { href: "/patrimonio/manutencoes/nova", label: "Abrir ordem", icone: "importar", acao: { recurso: "pat.patrimonio", acao: "manutencao" } },
+      ] },
+      { label: "Bens", telas: [
+        { href: "/patrimonio/bens", label: "Bens móveis", icone: "cadastros", acao: { recurso: "pat.patrimonio", acao: "ver" } },
+        { href: "/patrimonio/bens/novo", label: "Cadastrar bem", icone: "importar", acao: { recurso: "pat.patrimonio", acao: "cadastrar" } },
+      ] },
+      { label: "Configuração", telas: [
+        { href: "/patrimonio/configuracao", label: "Organização e alertas", icone: "pendencias", acao: { recurso: "pat.patrimonio", acao: "ver" } },
+      ] },
+    ],
   },
   {
     id: "futebol", nome: "Futebol", descricao: "Elenco, contratos de atletas e comissão técnica", area: "elenco", icone: "elenco",

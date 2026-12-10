@@ -19,7 +19,8 @@ describe.skipIf(!URL)("CRM comercial no banco", () => {
   let fin: typeof import("@/server/finance/titulos");
   const u: Record<string, U> = {};
   let suf: string, arquivo: Buffer, ent: string, cc: string;
-  const T = 2040 + Math.floor(Math.random() * 60); // temporada isolada por execução
+  // Temporada isolada por execução: a primeira sem oportunidades no banco de teste (sorteio colidia depois de muitas execuções).
+  let T = 0;
 
   const cfg = () => crm.ConfigImportacao.parse({
     temporada: T,
@@ -33,6 +34,8 @@ describe.skipIf(!URL)("CRM comercial no banco", () => {
     if (/neon\.tech|vercel/.test(URL!)) throw new Error("TEST_DATABASE_URL parece produção.");
     db = await import("@/server/db");
     crm = await import("@/server/comercial/crm");
+    T = (await db.one<{ t: number }>("SELECT min(t)::int t FROM generate_series(2030, 2100) t WHERE NOT EXISTS (SELECT 1 FROM com_oportunidades o WHERE o.temporada = t)"))!.t;
+    if (!T) throw new Error("Banco de teste sem temporada livre: recrie o banco de teste.");
     ct = await import("@/server/juridico/contratos");
     fin = await import("@/server/finance/titulos");
     suf = randomUUID().slice(0, 5).toUpperCase();
