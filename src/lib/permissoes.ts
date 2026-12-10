@@ -21,7 +21,7 @@ const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
   presidencia: { ...TODAS_EDITAR },
   // "compras: ler" dá acesso às requisições (abrir e acompanhar as próprias); o que cada um faz lá dentro
   // é decidido pelas ações abaixo e pelas alçadas de aprovação.
-  financeiro: { financeiro: "editar", compras: "ler", juridico: "ler" },
+  financeiro: { financeiro: "editar", compras: "ler", juridico: "ler", comercial: "ler" },
   executivo: { dm: "ler", elenco: "editar", scouting: "editar", compras: "ler", juridico: "ler" },
   saude: { dm: "editar", compras: "ler" },
   comissao: { dm: "ler", elenco: "ler", compras: "ler" },
@@ -39,10 +39,10 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 };
 
 /** Recursos com controle por ação. */
-export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos";
+export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm";
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
-  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar";
+  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   "fin.titulos": {
@@ -88,6 +88,14 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     presidencia: ["ver_todas", "ativar"],
     juridico: ["ver_todas"],
     financeiro: ["ver_todas", "ativar"],
+  },
+  // CRM comercial: o comercial opera; financeiro e jurídico consultam (painel, contratos, contrapartidas).
+  "com.crm": {
+    admin: ["ver", "incluir", "alterar", "importar"],
+    presidencia: ["ver", "incluir", "alterar", "importar"],
+    comercial: ["ver", "incluir", "alterar", "importar"],
+    financeiro: ["ver"],
+    juridico: ["ver"],
   },
   "est.estoque": {
     // receber: entrada de material do pedido; baixar: saída com motivo e destino; estornar: movimentos do próprio estoque.

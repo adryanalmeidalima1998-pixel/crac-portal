@@ -318,3 +318,14 @@ details.acao[open] > summary { margin-bottom: 10px; }
   .form-row > * { grid-column: auto !important; }
   .req-item .toolbar select { max-width: 100%; }
 }
+
+/* Funil comercial */
+.funil { display: grid; grid-template-columns: repeat(6, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+.funil-col { background: var(--accent-soft); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+.funil-col header { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.funil-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; }
+.funil-card:hover { border-color: var(--navy); }
+@media (max-width: 640px) { .funil { grid-template-columns: 1fr; overflow-x: visible; } }
+.painel-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .painel-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .painel-kpis { grid-template-columns: 1fr; } }

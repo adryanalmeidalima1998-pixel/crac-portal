@@ -120,14 +120,24 @@ export const MODULOS: Modulo[] = [
     ] }],
   },
   {
-    id: "comercial", nome: "Comercial e Marketing", descricao: "Patrocínios, propostas, sócio torcedor e bilheteria", area: "comercial", icone: "comercial",
-    inicio: "/comercial", rotas: ["/comercial"], implantacao: true,
-    grupos: [{ label: "Comercial", telas: [
-      { href: "/comercial", label: "Visão do módulo", icone: "comercial", exato: true },
-      { href: "/juridico/contratos?tipo=patrocinio", label: "Contratos de patrocínio", icone: "carteira" },
-      { href: "#patrocinios", label: "Patrocinadores e cotas", icone: "carteira", breve: true },
-      { href: "#funil", label: "Funil de negociação", icone: "evolucao", breve: true },
-    ] }],
+    id: "comercial", nome: "Comercial e Marketing", descricao: "Funil de patrocínios, planilha comercial, contratos e contrapartidas", area: "comercial", icone: "comercial",
+    inicio: "/comercial", rotas: ["/comercial"],
+    grupos: [
+      { label: "Comercial", telas: [
+        { href: "/comercial", label: "Painel comercial", icone: "painel", exato: true, acao: { recurso: "com.crm", acao: "ver" } },
+        { href: "/comercial/funil", label: "Funil comercial", icone: "evolucao", acao: { recurso: "com.crm", acao: "ver" } },
+        { href: "/comercial/oportunidades/nova", label: "Nova oportunidade", icone: "importar", acao: { recurso: "com.crm", acao: "incluir" } },
+        { href: "/juridico/contratos?tipo=patrocinio", label: "Contratos de patrocínio", icone: "carteira" },
+      ] },
+      { label: "Planilha comercial", telas: [
+        { href: "/comercial/importar", label: "Importar planilha", icone: "planilha", acao: { recurso: "com.crm", acao: "importar" } },
+        { href: "/comercial/importacoes", label: "Lotes importados", icone: "importacoes", acao: { recurso: "com.crm", acao: "ver" } },
+      ] },
+      { label: "Em implantação", telas: [
+        { href: "#socio", label: "Sócio torcedor", icone: "jovens", breve: true },
+        { href: "#bilheteria", label: "Bilheteria", icone: "jogos", breve: true },
+      ] },
+    ],
   },
   {
     id: "patrimonio", nome: "Patrimônio", descricao: "Imóveis, locações, bens e manutenção", area: "patrimonio", icone: "patrimonio",

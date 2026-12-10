@@ -10,6 +10,7 @@ export type InicialContrato = {
   partes: { parceiro_id: string; papel: string; representante: string | null }[]; objeto: string; vigencia_inicio: string; vigencia_fim: string | null; data_efeito: string | null;
   valor_total: number; parcelas_qtd: number | null; primeiro_vencimento: string | null; intervalo_meses: number; forma_pagamento: string | null; reajuste: string | null;
   foro: string | null; clausulas_especificas: string | null; natureza_id: string | null; centro_custo_id: string | null; versao_atual: number;
+  oportunidade_id?: string | null; oportunidade_rotulo?: string | null;
 };
 
 const num = (s: string) => { const t = (s ?? "").trim(); if (!t) return NaN; return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t); };
@@ -55,6 +56,7 @@ export function ContratoForm({ chave, inicial, opcoes }: {
     objeto: f.objeto, vigencia_inicio: f.vigencia_inicio, vigencia_fim: f.vigencia_fim, data_efeito: f.data_efeito,
     valor_total: Number.isFinite(valor) ? valor : 0, parcelas_qtd: f.parcelas_qtd, primeiro_vencimento: f.primeiro_vencimento, intervalo_meses: Number(f.intervalo_meses),
     forma_pagamento: f.forma_pagamento, reajuste: f.reajuste, foro: f.foro, clausulas_especificas: f.clausulas_especificas, natureza_id: f.natureza_id, centro_custo_id: f.centro_custo_id,
+    oportunidade_id: inicial.oportunidade_id ?? null,
   });
 
   return (
@@ -76,6 +78,7 @@ export function ContratoForm({ chave, inicial, opcoes }: {
             <label>Entidade<select value={f.entidade_id} onChange={(e) => set({ entidade_id: e.target.value })}>{opcoes.entidades.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></label>
           )}
         </div>
+        {inicial.oportunidade_rotulo && <p className="small"><span className="badge badge-info">CRM</span> Minuta da oportunidade {inicial.oportunidade_rotulo}: ao salvar, o contrato fica vinculado a ela.</p>}
         {tipo && (
           <p className="small muted">
             Clube como <strong>{tipo.papel_clube}</strong>. Efeito financeiro: {fin === "nenhum" ? "nenhum" : fin === "receber" ? "contas a receber" : "contas a pagar"}

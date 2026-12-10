@@ -12,7 +12,7 @@ import { importarAction } from "@/server/actions/importar";
 import { FolhaImport } from "./folha-import";
 import { detectarFolha } from "@/lib/folha/arquivo";
 
-type Aba = { nome: string; linhas: unknown[][] };
+export type Aba = { nome: string; linhas: unknown[][] };
 type Folha = ReturnType<typeof detectarFolha>;
 const LETRA = (i: number) => {
   let s = "";
@@ -21,7 +21,7 @@ const LETRA = (i: number) => {
 };
 const celula = (v: unknown) => (v instanceof Date ? data(v.toISOString()) : v === null || v === undefined ? "" : String(v));
 
-async function lerArquivo(file: File): Promise<Aba[]> {
+export async function lerArquivo(file: File): Promise<Aba[]> {
   const nome = file.name.toLowerCase();
   if (nome.endsWith(".csv") || nome.endsWith(".txt")) {
     const texto = await file.text();

@@ -8,6 +8,7 @@ import { idsEntidades } from "../entidades";
 import { proximoNumero } from "../numeracao";
 import { gravacaoLiberada, inserirTitulo, ErroFinanceiro } from "../finance/titulos";
 import { modeloDemonstracao, preencherModelo } from "./documentos";
+import { sincronizarContratoAssinado } from "../comercial/crm";
 import { hojeBR } from "@/lib/periodo";
 import { elaboraTipo, permite } from "@/lib/permissoes";
 import { competenciaDe } from "@/lib/finance/titulos";
@@ -60,6 +61,7 @@ export const ContratoEntrada = z.object({
   forma_pagamento: opc(300), reajuste: opc(300), foro: opc(120), clausulas_especificas: opc(20000),
   natureza_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
   centro_custo_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
+  oportunidade_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
   chave_envio: z.string().uuid(),
 });
 export type ContratoEntrada = z.infer<typeof ContratoEntrada>;
@@ -147,6 +149,13 @@ export async function criarContrato(u: Usuario, d: ContratoEntrada, anexos: Arqu
       await c.query("INSERT INTO jur_anexos (contrato_id, versao, nome, descricao, mime, tamanho, conteudo, enviado_por) VALUES ($1,1,$2,$3,$4,$5,$6,$7)",
         [id, a.nome, a.descricao, a.mime, a.bytes.length, a.bytes, u.id]);
     await gerarVersaoNaTransacao(c, u, id, "Versão inicial");
+    if (d.oportunidade_id && d.especie === "contrato") {
+      // Minuta gerada a partir de uma oportunidade do CRM: fica vinculada a ela (do mesmo parceiro, sem contrato ainda).
+      const o = await c.query<{ id: string }>(
+        "UPDATE com_oportunidades SET contrato_id = $2, etapa = CASE WHEN etapa IN ('prospeccao','contato','proposta') THEN 'negociacao' ELSE etapa END, atualizado_em = now() WHERE id = $1 AND contrato_id IS NULL AND parceiro_id = $3 AND entidade_id = $4 RETURNING id",
+        [d.oportunidade_id, id, d.partes[0].parceiro_id, d.entidade_id]);
+      if (o.rows[0]) await c.query("INSERT INTO com_historico (oportunidade_id, acao, alteracoes, usuario_id) VALUES ($1, 'minuta_gerada', $2, $3)", [o.rows[0].id, JSON.stringify({ contrato: numero }), u.id]);
+    }
     return { id, repetido: false };
   });
   return r;
@@ -295,7 +304,10 @@ export async function executarAcao(u: Usuario, id: string, acao: Exclude<AcaoCon
     await historico(c, u, id, acao, k.status, para, motivo, acao === "assinar" ? { data_assinatura: o.data_assinatura } : {}, o.chave ?? null, k.versao_atual);
     let ativacao: unknown = null;
     if (acao === "assinar") {
-      if (k.especie === "contrato") ativacao = await ativarNaTransacao(c, u, id, { manual: false, silencioso: true });
+      if (k.especie === "contrato") {
+        ativacao = await ativarNaTransacao(c, u, id, { manual: false, silencioso: true });
+        await sincronizarContratoAssinado(c, u, id);
+      }
       else ativacao = await aplicarNoInicial(c, u, k);
     }
     return { repetido: false, ativacao };

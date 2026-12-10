@@ -76,7 +76,8 @@ describe("permissões e módulos", () => {
     // Desde a etapa 2, quem pede compras (saúde, financeiro, executivo, comissão) também entra em Compras.
     expect(ids("saude")).toEqual(["compras", "saude"]);
     // Desde a etapa 5, financeiro (ativa parcelas de contratos) e executivo (contratos de imagem) também entram em Jurídico.
-    expect(ids("financeiro")).toEqual(["financeiro", "compras", "juridico"]);
+    // Etapa 6: o financeiro consulta o painel comercial (contratado, a receber e recebido dos patrocínios).
+    expect(ids("financeiro")).toEqual(["financeiro", "compras", "juridico", "comercial"]);
     expect(ids("executivo")).toEqual(["compras", "juridico", "futebol", "saude", "scouting"]);
     expect(ids("administrativo")).toEqual([]);
     expect(ids("admin")).toContain("configuracoes");

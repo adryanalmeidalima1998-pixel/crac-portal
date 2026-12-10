@@ -7,6 +7,7 @@ import { pendenciasCompras } from "./compras/requisicoes";
 import { itensParaPedido, pendenciasPedidos } from "./compras/pedidos";
 import { pedidosAReceber } from "./compras/recebimentos";
 import { pendenciasContratos } from "./juridico/contratos";
+import { pendenciasCrm } from "./comercial/crm";
 import { podeArea } from "@/lib/permissoes";
 import { permite } from "@/lib/permissoes";
 import { hojeBR } from "@/lib/periodo";
@@ -85,6 +86,14 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
       add("jur-ativar", j.ativar, "Contratos assinados ainda não ativados no financeiro", "/juridico/contratos?status=assinado");
       add("jur-vencendo", j.vencendo, "Contratos vencendo em 60 dias", "/juridico/contratos?vencendo=1", "atencao");
     }
+  }
+  const crm = await pendenciasCrm(u).catch(() => null);
+  if (crm) {
+    if (crm.retornos) out.push({ id: "crm-retornos", modulo: "Comercial", nivel: "alerta", qtd: crm.retornos, titulo: "Retornos de oportunidades vencidos ou para hoje",
+      detalhe: `${crm.retornos} oportunidade(s) abertas`, href: "/comercial/funil?meus=1" });
+    if (crm.tarefas) out.push({ id: "crm-tarefas", modulo: "Comercial", nivel: "alerta", qtd: crm.tarefas, titulo: "Tarefas comerciais vencidas", detalhe: `${crm.tarefas} tarefa(s)`, href: "/comercial/funil?meus=1" });
+    if (crm.contrapartidas) out.push({ id: "crm-contrapartidas", modulo: "Comercial", nivel: "atencao", qtd: crm.contrapartidas, titulo: "Contrapartidas com prazo vencido",
+      detalhe: `${crm.contrapartidas} contrapartida(s) não entregues`, href: "/comercial/funil?temporada=todas" });
   }
   if (u.perfil === "admin" || u.perfil === "presidencia") {
     for (const p of await pendenciasConfiguracao())
