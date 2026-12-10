@@ -17,7 +17,7 @@ export const PERFIS: Record<Perfil, string> = {
   presidencia: "Presidência",
   financeiro: "Financeiro",
   executivo: "Executivo de futebol",
-  saude: "Saúde e performance",
+  saude: "Saúde (departamento médico)",
   comissao: "Comissão técnica",
   administrativo: "Administrativo",
   compras: "Compras",
@@ -26,6 +26,7 @@ export const PERFIS: Record<Perfil, string> = {
   comercial: "Comercial e marketing",
   nutricao: "Nutrição",
   cozinha: "Cozinha e refeitório",
+  fisiologia: "Fisiologia e preparação física",
 };
 
 /**

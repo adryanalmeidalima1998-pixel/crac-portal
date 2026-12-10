@@ -334,6 +334,15 @@ async function DELETE_(request) {
   }
 }
 
+// Etapa 10: liga as linhas novas ao cadastro do atleta quando o nome bate com um único atleta.
+async function POST_COM_ATLETA(request, ctx) {
+  const res = await POST_(request, ctx)
+  if (res.ok) await sql`UPDATE status_recuperacao r SET atleta_id = u.id
+    FROM (SELECT lower(btrim(nome)) k, min(id) id FROM squad GROUP BY 1 HAVING count(*) = 1) u
+    WHERE r.atleta_id IS NULL AND lower(btrim(r.jogador)) = u.k`.catch(() => {})
+  return res
+}
+
 export const GET = rotaSaude(GET_, 'recuperacao')
-export const POST = rotaSaude(POST_, 'recuperacao')
+export const POST = rotaSaude(POST_COM_ATLETA, 'recuperacao')
 export const DELETE = rotaSaude(DELETE_, 'recuperacao')

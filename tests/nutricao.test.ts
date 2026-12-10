@@ -57,8 +57,9 @@ describe("permissões da Nutrição", () => {
   it("dados individuais: nutrição, saúde e administrador; presidência e comissão não", () => {
     expect(["nutricao", "saude", "admin"].every((p) => permite(p as never, "nut.nutricao", "individual"))).toBe(true);
     expect(["presidencia", "comissao", "executivo", "financeiro", "cozinha"].some((p) => permite(p as never, "nut.nutricao", "individual"))).toBe(false);
-    // Executivo e comissão continuam vendo o DM, mas não a Nutrição.
-    expect(modulosDo("comissao").find((m) => m.id === "saude")!.grupos.flatMap((g) => g.telas.map((t) => t.href))).toEqual(["/dm"]);
+    // Etapa 10: a comissão não vê mais o prontuário do DM nem a Nutrição; vê a disponibilidade e a Fisiologia (sem importar).
+    expect(modulosDo("comissao").find((m) => m.id === "saude")!.grupos.flatMap((g) => g.telas.map((t) => t.href)))
+      .toEqual(["/saude/disponibilidade", "/fisiologia", "/fisiologia/semanal", "/fisiologia/bem-estar", "/fisiologia/maturacao"]);
     expect(modulosDo("saude").find((m) => m.id === "saude")!.inicio).toBe("/dm");
   });
 });

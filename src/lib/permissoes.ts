@@ -3,28 +3,36 @@
  * Arquivo puro (sem servidor) para servir ao menu, às telas e aos testes. A validação
  * de verdade acontece no servidor, que chama estas mesmas funções.
  */
-export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado" | "juridico" | "comercial" | "nutricao" | "cozinha";
+export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado" | "juridico" | "comercial" | "nutricao" | "cozinha" | "fisiologia";
 
-/** Áreas (módulos). "dm" é Saúde e performance; "usuarios" é Configurações. */
+/**
+ * Áreas (módulos). "dm" é o departamento médico (dado clínico: só os profissionais de saúde); "fisiologia" é
+ * GPS, bem-estar, maturação e a disponibilidade esportiva; "usuarios" é Configurações.
+ */
 export type Area =
   | "financeiro" | "compras" | "estoque" | "juridico" | "comercial" | "patrimonio"
-  | "elenco" | "dm" | "nutricao" | "scouting" | "rh" | "usuarios";
+  | "elenco" | "dm" | "fisiologia" | "nutricao" | "scouting" | "rh" | "usuarios";
 export type Nivel = "ler" | "editar";
 
 const TODAS_EDITAR: Partial<Record<Area, Nivel>> = {
   financeiro: "editar", compras: "editar", estoque: "editar", juridico: "editar", comercial: "editar", patrimonio: "editar",
-  elenco: "editar", dm: "editar", nutricao: "editar", scouting: "editar", rh: "editar",
+  elenco: "editar", dm: "editar", fisiologia: "editar", nutricao: "editar", scouting: "editar", rh: "editar",
 };
+// Etapa 10: o prontuário (diagnóstico, evolução, notas clínicas) fica só com os perfis de saúde e o administrador.
+const { dm: _clinico, ...SEM_CLINICO } = TODAS_EDITAR; // eslint-disable-line @typescript-eslint/no-unused-vars
 
 const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
   admin: { ...TODAS_EDITAR, usuarios: "editar" },
-  presidencia: { ...TODAS_EDITAR },
+  presidencia: { ...SEM_CLINICO, fisiologia: "ler" },
   // "compras: ler" dá acesso às requisições (abrir e acompanhar as próprias); o que cada um faz lá dentro
   // é decidido pelas ações abaixo e pelas alçadas de aprovação.
   financeiro: { financeiro: "editar", compras: "ler", juridico: "ler", comercial: "ler", patrimonio: "ler" },
-  executivo: { dm: "ler", elenco: "editar", scouting: "editar", compras: "ler", juridico: "ler" },
-  saude: { dm: "editar", nutricao: "editar", compras: "ler" },
-  comissao: { dm: "ler", elenco: "ler", compras: "ler" },
+  // Executivo e comissão consultam a disponibilidade e a carga (Fisiologia), não o prontuário.
+  executivo: { fisiologia: "ler", elenco: "editar", scouting: "editar", compras: "ler", juridico: "ler" },
+  saude: { dm: "editar", fisiologia: "editar", nutricao: "editar", compras: "ler" },
+  comissao: { fisiologia: "ler", elenco: "ler", compras: "ler" },
+  // Fisiologista / preparação física: importa GPS, registra bem-estar e maturação. Não vê o prontuário.
+  fisiologia: { fisiologia: "editar", compras: "ler" },
   // Administrativo cuida da CRAC Propriedades: imóveis, bens, manutenção e minutas de locação.
   administrativo: { patrimonio: "editar", juridico: "ler", compras: "ler" },
   compras: { compras: "editar", estoque: "ler" },
@@ -44,10 +52,11 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 };
 
 /** Recursos com controle por ação. */
-export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio" | "nut.nutricao" | "fut.futebol";
+export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio" | "nut.nutricao" | "fut.futebol" | "sau.saude";
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
-  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar" | "cardapio" | "producao" | "individual" | "dispensar" | "programar";
+  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar" | "cardapio" | "producao" | "individual" | "dispensar" | "programar"
+  | "clinico" | "disponibilidade" | "fisiologia" | "bem_estar" | "maturacao" | "materiais";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   "fin.titulos": {
@@ -132,6 +141,19 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     presidencia: ["ver", "ver_todas", "cadastrar"],
     executivo: ["ver", "ver_todas", "cadastrar", "programar"],
     comissao: ["ver", "programar"],
+  },
+  // Saúde e Fisiologia: "clinico" (prontuário do DM), "disponibilidade" (situação esportiva, campos mínimos),
+  // "fisiologia" (GPS, acumulado, nota de bem-estar e PSE), "importar" (CSV do Catapult e da planilha de bem-estar),
+  // "bem_estar" (respostas individuais: dor, local, sintomas, peso; e registrar), "maturacao" (avaliar), "materiais"
+  // (consumo do DM baixando o estoque). Comissão e executivo ficam com disponibilidade e fisiologia; a comissão,
+  // só das equipes em que está (mesma regra do Futebol).
+  "sau.saude": {
+    admin: ["clinico", "disponibilidade", "fisiologia", "importar", "bem_estar", "maturacao", "materiais"],
+    presidencia: ["disponibilidade", "fisiologia"],
+    saude: ["clinico", "disponibilidade", "fisiologia", "bem_estar", "maturacao", "materiais"],
+    fisiologia: ["disponibilidade", "fisiologia", "importar", "bem_estar", "maturacao"],
+    executivo: ["disponibilidade", "fisiologia"],
+    comissao: ["disponibilidade", "fisiologia"],
   },
   "est.estoque": {
     // receber: entrada de material do pedido; baixar: saída com motivo e destino; estornar: movimentos do próprio estoque.

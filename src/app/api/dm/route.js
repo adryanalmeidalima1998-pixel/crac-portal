@@ -1,5 +1,20 @@
 import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
 import { NextResponse } from 'next/server'
+import { usuarioAtual } from '@/server/auth'
+import { transaction } from '@/server/db'
+import { atletaPeloNome, registrarDisponibilidade } from '@/server/saude/disponibilidade'
+
+// Etapa 10: cada registro aponta para o cadastro do atleta (squad.id), pelo id enviado ou pelo nome quando ele
+// bate com um único atleta. A disponibilidade que a comissão vê é recalculada a cada gravação do caso.
+const DISPONIBILIDADES = ['indisponivel', 'restrito', 'disponivel']
+async function atletaDo(data) {
+  const id = parseInt(data.atleta_id)
+  if (id > 0) {
+    const { rows } = await sql`SELECT id FROM squad WHERE id = ${id}`
+    if (rows[0]) return id
+  }
+  return atletaPeloNome(null, data.jogador)
+}
 
 
 async function GET_() {
@@ -18,12 +33,14 @@ async function POST_(request) {
     const { type = 'case', ...data } = body
 
     if (type === 'log') {
+      const atleta = await atletaDo(data)
       const result = await sql`
         INSERT INTO dm_logs (
-          data, jogador, posicao, pe_dominante, categoria,
+          atleta_id, data, jogador, posicao, pe_dominante, categoria,
           periodo, local_queixa, membro_afetado, hd, tipo_trabalho, pre_pos, observacoes
         )
         VALUES (
+          ${atleta},
           ${data.data || null},
           ${data.jogador || null},
           ${data.posicao || null},
@@ -45,13 +62,16 @@ async function POST_(request) {
     if (!data.jogador?.trim()) {
       return NextResponse.json({ error: 'Nome do jogador é obrigatório.' }, { status: 400 })
     }
+    const atleta = await atletaDo(data)
+    const disp = DISPONIBILIDADES.includes(data.disponibilidade) ? data.disponibilidade : null
     const result = await sql`
       INSERT INTO dm_cases (
-        jogador, parte_corporal, tipo_lesao, diagnostico, hd_texto,
+        atleta_id, disponibilidade, jogador, parte_corporal, tipo_lesao, diagnostico, hd_texto,
         estagio, status, membro, sintomatico, conduta,
         data_entrada, data_lesao, data_exame, data_cirurgia, previsao_retorno, observacoes
       )
       VALUES (
+        ${atleta}, ${disp},
         ${data.jogador.trim()},
         ${data.parte_corporal || null},
         ${data.tipo_lesao || null},
@@ -71,6 +91,8 @@ async function POST_(request) {
       )
       RETURNING *
     `
+    const u = await usuarioAtual()
+    await transaction(c => registrarDisponibilidade(c, u?.id ?? null, atleta, 'caso'))
     return NextResponse.json({ case: result.rows[0] })
   } catch (err) {
     return NextResponse.json({ error: erroInterno(err) }, { status: 500 })

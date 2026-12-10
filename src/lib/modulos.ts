@@ -10,7 +10,7 @@ export type IconeTela =
   | "planilha" | "importar" | "importacoes" | "cadastros" | "usuarios" | "entidades" | "centros" | "naturezas" | "pendencias"
   | "elenco" | "dm" | "nutricao" | "agenda" | "central" | "ligas" | "ranking" | "busca" | "jovens" | "datalab" | "evolucao"
   | "comparar" | "jogos" | "mapa" | "radar" | "listas" | "shadow" | "carteira" | "pareceres" | "monitoramento"
-  | "compras" | "estoque" | "juridico" | "comercial" | "patrimonio" | "rh" | "obras";
+  | "compras" | "estoque" | "juridico" | "comercial" | "patrimonio" | "rh" | "obras" | "gps" | "bemestar" | "grafico";
 
 export type Tela = {
   href: string;
@@ -188,10 +188,21 @@ export const MODULOS: Modulo[] = [
     ],
   },
   {
-    id: "saude", nome: "Saúde e Performance", descricao: "Departamento médico, nutrição, cozinha e refeitório", area: "dm", icone: "dm", entraPelasTelas: true,
-    inicio: "/dm", rotas: ["/dm", "/saude", "/nutricao"],
+    id: "saude", nome: "Saúde e Performance", descricao: "Departamento médico, disponibilidade, fisiologia, nutrição, cozinha e refeitório", area: "dm", icone: "dm", entraPelasTelas: true,
+    inicio: "/dm", rotas: ["/dm", "/saude", "/nutricao", "/fisiologia"],
     grupos: [
-      { label: "Saúde", telas: [{ href: "/dm", label: "Departamento médico", icone: "dm", area: "dm" }] },
+      { label: "Saúde", telas: [
+        { href: "/dm", label: "Departamento médico", icone: "dm", area: "dm", exato: true },
+        { href: "/dm/materiais", label: "Materiais do DM", icone: "estoque", area: "dm", acao: { recurso: "sau.saude", acao: "materiais" } },
+        { href: "/saude/disponibilidade", label: "Disponibilidade", icone: "elenco", area: "fisiologia", acao: { recurso: "sau.saude", acao: "disponibilidade" } },
+      ] },
+      { label: "Fisiologia", telas: [
+        { href: "/fisiologia", label: "Painel e sessões", icone: "gps", area: "fisiologia", exato: true, acao: { recurso: "sau.saude", acao: "fisiologia" } },
+        { href: "/fisiologia/importar", label: "Importar GPS (Catapult)", icone: "importar", area: "fisiologia", acao: { recurso: "sau.saude", acao: "importar" } },
+        { href: "/fisiologia/semanal", label: "Acumulado semanal", icone: "evolucao", area: "fisiologia", acao: { recurso: "sau.saude", acao: "fisiologia" } },
+        { href: "/fisiologia/bem-estar", label: "Bem-estar e PSE", icone: "bemestar", area: "fisiologia", acao: { recurso: "sau.saude", acao: "fisiologia" } },
+        { href: "/fisiologia/maturacao", label: "Maturação (PVC)", icone: "grafico", area: "fisiologia", acao: { recurso: "sau.saude", acao: "fisiologia" } },
+      ] },
       { label: "Nutrição", telas: [
         { href: "/nutricao/cardapios", label: "Cardápios", icone: "agenda", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "ver" } },
         { href: "/nutricao/fichas", label: "Fichas de preparo", icone: "listas", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "cardapio" } },

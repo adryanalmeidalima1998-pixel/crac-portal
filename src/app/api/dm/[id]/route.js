@@ -1,6 +1,19 @@
 import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
 import { TEMPORADA_ATUAL, inserirRegistro, registroDoCaso } from '@/server/saude/historico'
 import { NextResponse } from 'next/server'
+import { usuarioAtual } from '@/server/auth'
+import { transaction } from '@/server/db'
+import { atletaPeloNome, registrarDisponibilidade } from '@/server/saude/disponibilidade'
+
+const DISPONIBILIDADES = ['indisponivel', 'restrito', 'disponivel']
+async function atletaDo(data) {
+  const id = parseInt(data.atleta_id)
+  if (id > 0) {
+    const { rows } = await sql`SELECT id FROM squad WHERE id = ${id}`
+    if (rows[0]) return id
+  }
+  return atletaPeloNome(null, data.jogador)
+}
 
 async function PUT_(request, context) {
   try {
@@ -10,8 +23,10 @@ async function PUT_(request, context) {
     const { type = 'case', ...data } = body
 
     if (type === 'log') {
+      const atletaLog = await atletaDo(data)
       const result = await sql`
         UPDATE dm_logs SET
+          atleta_id      = ${atletaLog},
           data           = ${data.data || null},
           jogador        = ${data.jogador || null},
           posicao        = ${data.posicao || null},
@@ -30,8 +45,12 @@ async function PUT_(request, context) {
       return NextResponse.json({ log: result.rows[0] })
     }
 
+    const atleta = await atletaDo(data)
+    const antes = (await sql`SELECT atleta_id FROM dm_cases WHERE id = ${id}`).rows[0]
     const result = await sql`
       UPDATE dm_cases SET
+        atleta_id        = ${atleta},
+        disponibilidade  = ${DISPONIBILIDADES.includes(data.disponibilidade) ? data.disponibilidade : null},
         jogador          = ${data.jogador?.trim()},
         parte_corporal   = ${data.parte_corporal || null},
         tipo_lesao       = ${data.tipo_lesao || null},
@@ -55,6 +74,11 @@ async function PUT_(request, context) {
     if (!result.rows.length) {
       return NextResponse.json({ error: 'Caso não encontrado.' }, { status: 404 })
     }
+    const u = await usuarioAtual()
+    await transaction(async c => {
+      await registrarDisponibilidade(c, u?.id ?? null, atleta, 'caso')
+      if (antes?.atleta_id && antes.atleta_id !== atleta) await registrarDisponibilidade(c, u?.id ?? null, antes.atleta_id, 'caso')
+    })
     return NextResponse.json({ case: result.rows[0] })
   } catch (err) {
     return NextResponse.json({ error: erroInterno(err) }, { status: 500 })
@@ -75,14 +99,17 @@ async function DELETE_(request, context) {
       // Alta: o caso sai da lista e fica guardado no histórico da temporada.
       // modo=excluir apaga sem guardar (caso lançado por engano).
       let registro = null
+      const { rows } = await sql`SELECT * FROM dm_cases WHERE id = ${id}`
       if (searchParams.get('modo') !== 'excluir') {
-        const { rows } = await sql`SELECT * FROM dm_cases WHERE id = ${id}`
         if (rows[0]) {
           const alta = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('alta') || '') ? searchParams.get('alta') : new Date().toISOString().slice(0, 10)
           registro = await inserirRegistro(TEMPORADA_ATUAL, registroDoCaso(rows[0], alta), { origem: 'caso', caso_id: id })
+          if (registro && rows[0].atleta_id) await sql`UPDATE dm_historico SET atleta_id = ${rows[0].atleta_id} WHERE id = ${registro.id}`
         }
       }
       await sql`DELETE FROM dm_cases WHERE id = ${id}`
+      const u = await usuarioAtual()
+      await transaction(c => registrarDisponibilidade(c, u?.id ?? null, rows[0]?.atleta_id ?? null, searchParams.get('modo') === 'excluir' ? 'exclusao' : 'alta'))
       return NextResponse.json({ ok: true, registro })
     }
     return NextResponse.json({ ok: true })

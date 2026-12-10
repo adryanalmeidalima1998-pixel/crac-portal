@@ -989,7 +989,7 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
 
 function emptyCase() {
   return {
-    jogador:'',parte_corporal:'',tipo_lesao:'',diagnostico:'',hd_texto:'',
+    jogador:'',atleta_id:null,disponibilidade:'',parte_corporal:'',tipo_lesao:'',diagnostico:'',hd_texto:'',
     estagio:'',status:'Tratamento',membro:'',sintomatico:true,conduta:'',
     data_entrada:'',data_lesao:'',data_exame:'',data_cirurgia:'',previsao_retorno:'',observacoes:'',
   }
@@ -1249,6 +1249,7 @@ function LogFormModal({ logForm, setLogForm, players, getPhotoUrl, onClose, onSa
     setLogForm(f => ({
       ...f,
       jogador: p.nome,
+      atleta_id: p.id,
       posicao: p.posicao || '',
       pe_dominante: p.pe_dominante || '',
     }))
@@ -1287,7 +1288,7 @@ function LogFormModal({ logForm, setLogForm, players, getPhotoUrl, onClose, onSa
         <FormField label="Nome do Atleta *" span>
           <PlayerSearchInput
             value={logForm.jogador}
-            onChange={name => setLogForm(f => ({ ...f, jogador: name }))}
+            onChange={name => setLogForm(f => ({ ...f, jogador: name, atleta_id: null }))}
             onSelect={handleSelectPlayer}
             players={players}
             getPhotoUrl={getPhotoUrl}
@@ -2355,7 +2356,7 @@ export default function DmPage({ podeEditar = true }) {
   function editLog(l) {
     setLogForm({
       data: l.data ? l.data.substring(0,10) : '',
-      jogador: l.jogador||'', posicao: l.posicao||'', pe_dominante: l.pe_dominante||'',
+      jogador: l.jogador||'', atleta_id: l.atleta_id||null, posicao: l.posicao||'', pe_dominante: l.pe_dominante||'',
       categoria: l.categoria||'Profissional', periodo: l.periodo||getPeriodoPorHora(),
       local_queixa: l.local_queixa||'', membro_afetado: l.membro_afetado||'',
       hd: l.hd||'', tipo_trabalho: l.tipo_trabalho||'', pre_pos: l.pre_pos||'',
@@ -2386,7 +2387,7 @@ export default function DmPage({ podeEditar = true }) {
 
   function editCase(c) {
     setCaseForm({
-      jogador: c.jogador||'', parte_corporal: c.parte_corporal||'', tipo_lesao: c.tipo_lesao||'',
+      jogador: c.jogador||'', atleta_id: c.atleta_id||null, disponibilidade: c.disponibilidade||'', parte_corporal: c.parte_corporal||'', tipo_lesao: c.tipo_lesao||'',
       diagnostico: c.diagnostico||'', hd_texto: c.hd_texto||'', estagio: c.estagio||'',
       status: c.status||'Tratamento', membro: c.membro||'',
       sintomatico: c.sintomatico!==undefined ? c.sintomatico : true, conduta: c.conduta||'',
@@ -2403,7 +2404,7 @@ export default function DmPage({ podeEditar = true }) {
 
   // Handler para selecionar atleta no form de caso
   function handleCasePlayerSelect(p) {
-    setCaseForm(f => ({ ...f, jogador: p.nome }))
+    setCaseForm(f => ({ ...f, jogador: p.nome, atleta_id: p.id }))
   }
 
   const statusCount = STATUS_OPTIONS.reduce((acc,s) => {
@@ -2617,7 +2618,7 @@ export default function DmPage({ podeEditar = true }) {
             <FormField label="Jogador *" span>
               <PlayerSearchInput
                 value={caseForm.jogador}
-                onChange={name => setCaseForm(f => ({ ...f, jogador: name }))}
+                onChange={name => setCaseForm(f => ({ ...f, jogador: name, atleta_id: null }))}
                 onSelect={handleCasePlayerSelect}
                 players={players}
                 getPhotoUrl={getPhotoUrl}
@@ -2629,7 +2630,15 @@ export default function DmPage({ podeEditar = true }) {
                 {STATUS_OPTIONS.map(s => <option key={s}>{s}</option>)}
               </select>
             </FormField>
-            <div /> {/* spacer */}
+            {/* Etapa 10: o que a comissão vê. Só a situação e a previsão de retorno saem do DM. */}
+            <FormField label="Disponibilidade para a comissão">
+              <select value={caseForm.disponibilidade} onChange={e => setCaseForm(p => ({ ...p, disponibilidade: e.target.value }))} className="input-field">
+                <option value="">Automática (pelo status e estágio)</option>
+                <option value="indisponivel">Indisponível</option>
+                <option value="restrito">Treina com restrição</option>
+                <option value="disponivel">Disponível</option>
+              </select>
+            </FormField>
 
             <SectionDivider label="Diagnóstico" />
             <FormField label="HD (Hipótese Diagnóstica)" span>

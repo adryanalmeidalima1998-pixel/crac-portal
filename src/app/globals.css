@@ -347,3 +347,17 @@ details.acao[open] > summary { margin-bottom: 10px; }
 .campo-caixa h3 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 @media (max-width: 900px) { .campo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .campo-grid { grid-template-columns: 1fr; } }
+
+/* Etapa 10: Fisiologia e disponibilidade */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kpis > div { display: flex; flex-direction: column; gap: 2px; }
+.linha-alerta td { background: var(--warning-soft); }
+.disp { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
+.disp-disponivel { color: var(--success); background: var(--success-soft); }
+.disp-restrito { color: var(--warning); background: var(--warning-soft); }
+.disp-indisponivel { color: var(--danger); background: var(--danger-soft); }
+.faixa-apto { color: var(--success); background: var(--success-soft); }
+.faixa-atencao { color: var(--warning); background: var(--warning-soft); }
+.faixa-critico { color: var(--danger); background: var(--danger-soft); }
+.top-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.top-lista li { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; }

@@ -26,15 +26,16 @@ export function NovoUsuario() {
           <select name="perfil" defaultValue="presidencia">
             <option value="presidencia">Presidência (lança em tudo)</option>
             <option value="financeiro">Financeiro (só o financeiro)</option>
-            <option value="executivo">Executivo de futebol (elenco e scouting; consulta o DM; pede compras)</option>
-            <option value="saude">Saúde e performance (DM; pede compras)</option>
-            <option value="comissao">Comissão técnica (consulta DM e elenco; pede compras)</option>
+            <option value="executivo">Executivo de futebol (elenco, scouting e futebol; vê a disponibilidade, não o prontuário)</option>
+            <option value="saude">Saúde: departamento médico (prontuário, disponibilidade, materiais)</option>
+            <option value="comissao">Comissão técnica (equipes em que está: elenco, programação, disponibilidade e carga)</option>
             <option value="compras">Compras (requisições, necessidades de compra e fornecedores)</option>
             <option value="almoxarifado">Almoxarifado (estoque, entregas e entradas)</option>
             <option value="juridico">Jurídico (minutas, revisão e contratos)</option>
             <option value="comercial">Comercial e marketing (patrocínios)</option>
             <option value="nutricao">Nutrição (cardápios, acompanhamento e suplementação)</option>
             <option value="cozinha">Cozinha e refeitório (operação, sem dados individuais)</option>
+            <option value="fisiologia">Fisiologia e preparação física (GPS, bem-estar, maturação; sem prontuário)</option>
             <option value="administrativo">Administrativo (sem módulos por enquanto)</option>
             <option value="admin">Administrador (tudo, inclusive usuários)</option>
           </select>

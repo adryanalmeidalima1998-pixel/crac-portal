@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { query } from "./db";
 import type { Usuario } from "./auth";
 import { pendenciasConfiguracao } from "./cadastros";
 import { pendenciasFinanceiras } from "./finance/titulos";
@@ -120,6 +121,15 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
       detalhe: `${nut.preparos_hoje} refeição(ões)`, href: "/nutricao/cozinha" });
     if (nut.dispensacoes) out.push({ id: "nut-dispensacoes", modulo: "Nutrição", nivel: "atencao", qtd: nut.dispensacoes, titulo: "Suplementos a entregar",
       detalhe: `${nut.dispensacoes} dispensação(ões) pendente(s)`, href: "/nutricao/suplementacao" });
+  }
+  // Etapa 10: consumos do DM em rascunho, prévias de importação da Fisiologia e atletas indisponíveis.
+  if (permite(u.perfil, "sau.saude", "materiais")) {
+    const n = (await query<{ n: number }>("SELECT count(*)::int n FROM dm_consumos WHERE status = 'rascunho'").catch(() => [{ n: 0 }]))[0].n;
+    if (n) out.push({ id: "dm-consumos", modulo: "Saúde", nivel: "atencao", qtd: n, titulo: "Consumos do DM a confirmar", detalhe: `${n} rascunho(s): o estoque só baixa na confirmação`, href: "/dm/materiais" });
+  }
+  if (permite(u.perfil, "sau.saude", "importar")) {
+    const n = (await query<{ n: number }>("SELECT count(*)::int n FROM fis_importacoes WHERE status = 'previa'").catch(() => [{ n: 0 }]))[0].n;
+    if (n) out.push({ id: "fis-previas", modulo: "Fisiologia", nivel: "atencao", qtd: n, titulo: "Importações aguardando conferência", detalhe: `${n} prévia(s) de GPS ou bem-estar`, href: "/fisiologia" });
   }
   if (u.perfil === "admin" || u.perfil === "presidencia") {
     for (const p of await pendenciasConfiguracao())
