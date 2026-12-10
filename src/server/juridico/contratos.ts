@@ -11,6 +11,7 @@ import { modeloDemonstracao, preencherModelo } from "./documentos";
 import { sincronizarContratoAssinado } from "../comercial/crm";
 import { conferirEntidadeLocacao, vincularLocacaoNaTransacao } from "../patrimonio/imoveis";
 import { ErroPatrimonio } from "../patrimonio/comum";
+import { ErroFutebol, vincularContratoNaTransacao } from "../futebol/elenco";
 import { hojeBR } from "@/lib/periodo";
 import { elaboraTipo, permite } from "@/lib/permissoes";
 import { competenciaDe } from "@/lib/finance/titulos";
@@ -65,6 +66,7 @@ export const ContratoEntrada = z.object({
   centro_custo_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
   oportunidade_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
   imovel_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
+  atleta_id: z.union([z.literal(""), z.null(), z.undefined(), z.coerce.number().int().positive()]).optional().transform((v) => (typeof v === "number" ? v : null)),
   chave_envio: z.string().uuid(),
 });
 export type ContratoEntrada = z.infer<typeof ContratoEntrada>;
@@ -160,6 +162,13 @@ export async function criarContrato(u: Usuario, d: ContratoEntrada, anexos: Arqu
         await vincularLocacaoNaTransacao(c, u, d.imovel_id, id);
       } catch (e) {
         if (e instanceof ErroPatrimonio) throw new ErroContrato(e.message);
+        throw e;
+      }
+    }
+    if (d.atleta_id && d.especie === "contrato") {
+      // Minuta aberta pela ficha do atleta (Futebol): o contrato fica ligado a ele (registro de origem).
+      try { await vincularContratoNaTransacao(c, u, d.atleta_id, id); } catch (e) {
+        if (e instanceof ErroFutebol) throw new ErroContrato(e.message);
         throw e;
       }
     }

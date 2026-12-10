@@ -44,10 +44,10 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 };
 
 /** Recursos com controle por ação. */
-export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio" | "nut.nutricao";
+export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio" | "nut.nutricao" | "fut.futebol";
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
-  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar" | "cardapio" | "producao" | "individual" | "dispensar";
+  | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar" | "cardapio" | "producao" | "individual" | "dispensar" | "programar";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   "fin.titulos": {
@@ -123,6 +123,15 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     nutricao: ["ver", "cardapio", "producao", "individual", "dispensar", "estornar", "configurar"],
     saude: ["ver", "individual", "dispensar"],
     cozinha: ["ver", "producao"],
+  },
+  // Futebol: "ver" (elenco e agenda das equipes que acessa), "ver_todas" (todas as equipes; sem isso, só as da
+  // comissão em que o usuário está), "cadastrar" (vínculos, promoção, equipes e comissão), "programar" (sessões,
+  // jogos e biblioteca de exercícios das equipes visíveis).
+  "fut.futebol": {
+    admin: ["ver", "ver_todas", "cadastrar", "programar"],
+    presidencia: ["ver", "ver_todas", "cadastrar"],
+    executivo: ["ver", "ver_todas", "cadastrar", "programar"],
+    comissao: ["ver", "programar"],
   },
   "est.estoque": {
     // receber: entrada de material do pedido; baixar: saída com motivo e destino; estornar: movimentos do próprio estoque.

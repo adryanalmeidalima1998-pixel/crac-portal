@@ -42,6 +42,8 @@ export type Modulo = {
   grupos: GrupoTelas[];
   /** Módulo ainda em implantação. */
   implantacao?: boolean;
+  /** Também aparece para quem acessa só a área de alguma tela dele (ex.: a cozinha entra em Saúde pela Nutrição). */
+  entraPelasTelas?: boolean;
 };
 
 export const MODULOS: Modulo[] = [
@@ -166,16 +168,27 @@ export const MODULOS: Modulo[] = [
     ],
   },
   {
-    id: "futebol", nome: "Futebol", descricao: "Elenco, contratos de atletas e comissão técnica", area: "elenco", icone: "elenco",
-    inicio: "/elenco", rotas: ["/elenco", "/futebol"],
-    grupos: [{ label: "Futebol", telas: [
-      { href: "/elenco", label: "Elenco", icone: "elenco" },
-      { href: "/juridico/contratos?tipo=imagem_atleta", label: "Contratos de imagem", icone: "pareceres" },
-      { href: "#agenda", label: "Agenda, treinos e jogos", icone: "agenda", breve: true },
-    ] }],
+    id: "futebol", nome: "Futebol", descricao: "Elenco profissional e de base, agenda, microciclo, treinos, jogos e comissão técnica", area: "elenco", icone: "elenco",
+    inicio: "/futebol", rotas: ["/elenco", "/futebol"],
+    grupos: [
+      { label: "Elenco", telas: [
+        { href: "/futebol/profissional", label: "Profissional", icone: "elenco", acao: { recurso: "fut.futebol", acao: "ver" } },
+        { href: "/futebol/base", label: "Base", icone: "jovens", acao: { recurso: "fut.futebol", acao: "ver" } },
+        { href: "/elenco", label: "Cadastro do elenco", icone: "cadastros", editar: true },
+      ] },
+      { label: "Programação", telas: [
+        { href: "/futebol", label: "Agenda e microciclo", icone: "agenda", exato: true, acao: { recurso: "fut.futebol", acao: "ver" } },
+        { href: "/futebol/treinos", label: "Treinos e jogos", icone: "jogos", acao: { recurso: "fut.futebol", acao: "ver" } },
+        { href: "/futebol/exercicios", label: "Biblioteca de exercícios", icone: "listas", acao: { recurso: "fut.futebol", acao: "ver" } },
+      ] },
+      { label: "Gestão", telas: [
+        { href: "/futebol/equipes", label: "Equipes e comissão", icone: "usuarios", acao: { recurso: "fut.futebol", acao: "cadastrar" } },
+        { href: "/juridico/contratos?tipo=imagem_atleta", label: "Contratos de imagem", icone: "pareceres", area: "juridico" },
+      ] },
+    ],
   },
   {
-    id: "saude", nome: "Saúde e Performance", descricao: "Departamento médico, nutrição, cozinha e refeitório", area: "dm", icone: "dm",
+    id: "saude", nome: "Saúde e Performance", descricao: "Departamento médico, nutrição, cozinha e refeitório", area: "dm", icone: "dm", entraPelasTelas: true,
     inicio: "/dm", rotas: ["/dm", "/saude", "/nutricao"],
     grupos: [
       { label: "Saúde", telas: [{ href: "/dm", label: "Departamento médico", icone: "dm", area: "dm" }] },
@@ -253,7 +266,7 @@ const telaVisivel = (perfil: Perfil, m: Modulo, t: Tela) =>
 export function modulosDo(perfil: Perfil): Modulo[] {
   // O módulo aparece para quem acessa a área dele ou a área de alguma tela dele (ex.: a cozinha entra em
   // Saúde e Performance só pela Nutrição, sem ver o departamento médico). O início vira a primeira tela visível.
-  return MODULOS.filter((m) => podeArea(perfil, m.area) || m.grupos.some((g) => g.telas.some((t) => t.area && podeArea(perfil, t.area))))
+  return MODULOS.filter((m) => podeArea(perfil, m.area) || (m.entraPelasTelas && m.grupos.some((g) => g.telas.some((t) => t.area && podeArea(perfil, t.area)))))
     .map((m) => {
       const grupos = m.grupos.map((g) => ({ ...g, telas: g.telas.filter((t) => telaVisivel(perfil, m, t)) })).filter((g) => g.telas.length);
       const inicio = podeArea(perfil, m.area) ? m.inicio : grupos[0]?.telas.find((t) => !t.breve)?.href ?? m.inicio;

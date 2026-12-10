@@ -1,0 +1,85 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PageHead } from "@/components/ui";
+import { FormAcao } from "@/components/futebol-forms";
+import { data, moeda } from "@/lib/format";
+import { hojeBR } from "@/lib/periodo";
+import { STATUS_CONTRATO, type StatusContrato } from "@/lib/juridico/contratos";
+import { MOTIVOS, type Motivo } from "@/lib/futebol/regras";
+import { exigirArea } from "@/server/auth";
+import { query } from "@/server/db";
+import { obterAtleta } from "@/server/futebol/elenco";
+
+export const metadata = { title: "Atleta" };
+const OK: Record<string, string> = { mover: "Movimentação registrada: o vínculo anterior foi encerrado e o novo aberto, no mesmo cadastro.", contrato: "Contrato vinculado.", parceiro: "Cadastro de parceiro atualizado." };
+
+export default async function Atleta({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
+  const u = await exigirArea("elenco");
+  const id = Number((await params).id);
+  const a = Number.isInteger(id) ? await obterAtleta(u, id) : null;
+  if (!a) notFound();
+  const sp = await searchParams;
+  const h = hojeBR().iso;
+  const temporada = Number(h.slice(0, 4)) + (h.slice(5, 7) >= "11" ? 1 : 0);
+  const parceiros = a.pode_mover ? await query<{ id: string; nome: string }>("SELECT id, nome FROM parceiros WHERE ativo AND 'atleta' = ANY(papeis) ORDER BY nome") : [];
+  return (
+    <>
+      <PageHead titulo={a.nome} kicker={`${a.posicao ?? "sem posição"}${a.numero != null ? ` · camisa ${a.numero}` : ""}${a.idade != null ? ` · ${a.idade} anos` : ""} · ${a.atual ? `${a.atual.equipe} (temporada ${a.atual.temporada})` : "sem equipe"}`}>
+        <Link className="btn btn-ghost" href={a.atual ? `/futebol/elenco?equipe=${a.atual.equipe_id}` : "/futebol/elenco"}>Voltar</Link>
+      </PageHead>
+      {sp.ok && OK[sp.ok] && <p className="alert alert-success" role="status" style={{ marginBottom: 14 }}>{OK[sp.ok]}</p>}
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="card-head"><h2>Cadastro</h2><span className={`badge ${a.ativo ? "badge-ok" : "badge-muted"}`}>{a.ativo ? "Ativo" : "Inativo"}</span></div>
+        <dl className="titulo-cab">
+          <div><dt>Nascimento</dt><dd>{a.data_nascimento ? data(a.data_nascimento) : "-"}</dd></div>
+          <div><dt>Pé dominante</dt><dd>{a.pe_dominante ?? "-"}</dd></div>
+          <div><dt>Altura / peso</dt><dd>{a.altura ?? "-"} / {a.peso ?? "-"}</dd></div>
+          <div><dt>Contrato (cadastro)</dt><dd>{a.contrato_inicio ? data(a.contrato_inicio) : "-"} a {a.contrato_fim ? data(a.contrato_fim) : "-"}</dd></div>
+          <div><dt>Cadastro de parceiros</dt><dd>{a.parceiro ?? "não vinculado"}</dd></div>
+        </dl>
+        <p className="small muted" style={{ marginTop: 8 }}>O cadastro é o mesmo do Elenco: mudar de equipe não cria outro atleta.</p>
+      </div>
+
+      <div className="card stack table-wrap" style={{ marginBottom: 14 }}>
+        <div className="card-head"><h2>Equipes e temporadas</h2><span className="card-note">histórico de vínculos</span></div>
+        <table><thead><tr><th>Equipe</th><th>Temporada</th><th>Início</th><th>Fim</th><th>Motivo</th><th>Registrado por</th></tr></thead>
+          <tbody>{a.vinculos.map((v) => (
+            <tr key={v.id}><td>{v.equipe} <span className="small muted">{v.tipo === "base" ? "base" : "profissional"}</span></td><td>{v.temporada}</td><td>{data(v.inicio)}</td>
+              <td>{v.fim ? data(v.fim) : <span className="badge badge-ok">atual</span>}</td><td>{MOTIVOS[v.motivo as Motivo] ?? v.motivo}{v.observacao ? <div className="small muted">{v.observacao}</div> : null}</td><td className="small">{v.usuario ?? "-"}</td></tr>
+          ))}</tbody></table>
+        {a.pode_mover && a.equipes.length > 0 && (
+          <FormAcao campos={{ acao: "mover", atleta_id: String(a.id) }} chave rotulo={a.atual?.tipo === "base" ? "Registrar (promoção ao Profissional sai como promoção)" : "Registrar movimentação"}>
+            <div className="form-row">
+              <label>Nova equipe<select name="equipe_id" required defaultValue={a.equipes.find((e) => e.tipo === "profissional" && e.id !== a.atual?.equipe_id)?.id ?? ""}>
+                <option value="" disabled>Escolha</option>{a.equipes.map((e) => <option key={e.id} value={e.id}>{e.nome}{e.id === a.atual?.equipe_id ? " (atual)" : ""}</option>)}</select></label>
+              <label>Temporada<input name="temporada" inputMode="numeric" defaultValue={temporada} required /></label>
+              <label>A partir de<input type="date" name="data" defaultValue={h} required /></label>
+              <label>Observação<input name="observacao" maxLength={500} placeholder="Ex.: subiu após o Goiano Sub-20" /></label>
+            </div>
+          </FormAcao>
+        )}
+      </div>
+
+      {a.ve_contratos && (
+        <div className="card stack table-wrap" style={{ marginBottom: 14 }}>
+          <div className="card-head"><h2>Contratos no Jurídico</h2></div>
+          {a.contratos.length ? <table><tbody>{a.contratos.map((k) => (
+            <tr key={k.id}><td><Link href={`/juridico/contratos/${k.id}`}>{k.numero}</Link></td><td>{k.tipo}</td><td>{data(k.vigencia_inicio)} a {k.vigencia_fim ? data(k.vigencia_fim) : "indeterminado"}</td>
+              <td className="num">{moeda(k.valor_total)}</td><td><span className={`badge ${STATUS_CONTRATO[k.status as StatusContrato]?.badge}`}>{STATUS_CONTRATO[k.status as StatusContrato]?.nome}</span></td></tr>
+          ))}</tbody></table> : <p className="small muted">Nenhum contrato ligado a este atleta.</p>}
+          <div className="toolbar">
+            {a.pode_minuta && <Link className="btn btn-sm" href={`/juridico/minutas/nova?atleta=${a.id}`}>Minuta de cessão de imagem</Link>}
+            {a.pode_mover && a.contratosLivres.length > 0 && <FormAcao campos={{ acao: "vincular_contrato", atleta_id: String(a.id) }} inline rotulo="Vincular contrato existente">
+              <select name="contrato_id" aria-label="Contrato">{a.contratosLivres.map((k) => <option key={k.id} value={k.id}>{k.numero} · {k.status}</option>)}</select></FormAcao>}
+          </div>
+          {a.pode_mover && <FormAcao campos={{ acao: "parceiro", atleta_id: String(a.id) }} inline rotulo="Salvar">
+            <select name="parceiro_id" defaultValue={a.parceiro_id ?? ""} aria-label="Atleta no cadastro de parceiros"><option value="">Atleta no cadastro de parceiros: nenhum</option>{parceiros.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
+          </FormAcao>}
+          <p className="small muted">Para ser parte do contrato, o atleta precisa estar no cadastro de parceiros (Financeiro &gt; Parceiros, papel Atleta).</p>
+        </div>
+      )}
+      {a.historico.length > 0 && <div className="card"><div className="card-head"><h2>Histórico</h2></div>
+        <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{a.historico.map((x, n) => <li key={n}>{x.quando} · {x.usuario ?? "sistema"} · {MOTIVOS[x.acao as Motivo] ?? x.acao.replace("_", " ")}{x.detalhes.de ? `: ${String(x.detalhes.de)} → ${String(x.detalhes.para)}` : x.detalhes.para ? `: ${String(x.detalhes.para)}` : ""}{x.detalhes.contrato ? ` ${String(x.detalhes.contrato)}` : ""}</li>)}</ul></div>}
+    </>
+  );
+}

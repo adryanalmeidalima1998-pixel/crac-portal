@@ -329,3 +329,21 @@ details.acao[open] > summary { margin-bottom: 10px; }
 .painel-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 900px) { .painel-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .painel-kpis { grid-template-columns: 1fr; } }
+
+/* Futebol: semana do microciclo (7 dias) e campograma por caixas */
+.semana { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+.semana-dia { background: var(--accent-soft); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 140px; }
+.semana-dia.hoje { outline: 2px solid var(--accent); }
+.semana-dia header { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--navy); }
+.evento { display: block; background: #fff; border: 1px solid var(--line); border-left-width: 5px; border-radius: 10px; padding: 7px 8px; color: inherit; text-decoration: none; font-size: 12.5px; }
+.evento:hover { border-color: var(--navy); }
+.evento.jogo { border-left-color: var(--navy); background: #f4f7fb; }
+.evento.cancelada { opacity: .5; }
+.evento small { display: block; color: var(--muted); }
+.md { font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: var(--navy); color: #fff; }
+@media (max-width: 760px) { .semana { grid-template-columns: 1fr; overflow-x: visible; } .semana-dia { min-height: 0; } }
+.campo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.campo-caixa { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: #fff; }
+.campo-caixa h3 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+@media (max-width: 900px) { .campo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .campo-grid { grid-template-columns: 1fr; } }

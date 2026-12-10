@@ -1,12 +1,16 @@
 import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
 import { NextResponse } from 'next/server'
+import { usuarioAtual } from '@/server/auth'
+import { atletasVisiveis, vincularNovoAtleta } from '@/server/futebol/elenco'
 
 
 async function GET_() {
   try {
-    const result = await sql`
-      SELECT * FROM squad ORDER BY posicao, nome
-    `
+    // A comissão técnica vê só os atletas das equipes em que está (Etapa 9); os demais perfis, o elenco todo.
+    const visiveis = await atletasVisiveis(await usuarioAtual())
+    const result = visiveis === null
+      ? await sql`SELECT s.*, (SELECT e.nome FROM fut_vinculos v JOIN fut_equipes e ON e.id = v.equipe_id WHERE v.atleta_id = s.id AND v.fim IS NULL) equipe FROM squad s ORDER BY posicao, nome`
+      : await sql`SELECT s.*, (SELECT e.nome FROM fut_vinculos v JOIN fut_equipes e ON e.id = v.equipe_id WHERE v.atleta_id = s.id AND v.fim IS NULL) equipe FROM squad s WHERE s.id = ANY(${visiveis}::int[]) ORDER BY posicao, nome`
     return NextResponse.json({ players: result.rows })
   } catch (err) {
     return NextResponse.json({ players: [], error: erroInterno(err) }, { status: 500 })
@@ -44,6 +48,8 @@ async function POST_(request) {
       )
       RETURNING *
     `
+    // Atleta novo entra numa equipe (a informada ou o Profissional), sem cadastro paralelo.
+    await vincularNovoAtleta(await usuarioAtual(), result.rows[0].id, body.equipe_id || null).catch((e) => console.error('[elenco] vínculo', e))
     return NextResponse.json({ player: result.rows[0] })
   } catch (err) {
     return NextResponse.json({ error: erroInterno(err) }, { status: 500 })
