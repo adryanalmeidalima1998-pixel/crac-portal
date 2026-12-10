@@ -36,7 +36,10 @@ export function NovoUsuario() {
             <option value="nutricao">Nutrição (cardápios, acompanhamento e suplementação)</option>
             <option value="cozinha">Cozinha e refeitório (operação, sem dados individuais)</option>
             <option value="fisiologia">Fisiologia e preparação física (GPS, bem-estar, maturação; sem prontuário)</option>
-            <option value="administrativo">Administrativo (sem módulos por enquanto)</option>
+            <option value="rh">Recursos humanos (colaboradores, documentos e escalas)</option>
+            <option value="alojamento">Alojamento (quartos e ocupação)</option>
+            <option value="comunicacao">Comunicação (calendário, pautas e publicações)</option>
+            <option value="administrativo">Administrativo (patrimônio e alojamento)</option>
             <option value="admin">Administrador (tudo, inclusive usuários)</option>
           </select>
         </label>

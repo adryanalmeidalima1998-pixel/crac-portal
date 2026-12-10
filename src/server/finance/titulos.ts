@@ -174,7 +174,7 @@ export const NovoTitulo = z.object({
   temporada: z.string().trim().regex(/^(\d{4})?$/, "Temporada inválida.").optional().transform((v) => v || null),
   valor_total: dinheiro,
   parcelas: z.array(z.object({ vencimento: dataIso, valor: dinheiro })).min(1).max(360),
-  origem_tipo: z.enum(["manual", "folha", "contrato", "pedido_compra", "patrocinio", "importacao", "documento_fiscal"]).default("manual"),
+  origem_tipo: z.enum(["manual", "folha", "contrato", "pedido_compra", "patrocinio", "importacao", "documento_fiscal","socio","bilheteria","loja"]).default("manual"),
   origem_id: z.string().trim().max(80).optional().transform((v) => v || null),
   origem_descricao: z.string().trim().max(200).optional().transform((v) => v || null),
   observacoes: z.string().trim().max(2000).optional().transform((v) => v || null),
@@ -370,6 +370,7 @@ export async function cancelarTitulo(u: Usuario, tituloId: string, motivo: strin
     const t = r.rows[0];
     if (!t || !ents.includes(t.entidade_id)) throw new ErroFinanceiro("Título não encontrado.");
     if (t.cancelado) throw new ErroFinanceiro("O título já está cancelado.");
+    if ((await c.query("SELECT 1 FROM com_vendas WHERE titulo=$1 AND cancelada_em IS NULL",[tituloId])).rowCount) throw new ErroFinanceiro("Cancele a venda no módulo de origem.");
     if (t.ativas > 0) throw new ErroFinanceiro("Estorne as baixas antes de cancelar o título.");
     await c.query("UPDATE fin_titulos SET cancelado_em = now(), cancelado_por = $2, motivo_cancelamento = $3, atualizado_em = now() WHERE id = $1", [tituloId, u.id, m.slice(0, 500)]);
     await auditar(c, u, "titulo.cancelar", t.numero, { titulo: tituloId, motivo: m });

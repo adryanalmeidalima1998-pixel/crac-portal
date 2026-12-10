@@ -81,7 +81,7 @@ describe("permissões e módulos", () => {
     expect(ids("financeiro")).toEqual(["financeiro", "compras", "juridico", "comercial", "patrimonio"]);
     // Etapa 17: o executivo de futebol mantém as temporadas (Configurações só com essa tela).
     expect(ids("executivo")).toEqual(["compras", "juridico", "futebol", "saude", "scouting", "configuracoes"]);
-    expect(ids("administrativo")).toEqual(["compras", "juridico", "patrimonio"]);
+    expect(ids("administrativo")).toEqual(["compras", "juridico", "patrimonio", "rh"]);
     expect(ids("admin")).toContain("configuracoes");
     // Etapa 17: a presidência entra em Configurações pelas operações que decide (alçadas, cadastros, temporadas, auditoria).
     expect(ids("presidencia")).toContain("configuracoes");

@@ -7,7 +7,8 @@ export const MODULO_DA_ACAO: Record<string, string[]> = {
   Compras: ["requisicao.", "pedido.", "compras.", "alcada."],
   Estoque: ["estoque."],
   Jurídico: ["contrato."],
-  Comercial: ["comercial."],
+  Comercial: ["comercial.", "comunicacao.", "venda.", "socio.", "bilheteria.", "loja."],
+  RH: ["rh."],
   Patrimônio: ["patrimonio."],
   Futebol: ["futebol."],
   Saúde: ["saude.", "fisiologia.", "nutricao."],
@@ -25,6 +26,7 @@ export const NOMES_RECURSO: Record<Recurso, string> = {
   "fin.titulos": "Títulos (contas a pagar e receber)", "fin.gerencial": "Financeiro gerencial", "cad.parceiros": "Parceiros", "cad.entidades": "Entidades",
   "cad.centros": "Centros de custo", "cad.naturezas": "Naturezas financeiras", "cmp.requisicoes": "Requisições de compra", "cmp.pedidos": "Pedidos de compra",
   "est.estoque": "Estoque", "jur.contratos": "Contratos", "com.crm": "Comercial (CRM)", "pat.patrimonio": "Patrimônio", "nut.nutricao": "Nutrição",
+  "rh.operacao": "RH e alojamento", "com.pautas": "Comunicação", "com.vendas": "Vendas e sócios",
   "fut.futebol": "Futebol", "sau.saude": "Saúde e fisiologia", "cfg.config": "Configurações",
 };
 

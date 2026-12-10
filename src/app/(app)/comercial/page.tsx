@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PageHead } from "@/components/ui";
 import { data, moeda } from "@/lib/format";
 import { hojeBR } from "@/lib/periodo";
@@ -17,6 +17,7 @@ const DATA = /^\d{4}-\d{2}-\d{2}$/;
  */
 export default async function PainelComercial({ searchParams }: { searchParams: Promise<{ de?: string; ate?: string; temporada?: string }> }) {
   const u = await exigirArea("comercial");
+  if (u.perfil === "comunicacao") redirect("/comercial/comunicacao");
   if (!permite(u.perfil, "com.crm", "ver")) notFound();
   const sp = await searchParams;
   const ano = hojeBR().iso.slice(0, 4);
