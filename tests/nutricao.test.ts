@@ -51,7 +51,7 @@ describe("permissões da Nutrição", () => {
     expect(permite("cozinha", "cmp.requisicoes", "solicitar")).toBe(true);
     const saude = modulosDo("cozinha").find((m) => m.id === "saude")!;
     const telas = saude.grupos.flatMap((g) => g.telas.map((t) => t.href));
-    expect(telas).toEqual(["/nutricao/cardapios", "/nutricao/cozinha"]);
+    expect(telas).toEqual(["/nutricao/cardapios", "/nutricao/cozinha", "/nutricao/lotacao"]);
     expect(saude.inicio).toBe("/nutricao/cardapios");
   });
   it("dados individuais: nutrição, saúde e administrador; presidência e comissão não", () => {

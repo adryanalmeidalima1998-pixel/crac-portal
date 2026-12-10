@@ -53,7 +53,7 @@ export default async function Movimentos({ searchParams }: { searchParams: Promi
                     {m.recebimento && ` · ${m.recebimento} (${m.pedido})`}
                     {m.requisicao_origem && ` · ${m.requisicao_origem}`}
                     {m.estorno_de_numero && ` de ${m.estorno_de_numero}`}
-                    {m.destino_tipo && <div className="muted">{DESTINOS[m.destino_tipo as Destino]}: {m.destino_centro ?? m.destino_requisicao ?? m.destino_descricao}</div>}
+                    {m.destino_tipo && <div className="muted">{DESTINOS[m.destino_tipo as Destino] ?? "Atleta"}: {m.destino_centro ?? m.destino_requisicao ?? m.destino_descricao}</div>}
                   </td>
                   <td className="small">{m.usuario ?? "-"}</td>
                 </tr>

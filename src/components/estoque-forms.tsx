@@ -19,6 +19,7 @@ export function NovoItem() {
         <label>Descrição<input name="descricao" required maxLength={160} /></label>
         <label>Unidade<input name="unidade" required maxLength={10} defaultValue="un" /></label>
         <label>Categoria<input name="categoria" maxLength={60} placeholder="Material esportivo, DM, rouparia..." /></label>
+        <label>Uso<select name="uso"><option value="consumo">Consumo</option><option value="emprestimo">Empréstimo</option></select></label>
         <label>Estoque mínimo<input name="estoque_minimo" inputMode="decimal" defaultValue="0" /></label>
         <label>Custo de referência (R$)<input name="custo_referencia" inputMode="decimal" placeholder="Opcional" /></label>
       </div>

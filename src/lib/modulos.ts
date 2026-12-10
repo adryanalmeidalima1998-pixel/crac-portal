@@ -93,6 +93,7 @@ export const MODULOS: Modulo[] = [
         { href: "/compras/requisicoes/nova", label: "Nova requisição", icone: "importar", acao: { recurso: "cmp.requisicoes", acao: "solicitar" } },
       ] },
       { label: "Equipe de Compras", telas: [
+        { href: "/compras/gestao", label: "Painel e cotações", icone: "indicadores", acao:{recurso:"cmp.pedidos",acao:"ver_todas"} },
         { href: "/compras/necessidades", label: "Necessidades de compra", icone: "pagar", acao: { recurso: "cmp.pedidos", acao: "incluir" } },
         { href: "/compras/pedidos", label: "Pedidos de compra", icone: "lancamentos", acao: { recurso: "cmp.pedidos", acao: "ver_todas" } },
         { href: "/compras/pedidos?escopo=aprovar", label: "Pedidos para aprovar", icone: "lancamentos", perfis: ["executivo"] },
@@ -115,7 +116,7 @@ export const MODULOS: Modulo[] = [
         { href: "/estoque/saldos", label: "Saldos por item e local", icone: "planilha", acao: { recurso: "est.estoque", acao: "ver" } },
         { href: "/estoque/movimentos", label: "Movimentações", icone: "importacoes", acao: { recurso: "est.estoque", acao: "ver" } },
         { href: "/estoque/itens", label: "Itens (cadastro)", icone: "cadastros", acao: { recurso: "est.estoque", acao: "ver" } },
-        { href: "#inventario", label: "Inventário", icone: "listas", breve: true },
+        { href: "/estoque/gestao", label: "Inventários, kits e reposição", icone: "listas" },
       ] },
     ],
   },
@@ -145,9 +146,11 @@ export const MODULOS: Modulo[] = [
         { href: "/comercial/importar", label: "Importar planilha", icone: "planilha", acao: { recurso: "com.crm", acao: "importar" } },
         { href: "/comercial/importacoes", label: "Lotes importados", icone: "importacoes", acao: { recurso: "com.crm", acao: "ver" } },
       ] },
-      { label: "Em implantação", telas: [
-        { href: "#socio", label: "Sócio torcedor", icone: "jovens", breve: true },
-        { href: "#bilheteria", label: "Bilheteria", icone: "jogos", breve: true },
+      { label: "Operação", telas: [
+        { href: "/comercial/comunicacao", label: "Calendário de comunicação", icone: "agenda", acao:{recurso:"com.pautas",acao:"ver"} },
+        { href: "/comercial/socio", label: "Sócio-torcedor", icone: "jovens", acao:{recurso:"com.vendas",acao:"ver"} },
+        { href: "/comercial/bilheteria", label: "Bilheteria e eventos", icone: "jogos", acao:{recurso:"com.vendas",acao:"ver"} },
+        { href: "/comercial/loja", label: "Loja", icone: "estoque", acao:{recurso:"com.vendas",acao:"ver"} },
       ] },
     ],
   },
@@ -218,6 +221,7 @@ export const MODULOS: Modulo[] = [
       ] },
       { label: "Cozinha e Refeitório", telas: [
         { href: "/nutricao/cozinha", label: "Operação do dia", icone: "nutricao", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "ver" } },
+        { href: "/nutricao/lotacao", label: "Lotação para refeições", icone: "rh", area:"nutricao", acao:{recurso:"nut.nutricao",acao:"ver"} },
         { href: "/nutricao/configuracao", label: "Locais e centro de custo", icone: "pendencias", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "configurar" } },
       ] },
     ],
@@ -254,10 +258,10 @@ export const MODULOS: Modulo[] = [
   },
   {
     id: "rh", nome: "Administrativo e RH", descricao: "Colaboradores, documentos e alojamento", area: "rh", icone: "rh",
-    inicio: "/rh", rotas: ["/rh"], implantacao: true,
+    inicio: "/rh", rotas: ["/rh"],
     grupos: [{ label: "Administrativo", telas: [
-      { href: "/rh", label: "Visão do módulo", icone: "rh", exato: true },
-      { href: "#colaboradores", label: "Colaboradores", icone: "usuarios", breve: true },
+      { href: "/rh", label: "Pessoal e alojamento", icone: "rh", exato: true },
+
     ] }],
   },
   {

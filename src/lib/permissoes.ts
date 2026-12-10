@@ -3,7 +3,7 @@
  * Arquivo puro (sem servidor) para servir ao menu, às telas e aos testes. A validação
  * de verdade acontece no servidor, que chama estas mesmas funções.
  */
-export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado" | "juridico" | "comercial" | "nutricao" | "cozinha" | "fisiologia";
+export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado" | "juridico" | "comercial" | "nutricao" | "cozinha" | "fisiologia" | "rh" | "alojamento" | "comunicacao";
 
 /**
  * Áreas (módulos). "dm" é o departamento médico (dado clínico: só os profissionais de saúde); "fisiologia" é
@@ -34,7 +34,8 @@ const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
   // Fisiologista / preparação física: importa GPS, registra bem-estar e maturação. Não vê o prontuário.
   fisiologia: { fisiologia: "editar", compras: "ler" },
   // Administrativo cuida da CRAC Propriedades: imóveis, bens, manutenção e minutas de locação.
-  administrativo: { patrimonio: "editar", juridico: "ler", compras: "ler" },
+  rh: { rh: "editar" }, alojamento: { rh: "editar" }, comunicacao: { comercial: "ler" },
+  administrativo: { rh: "editar", patrimonio: "editar", juridico: "ler", compras: "ler" },
   compras: { compras: "editar", estoque: "ler" },
   almoxarifado: { estoque: "editar", compras: "ler" },
   juridico: { juridico: "editar", comercial: "ler", patrimonio: "ler" },
@@ -52,15 +53,20 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 };
 
 /** Recursos com controle por ação. */
-export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio" | "nut.nutricao" | "fut.futebol" | "sau.saude" | "fin.gerencial" | "cfg.config";
+export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio" | "nut.nutricao" | "fut.futebol" | "sau.saude" | "fin.gerencial" | "rh.operacao" | "com.pautas" | "com.vendas" | "cfg.config";
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
   | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar" | "cardapio" | "producao" | "individual" | "dispensar" | "programar"
   | "clinico" | "disponibilidade" | "fisiologia" | "bem_estar" | "maturacao" | "materiais"
-  | "orcar" | "conciliar"
+  | "orcar" | "conciliar" | "inventariar" | "autorizar"
   | "usuarios" | "entidades" | "centros" | "naturezas" | "alcadas" | "numeracao" | "temporadas" | "auditoria" | "permissoes" | "pendencias";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
+  "rh.operacao": {
+    admin:["ver","cadastrar","movimentar"], presidencia:["ver","cadastrar","movimentar"], rh:["ver","cadastrar"], administrativo:["ver","movimentar"], alojamento:["ver","movimentar"], cozinha:["ver"], nutricao:["ver"]
+  },
+  "com.pautas": {admin:["ver","programar","autorizar"], presidencia:["ver","programar","autorizar"], comercial:["ver","programar","autorizar"], comunicacao:["ver","programar","autorizar"]},
+  "com.vendas": {admin:["ver","incluir"], presidencia:["ver","incluir"], comercial:["ver","incluir"]},
   "fin.titulos": {
     admin: ["ver", "incluir", "alterar", "baixar", "estornar", "cancelar"],
     presidencia: ["ver", "incluir", "alterar", "baixar", "estornar", "cancelar"],
@@ -174,9 +180,10 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   },
   "est.estoque": {
     // receber: entrada de material do pedido; baixar: saída com motivo e destino; estornar: movimentos do próprio estoque.
-    admin: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar"],
-    presidencia: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar"],
-    almoxarifado: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar"],
+    // inventariar: abrir, contar e enviar; autorizar: o ajuste de inventário e a política de custo (segregação: quem conta não ajusta).
+    admin: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar", "inventariar", "autorizar"],
+    presidencia: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar", "inventariar", "autorizar"],
+    almoxarifado: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar", "inventariar"],
     compras: ["ver"],
   },
 };
