@@ -2,19 +2,31 @@ import Link from "next/link";
 import { PageHead } from "@/components/ui";
 import { mesLongo } from "@/lib/format";
 import { exigirUsuario } from "@/server/auth";
+import { nomesCadastro } from "@/server/finance/gerencial";
 import { plano, resumoMeses } from "@/server/folha/consultas";
 
 export const metadata = { title: "Relatórios" };
 
 export default async function Relatorios() {
   await exigirUsuario();
-  const [meses, pl] = await Promise.all([resumoMeses(), plano()]);
+  const [meses, pl, nomes] = await Promise.all([resumoMeses(), plano(), nomesCadastro()]);
   const ultimo = meses[meses.length - 1]?.competencia;
   const opcoes = meses.map((m) => <option key={m.competencia} value={m.competencia}>{mesLongo(m.competencia)}</option>);
   return (
     <>
       <PageHead titulo="Relatórios" kicker="PDFs prontos para a diretoria, com gráficos e indicadores, e exportações em Excel" />
       {!meses.length && <p className="alert" style={{ marginBottom: 14 }}>Importe a planilha do clube para liberar os relatórios da folha.</p>}
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="card-head"><h2>Financeiro gerencial</h2><span className="card-note">Orçamento, origens dos valores e fluxo de caixa em Excel</span></div>
+        <form className="toolbar" action="/api/financeiro/gerencial">
+          <label>De<input type="date" name="de" required defaultValue={`${new Date().getFullYear()}-01-01`} /></label>
+          <label>Até<input type="date" name="ate" required defaultValue={`${new Date().getFullYear()}-12-31`} /></label>
+          <label>Entidade<select name="entidade" defaultValue=""><option value="">Todas</option>{nomes.listas.entidades.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></label>
+          <label>Centro de custo<select name="centro" defaultValue=""><option value="">Todos</option>{nomes.listas.centros.map((c) => <option key={c.id} value={c.id}>{c.codigo ? `${c.codigo} · ${c.nome}` : c.nome}</option>)}</select></label>
+          <button className="btn">Baixar Excel</button>
+        </form>
+        <p className="small muted" style={{ marginTop: 8 }}>Três abas: orçado x comprometido x realizado por mês, centro e natureza; cada valor com a origem (pedido, nota, título, baixa ou lançamento); e o fluxo de caixa previsto e realizado.</p>
+      </div>
       <div className="pdf-cards" style={{ marginBottom: 14 }}>
         <div className="card pdf-card">
           <h2>Executivo da folha</h2>

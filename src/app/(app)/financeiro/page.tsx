@@ -8,6 +8,7 @@ import { FiltroPeriodo, Kpi, PageHead, uuidOuNull, Vazio } from "@/components/ui
 import { data, moeda, pct } from "@/lib/format";
 import { resolverPeriodo } from "@/lib/periodo";
 import { exigirUsuario, podeEditar } from "@/server/auth";
+import { movimentos, podeGerencial, totaisPorEstagio } from "@/server/finance/gerencial";
 import { centros, fluxo, indicadores, intervaloDados, maioresContrapartes, mensal, porCategoria, vencimentos } from "@/server/finance/painel";
 
 export const metadata = { title: "Painel" };
@@ -33,6 +34,7 @@ export default async function Painel({ searchParams }: { searchParams: SP }) {
         <PageHead titulo="Painel financeiro" kicker="Visão geral do clube">
           <Link className="btn btn-ghost" href="/relatorios">Relatórios</Link>
         </PageHead>
+        {podeGerencial(u, "ver") && <Compromissos />}
         <PainelFolha meses={meses} />
       </>
     );
@@ -51,6 +53,7 @@ export default async function Painel({ searchParams }: { searchParams: SP }) {
       <PageHead titulo="Painel financeiro" kicker="Visão geral do clube">
         <Link className="btn btn-ghost" href={`/relatorios?de=${f.de}&ate=${f.ate}`}>Gerar relatório</Link>
       </PageHead>
+      {podeGerencial(u, "ver") && <Compromissos />}
       {meses.length > 0 && <PainelFolha meses={meses} />}
       {meses.length > 0 && <h2 style={{ margin: "26px 0 12px", fontSize: "0.9rem", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.08em" }}>Contas e lançamentos</h2>}
       <FiltroPeriodo base="/financeiro" periodo={p.id} de={f.de} ate={f.ate} centro={f.centro} centros={listaCentros} />
@@ -210,5 +213,23 @@ function PainelFolha({ meses }: { meses: MesResumo[] }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** Situação de hoje de tudo o que está comprometido, por estágio (pedido, nota, título), sem duplicar. */
+async function Compromissos() {
+  const t = totaisPorEstagio(await movimentos());
+  const v = (k: string) => t[k] ?? 0;
+  if (!Object.keys(t).length) return null;
+  return (
+    <div className="card" style={{ marginBottom: 14 }}>
+      <div className="card-head"><h2>Compromissos em aberto</h2><span className="card-note">Cada valor em um estágio só: pedido, nota, título</span></div>
+      <div className="grid grid-4">
+        <Kpi label="Pedidos a faturar" valor={moeda(v("despesa:pedido") + v("despesa:sem_titulo"))} foot={v("despesa:sem_titulo") ? `Inclui ${moeda(v("despesa:sem_titulo"))} em notas sem título` : "Compras aprovadas sem nota"} cor="#063b5c" />
+        <Kpi label="Títulos a pagar" valor={moeda(v("despesa:titulo_aberto"))} foot={`Previstos da planilha: ${moeda(v("despesa:previsto"))}`} cor={COR.despesa} />
+        <Kpi label="Títulos a receber" valor={moeda(v("receita:titulo_aberto"))} foot={`Previstos da planilha: ${moeda(v("receita:previsto"))}`} cor={COR.receita} />
+        <Kpi label="Orçamento" valor={<Link href="/financeiro/orcamento">Ver por centro</Link>} foot={<><Link href="/fluxo-de-caixa">Fluxo de caixa</Link> · <Link href="/financeiro/conciliacao">Conciliação</Link></>} cor="#18181b" />
+      </div>
+    </div>
   );
 }

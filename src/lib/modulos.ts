@@ -63,11 +63,16 @@ export const MODULOS: Modulo[] = [
         { href: "/financeiro/parceiros", label: "Parceiros", icone: "parceiros", acao: { recurso: "cad.parceiros", acao: "ver" } },
       ] },
       { label: "Caixa e orçamento", telas: [
-        { href: "/fluxo-de-caixa", label: "Fluxo de caixa", icone: "fluxo" },
+        { href: "/fluxo-de-caixa", label: "Fluxo de caixa", icone: "fluxo", acao: { recurso: "fin.gerencial", acao: "ver" } },
         { href: "/lancamentos", label: "Lançamentos", icone: "lancamentos" },
-        { href: "/planejamento", label: "Planejamento", icone: "orcamento" },
+        { href: "/financeiro/orcamento", label: "Orçamento por centro", icone: "orcamento", acao: { recurso: "fin.gerencial", acao: "ver" } },
+        { href: "/financeiro/conciliacao", label: "Conciliação bancária", icone: "lancamentos", acao: { recurso: "fin.gerencial", acao: "ver" } },
+        { href: "/planejamento", label: "Planejamento da planilha", icone: "orcamento" },
       ] },
-      { label: "Pessoal", telas: [{ href: "/folha", label: "Folha e custos", icone: "planilha" }] },
+      { label: "Pessoal e custos", telas: [
+        { href: "/folha", label: "Folha", icone: "planilha" },
+        { href: "/financeiro/custos", label: "Custos por centro", icone: "indicadores", acao: { recurso: "fin.gerencial", acao: "ver" } },
+      ] },
       { label: "Planilhas (carga inicial)", telas: [
         { href: "/contas-a-pagar", label: "Previstos a pagar", icone: "pagar" },
         { href: "/contas-a-receber", label: "Previstos a receber", icone: "receber" },

@@ -52,11 +52,12 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 };
 
 /** Recursos com controle por ação. */
-export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio" | "nut.nutricao" | "fut.futebol" | "sau.saude";
+export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque" | "jur.contratos" | "com.crm" | "pat.patrimonio" | "nut.nutricao" | "fut.futebol" | "sau.saude" | "fin.gerencial";
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
   | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar" | "cardapio" | "producao" | "individual" | "dispensar" | "programar"
-  | "clinico" | "disponibilidade" | "fisiologia" | "bem_estar" | "maturacao" | "materiais";
+  | "clinico" | "disponibilidade" | "fisiologia" | "bem_estar" | "maturacao" | "materiais"
+  | "orcar" | "conciliar";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   "fin.titulos": {
@@ -147,6 +148,13 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   // "bem_estar" (respostas individuais: dor, local, sintomas, peso; e registrar), "maturacao" (avaliar), "materiais"
   // (consumo do DM baixando o estoque). Comissão e executivo ficam com disponibilidade e fisiologia; a comissão,
   // só das equipes em que está (mesma regra do Futebol).
+  // Financeiro gerencial: orçamento, fluxo, custos, conciliação e relatórios. Orçar é decisão da presidência;
+  // o financeiro concilia o extrato com os lançamentos.
+  "fin.gerencial": {
+    admin: ["ver", "orcar", "conciliar"],
+    presidencia: ["ver", "orcar", "conciliar"],
+    financeiro: ["ver", "conciliar"],
+  },
   "sau.saude": {
     admin: ["clinico", "disponibilidade", "fisiologia", "importar", "bem_estar", "maturacao", "materiais"],
     presidencia: ["disponibilidade", "fisiologia"],
