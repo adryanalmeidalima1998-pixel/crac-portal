@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, ilike, inArray, isNotNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { db, withTenant } from "@/scouting/db/client";
 import { scoutDatasets, scoutLeagues, scoutPlayerMl, scoutPlayers, scoutReports, scoutWatch } from "@/scouting/db/schema";
 import { requireModule, requireTenantUser } from "@/scouting/context";
@@ -16,9 +16,15 @@ export async function scoutContext(need: "read" | "write" | "manage" = "read") {
 export const canImportScouting = (role: Awaited<ReturnType<typeof scoutContext>>["role"]) =>
   role === "owner" || role === "admin";
 
+/**
+ * Ligas que o clube enxerga: as dele e as compartilhadas (sem dono). No Athraven isso vinha do RLS por cliente;
+ * no portal o banco é só do CRAC (migration 019 trava o resto), e o filtro fica explícito aqui também.
+ */
+export const ligaVisivel = (tenantId: string) => or(isNull(scoutLeagues.tenantId), eq(scoutLeagues.tenantId, tenantId));
+
 export async function listScoutLeagues(tenantId: string) {
   return withTenant(db(), tenantId, (tx) =>
-    tx.select().from(scoutLeagues).orderBy(asc(scoutLeagues.sortOrder), asc(scoutLeagues.name)),
+    tx.select().from(scoutLeagues).where(ligaVisivel(tenantId)).orderBy(asc(scoutLeagues.sortOrder), asc(scoutLeagues.name)),
   );
 }
 
@@ -35,7 +41,7 @@ const datasetCols = {
 export async function listDatasets(tenantId: string): Promise<DatasetInfo[]> {
   return withTenant(db(), tenantId, (tx) =>
     tx.select(datasetCols).from(scoutDatasets).innerJoin(scoutLeagues, eq(scoutLeagues.id, scoutDatasets.leagueId))
-      .orderBy(asc(scoutLeagues.sortOrder), desc(scoutDatasets.season)),
+      .where(ligaVisivel(tenantId)).orderBy(asc(scoutLeagues.sortOrder), desc(scoutDatasets.season)),
   );
 }
 

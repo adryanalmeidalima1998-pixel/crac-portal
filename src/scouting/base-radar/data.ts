@@ -44,7 +44,7 @@ const notices = `select a.id,a.player_id as atleta_id,a.competition_id as cid,a.
   left join clubs cl on cl.id=a.club_id left join categories cat on cat.id=a.category_id where a.player_id is not null`;
 const listings = {
   atletas: {
-    sql: `select p.id as atleta_id, p.full_name as atleta, cl.name as clube, c.id as cid, c.name as competicao,
+    sql: `select p.id as atleta_id, p.full_name as atleta, cl.name as clube, c.id as cid, c.name as competicao, c.season as temporada,
       s.games as jogos,s.starts as titular,s.minutes as minutos,s.goals as gols,cl.id as clube_id ${stats}`,
     search: ["atleta","clube"], order: "minutos desc nulls last, jogos desc, atleta_id,cid,clube_id"
   },
