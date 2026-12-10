@@ -35,7 +35,7 @@ export function FolhaImport({ arquivo, hash, meses, plano, bicho, abas, onGeneri
       <div className="card stack" style={{ alignItems: "flex-start" }}>
         <p className="alert alert-success">Folha importada: {meses.length} mês(es){plano ? " e o estudo da temporada" : ""}.</p>
         <div className="toolbar">
-          <Link className="btn" href="/">Ver o painel</Link>
+          <Link className="btn" href="/financeiro">Ver o painel</Link>
           <Link className="btn btn-ghost" href="/folha">Abrir a folha</Link>
           {plano && <Link className="btn btn-ghost" href="/planejamento">Planejamento da temporada</Link>}
         </div>

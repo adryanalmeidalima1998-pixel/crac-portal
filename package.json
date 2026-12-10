@@ -11,7 +11,8 @@
     "test": "vitest run",
     "migrate": "tsx scripts/migrate.ts",
     "create-admin": "tsx scripts/create-admin.ts",
-    "importar-planilha": "tsx --conditions=react-server scripts/importar-planilha.ts"
+    "importar-planilha": "tsx --conditions=react-server scripts/importar-planilha.ts",
+    "test:db": "TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://postgres:postgres@localhost:5544/crac_teste} vitest run tests/titulos.db.test.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

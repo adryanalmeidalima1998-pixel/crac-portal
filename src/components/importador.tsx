@@ -131,7 +131,7 @@ export function Importador() {
       <div className="card stack" style={{ alignItems: "flex-start" }}>
         <p className="alert alert-success">Planilha importada: {feito.n} lançamentos gravados.</p>
         <div className="toolbar">
-          <Link className="btn" href="/">Ver o painel</Link>
+          <Link className="btn" href="/financeiro">Ver o painel</Link>
           <Link className="btn btn-ghost" href={`/lancamentos?importacao=${feito.id}`}>Conferir lançamentos</Link>
           <button className="btn btn-ghost" onClick={() => { setFeito(null); setEtapa(1); setAbas([]); setArquivo(null); }}>Importar outra</button>
         </div>

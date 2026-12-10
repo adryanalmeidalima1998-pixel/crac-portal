@@ -1,0 +1,212 @@
+import { permite, podeArea, type Acao, type Area, type Perfil, type Recurso } from "./permissoes";
+
+/**
+ * Mapa de módulos do portal (tela inicial, seletor do cabeçalho, menu lateral e busca).
+ * Cada tela diz a que área pertence e, se for o caso, o nível ou a ação exigidos.
+ * As telas também validam o acesso no servidor: este mapa só decide o que aparece.
+ */
+export type IconeTela =
+  | "painel" | "indicadores" | "relatorios" | "pagar" | "receber" | "parceiros" | "fluxo" | "lancamentos" | "orcamento"
+  | "planilha" | "importar" | "importacoes" | "cadastros" | "usuarios" | "entidades" | "centros" | "naturezas" | "pendencias"
+  | "elenco" | "dm" | "nutricao" | "agenda" | "central" | "ligas" | "ranking" | "busca" | "jovens" | "datalab" | "evolucao"
+  | "comparar" | "jogos" | "mapa" | "radar" | "listas" | "shadow" | "carteira" | "pareceres" | "monitoramento"
+  | "compras" | "estoque" | "juridico" | "comercial" | "patrimonio" | "rh" | "obras";
+
+export type Tela = {
+  href: string;
+  label: string;
+  icone: IconeTela;
+  exato?: boolean;
+  /** Exige nível de edição na área do módulo. */
+  editar?: boolean;
+  /** Exige uma ação específica (perfil x recurso x ação). */
+  acao?: { recurso: Recurso; acao: Acao };
+  /** Só para estes perfis. */
+  perfis?: Perfil[];
+  /** Planejada, ainda não construída: aparece como "em implantação". */
+  breve?: boolean;
+};
+export type GrupoTelas = { label: string; telas: Tela[] };
+export type Modulo = {
+  id: string;
+  nome: string;
+  descricao: string;
+  area: Area;
+  icone: IconeTela;
+  /** Endereço da página inicial do módulo. */
+  inicio: string;
+  /** Prefixos de rota que pertencem ao módulo (para saber qual menu mostrar). */
+  rotas: string[];
+  grupos: GrupoTelas[];
+  /** Módulo ainda em implantação. */
+  implantacao?: boolean;
+};
+
+export const MODULOS: Modulo[] = [
+  {
+    id: "financeiro", nome: "Financeiro", descricao: "Contas a pagar e a receber, caixa, folha e orçamento", area: "financeiro", icone: "painel",
+    inicio: "/financeiro",
+    rotas: ["/financeiro", "/indicadores", "/folha", "/planejamento", "/relatorios", "/contas-a-pagar", "/contas-a-receber", "/lancamentos", "/fluxo-de-caixa", "/importar", "/importacoes", "/planilha"],
+    grupos: [
+      { label: "Visão geral", telas: [
+        { href: "/financeiro", label: "Painel", icone: "painel", exato: true },
+        { href: "/indicadores", label: "Indicadores", icone: "indicadores" },
+        { href: "/relatorios", label: "Relatórios", icone: "relatorios" },
+      ] },
+      { label: "Contas", telas: [
+        { href: "/financeiro/contas-a-pagar", label: "Contas a pagar", icone: "pagar" },
+        { href: "/financeiro/contas-a-receber", label: "Contas a receber", icone: "receber" },
+        { href: "/financeiro/parceiros", label: "Parceiros", icone: "parceiros", acao: { recurso: "cad.parceiros", acao: "ver" } },
+      ] },
+      { label: "Caixa e orçamento", telas: [
+        { href: "/fluxo-de-caixa", label: "Fluxo de caixa", icone: "fluxo" },
+        { href: "/lancamentos", label: "Lançamentos", icone: "lancamentos" },
+        { href: "/planejamento", label: "Planejamento", icone: "orcamento" },
+      ] },
+      { label: "Pessoal", telas: [{ href: "/folha", label: "Folha e custos", icone: "planilha" }] },
+      { label: "Planilhas (carga inicial)", telas: [
+        { href: "/contas-a-pagar", label: "Previstos a pagar", icone: "pagar" },
+        { href: "/contas-a-receber", label: "Previstos a receber", icone: "receber" },
+        { href: "/importar", label: "Importar planilha", icone: "importar", editar: true },
+        { href: "/importacoes", label: "Importações", icone: "importacoes", editar: true },
+        { href: "/planilha", label: "Planilha original", icone: "cadastros", editar: true },
+      ] },
+    ],
+  },
+  {
+    id: "compras", nome: "Compras", descricao: "Requisições, cotações, pedidos e fornecedores", area: "compras", icone: "compras",
+    inicio: "/compras", rotas: ["/compras"], implantacao: true,
+    grupos: [{ label: "Compras", telas: [
+      { href: "/compras", label: "Visão do módulo", icone: "compras", exato: true },
+      { href: "#requisicoes", label: "Requisições de compra", icone: "lancamentos", breve: true },
+      { href: "#cotacoes", label: "Cotações", icone: "comparar", breve: true },
+      { href: "#pedidos", label: "Pedidos de compra", icone: "pagar", breve: true },
+      { href: "/financeiro/parceiros?papel=fornecedor", label: "Fornecedores", icone: "parceiros", acao: { recurso: "cad.parceiros", acao: "ver" } },
+    ] }],
+  },
+  {
+    id: "estoque", nome: "Estoque", descricao: "Itens, entradas, saídas, inventário e kits", area: "estoque", icone: "estoque",
+    inicio: "/estoque", rotas: ["/estoque"], implantacao: true,
+    grupos: [{ label: "Estoque", telas: [
+      { href: "/estoque", label: "Visão do módulo", icone: "estoque", exato: true },
+      { href: "#itens", label: "Itens", icone: "cadastros", breve: true },
+      { href: "#entradas", label: "Entradas", icone: "receber", breve: true },
+      { href: "#saidas", label: "Saídas e baixas", icone: "pagar", breve: true },
+      { href: "#inventario", label: "Inventário", icone: "listas", breve: true },
+    ] }],
+  },
+  {
+    id: "juridico", nome: "Jurídico e Contratos", descricao: "Modelos, minutas, contratos vigentes e vencimentos", area: "juridico", icone: "juridico",
+    inicio: "/juridico", rotas: ["/juridico"], implantacao: true,
+    grupos: [{ label: "Contratos", telas: [
+      { href: "/juridico", label: "Visão do módulo", icone: "juridico", exato: true },
+      { href: "#minutas", label: "Gerar minuta", icone: "pareceres", breve: true },
+      { href: "#contratos", label: "Contratos vigentes", icone: "listas", breve: true },
+    ] }],
+  },
+  {
+    id: "comercial", nome: "Comercial e Marketing", descricao: "Patrocínios, propostas, sócio torcedor e bilheteria", area: "comercial", icone: "comercial",
+    inicio: "/comercial", rotas: ["/comercial"], implantacao: true,
+    grupos: [{ label: "Comercial", telas: [
+      { href: "/comercial", label: "Visão do módulo", icone: "comercial", exato: true },
+      { href: "#patrocinios", label: "Patrocinadores e cotas", icone: "carteira", breve: true },
+      { href: "#funil", label: "Funil de negociação", icone: "evolucao", breve: true },
+    ] }],
+  },
+  {
+    id: "patrimonio", nome: "Patrimônio", descricao: "Imóveis, locações, bens e manutenção", area: "patrimonio", icone: "patrimonio",
+    inicio: "/patrimonio", rotas: ["/patrimonio"], implantacao: true,
+    grupos: [{ label: "Patrimônio", telas: [
+      { href: "/patrimonio", label: "Visão do módulo", icone: "patrimonio", exato: true },
+      { href: "#imoveis", label: "Imóveis e espaços", icone: "obras", breve: true },
+      { href: "#bens", label: "Bens patrimoniais", icone: "cadastros", breve: true },
+    ] }],
+  },
+  {
+    id: "futebol", nome: "Futebol", descricao: "Elenco, contratos de atletas e comissão técnica", area: "elenco", icone: "elenco",
+    inicio: "/elenco", rotas: ["/elenco", "/futebol"],
+    grupos: [{ label: "Futebol", telas: [
+      { href: "/elenco", label: "Elenco", icone: "elenco" },
+      { href: "#agenda", label: "Agenda, treinos e jogos", icone: "agenda", breve: true },
+    ] }],
+  },
+  {
+    id: "saude", nome: "Saúde e Performance", descricao: "Departamento médico, nutrição e fisiologia", area: "dm", icone: "dm",
+    inicio: "/dm", rotas: ["/dm", "/saude"],
+    grupos: [{ label: "Saúde e performance", telas: [
+      { href: "/dm", label: "Departamento médico", icone: "dm" },
+      { href: "#nutricao", label: "Nutrição", icone: "nutricao", breve: true },
+    ] }],
+  },
+  {
+    id: "scouting", nome: "Scouting e Mercado", descricao: "Base de ligas, rankings, comparação e acompanhamento", area: "scouting", icone: "central",
+    inicio: "/scouting", rotas: ["/scouting", "/scouting-relatorio"],
+    grupos: [
+      { label: "Visão geral", telas: [{ href: "/scouting", label: "Central de scouting", icone: "central", exato: true }] },
+      { label: "Base de dados", telas: [
+        { href: "/scouting/ligas", label: "Ligas e rankings", icone: "ligas" },
+        { href: "/scouting/ranking-perfis", label: "Ranking por perfil", icone: "ranking" },
+        { href: "/scouting/busca", label: "Busca avançada", icone: "busca" },
+        { href: "/scouting/jovens", label: "Jovens Sub-20", icone: "jovens" },
+        { href: "/scouting/data-lab", label: "Data Lab", icone: "datalab" },
+        { href: "/scouting/evolucao", label: "Evolução", icone: "evolucao" },
+        { href: "/scouting/mapa", label: "Mapa de perfis (ML)", icone: "mapa" },
+        { href: "/scouting/base-radar", label: "Base Radar", icone: "radar" },
+      ] },
+      { label: "Análise", telas: [
+        { href: "/scouting/comparar", label: "Comparar atletas", icone: "comparar" },
+        { href: "/scouting/comparacao", label: "Comparação por jogos", icone: "jogos" },
+      ] },
+      { label: "Trabalho do departamento", telas: [
+        { href: "/scouting/monitoramento", label: "Monitoramento", icone: "monitoramento" },
+        { href: "/scouting/carteira", label: "Carteira e alvos", icone: "carteira" },
+        { href: "/scouting/listas-preferenciais", label: "Listas preferenciais", icone: "listas" },
+        { href: "/scouting/times-shadow", label: "Times Shadow", icone: "shadow" },
+        { href: "/scouting/pareceres", label: "Pareceres", icone: "pareceres" },
+        { href: "/scouting/relatorios", label: "Relatórios de jogadores", icone: "relatorios" },
+        { href: "/scouting/importacoes", label: "Importar base Wyscout", icone: "importar", perfis: ["admin", "presidencia"] },
+      ] },
+    ],
+  },
+  {
+    id: "rh", nome: "Administrativo e RH", descricao: "Colaboradores, documentos e alojamento", area: "rh", icone: "rh",
+    inicio: "/rh", rotas: ["/rh"], implantacao: true,
+    grupos: [{ label: "Administrativo", telas: [
+      { href: "/rh", label: "Visão do módulo", icone: "rh", exato: true },
+      { href: "#colaboradores", label: "Colaboradores", icone: "usuarios", breve: true },
+    ] }],
+  },
+  {
+    id: "configuracoes", nome: "Configurações", descricao: "Usuários, entidades, centros de custo e naturezas", area: "usuarios", icone: "cadastros",
+    inicio: "/configuracoes", rotas: ["/configuracoes", "/usuarios"],
+    grupos: [{ label: "Configurações", telas: [
+      { href: "/configuracoes", label: "Pendências de configuração", icone: "pendencias", exato: true },
+      { href: "/usuarios", label: "Usuários", icone: "usuarios" },
+      { href: "/configuracoes/entidades", label: "Entidades", icone: "entidades" },
+      { href: "/configuracoes/centros-de-custo", label: "Centros de custo", icone: "centros" },
+      { href: "/configuracoes/naturezas", label: "Naturezas financeiras", icone: "naturezas" },
+    ] }],
+  },
+];
+
+const telaVisivel = (perfil: Perfil, m: Modulo, t: Tela) =>
+  (!t.editar || podeArea(perfil, m.area, "editar")) &&
+  (!t.acao || permite(perfil, t.acao.recurso, t.acao.acao)) &&
+  (!t.perfis || t.perfis.includes(perfil));
+
+/** Módulos e telas que o perfil enxerga (o resto não aparece em lugar nenhum). */
+export function modulosDo(perfil: Perfil): Modulo[] {
+  return MODULOS.filter((m) => podeArea(perfil, m.area)).map((m) => ({
+    ...m,
+    grupos: m.grupos.map((g) => ({ ...g, telas: g.telas.filter((t) => telaVisivel(perfil, m, t)) })).filter((g) => g.telas.length),
+  }));
+}
+
+/** Módulo dono de uma rota (prefixo mais longo vence). */
+export function moduloDaRota(mods: Modulo[], path: string): Modulo | null {
+  let melhor: { m: Modulo; n: number } | null = null;
+  for (const m of mods)
+    for (const r of m.rotas)
+      if ((path === r || path.startsWith(r + "/")) && (!melhor || r.length > melhor.n)) melhor = { m, n: r.length };
+  return melhor?.m ?? null;
+}

@@ -5,7 +5,8 @@ import { cache } from "react";
 import { hashToken, newSessionToken, verifyPassword } from "@/lib/password";
 import { one, query } from "./db";
 
-export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo";
+import type { Perfil } from "@/lib/permissoes";
+export type { Perfil };
 export type Usuario = { id: string; email: string; nome: string; perfil: Perfil; trocar_senha: boolean };
 
 const COOKIE = "crac_sessao";
@@ -25,19 +26,10 @@ export const PERFIS: Record<Perfil, string> = {
  * Módulos do portal e quem entra em cada um, como num ERP: o que o perfil não
  * acessa não aparece no menu, e a página ou a API responde como se não existisse.
  */
-export type Area = "financeiro" | "dm" | "elenco" | "scouting" | "usuarios";
-export type Nivel = "ler" | "editar";
-const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
-  admin: { financeiro: "editar", dm: "editar", elenco: "editar", scouting: "editar", usuarios: "editar" },
-  presidencia: { financeiro: "editar", dm: "editar", elenco: "editar", scouting: "editar" },
-  financeiro: { financeiro: "editar" },
-  executivo: { dm: "ler", elenco: "editar", scouting: "editar" },
-  saude: { dm: "editar" },
-  comissao: { dm: "ler", elenco: "ler" },
-  administrativo: {},
-};
-export const acesso = (u: Usuario, area: Area): Nivel | null => ACESSO[u.perfil]?.[area] ?? null;
-export const pode = (u: Usuario, area: Area, nivel: Nivel = "ler") => {
+export type { Area, Nivel } from "@/lib/permissoes";
+import { acessoArea, type Area, type Nivel } from "@/lib/permissoes";
+export const acesso = (u: Pick<Usuario, "perfil">, area: Area): Nivel | null => acessoArea(u.perfil, area);
+export const pode = (u: Pick<Usuario, "perfil">, area: Area, nivel: Nivel = "ler") => {
   const a = acesso(u, area);
   return a === "editar" || (a === "ler" && nivel === "ler");
 };
@@ -46,12 +38,9 @@ export const pode = (u: Usuario, area: Area, nivel: Nivel = "ler") => {
 export const podeEditar = (u: Usuario) => pode(u, "financeiro", "editar");
 export const veFinanceiro = (u: Usuario) => pode(u, "financeiro");
 
-/** Primeira página de cada perfil. */
-export function inicioDe(u: Usuario) {
-  if (pode(u, "financeiro")) return "/";
-  if (pode(u, "dm")) return "/dm";
-  if (pode(u, "elenco")) return "/elenco";
-  return "/inicio";
+/** Primeira página de todos os perfis: a tela de módulos. */
+export function inicioDe(_u: Usuario) {
+  return "/";
 }
 
 /** Só exige login (layout comum a todas as áreas). */
