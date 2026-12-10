@@ -58,6 +58,7 @@ export type Acao =
   | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar" | "cardapio" | "producao" | "individual" | "dispensar" | "programar"
   | "clinico" | "disponibilidade" | "fisiologia" | "bem_estar" | "maturacao" | "materiais"
   | "orcar" | "conciliar"
+  | "montagem" | "ver_montagem"
   | "usuarios" | "entidades" | "centros" | "naturezas" | "alcadas" | "numeracao" | "temporadas" | "auditoria" | "permissoes" | "pendencias";
 
 const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
@@ -138,10 +139,12 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   // Futebol: "ver" (elenco e agenda das equipes que acessa), "ver_todas" (todas as equipes; sem isso, só as da
   // comissão em que o usuário está), "cadastrar" (vínculos, promoção, equipes e comissão), "programar" (sessões,
   // jogos e biblioteca de exercícios das equipes visíveis).
+  // montagem: estimativa de custo do elenco por posição (valores salariais, sem nomes). O executivo monta; a
+  // presidência consulta e recebe o PDF. A comissão técnica não vê valores.
   "fut.futebol": {
-    admin: ["ver", "ver_todas", "cadastrar", "programar"],
-    presidencia: ["ver", "ver_todas", "cadastrar"],
-    executivo: ["ver", "ver_todas", "cadastrar", "programar"],
+    admin: ["ver", "ver_todas", "cadastrar", "programar", "montagem", "ver_montagem"],
+    presidencia: ["ver", "ver_todas", "cadastrar", "ver_montagem"],
+    executivo: ["ver", "ver_todas", "cadastrar", "programar", "montagem", "ver_montagem"],
     comissao: ["ver", "programar"],
   },
   // Saúde e Fisiologia: "clinico" (prontuário do DM), "disponibilidade" (situação esportiva, campos mínimos),

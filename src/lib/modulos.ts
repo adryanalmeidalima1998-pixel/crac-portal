@@ -189,6 +189,7 @@ export const MODULOS: Modulo[] = [
         { href: "/futebol/exercicios", label: "Biblioteca de exercícios", icone: "listas", acao: { recurso: "fut.futebol", acao: "ver" } },
       ] },
       { label: "Gestão", telas: [
+        { href: "/futebol/montagem", label: "Montagem do elenco", icone: "orcamento", acao: { recurso: "fut.futebol", acao: "ver_montagem" } },
         { href: "/futebol/equipes", label: "Equipes e comissão", icone: "usuarios", acao: { recurso: "fut.futebol", acao: "cadastrar" } },
         { href: "/juridico/contratos?tipo=imagem_atleta", label: "Contratos de imagem", icone: "pareceres", area: "juridico" },
       ] },
