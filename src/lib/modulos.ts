@@ -74,7 +74,7 @@ export const MODULOS: Modulo[] = [
     ],
   },
   {
-    id: "compras", nome: "Compras", descricao: "Requisições, aprovações, necessidades de compra e fornecedores", area: "compras", icone: "compras",
+    id: "compras", nome: "Compras", descricao: "Requisições, aprovações, pedidos de compra, cotações e fornecedores", area: "compras", icone: "compras",
     inicio: "/compras/requisicoes", rotas: ["/compras"],
     grupos: [
       { label: "Requisições", telas: [
@@ -82,10 +82,11 @@ export const MODULOS: Modulo[] = [
         { href: "/compras/requisicoes/nova", label: "Nova requisição", icone: "importar", acao: { recurso: "cmp.requisicoes", acao: "solicitar" } },
       ] },
       { label: "Equipe de Compras", telas: [
-        { href: "/compras/necessidades", label: "Necessidades de compra", icone: "pagar", acao: { recurso: "cmp.requisicoes", acao: "comprar" } },
+        { href: "/compras/necessidades", label: "Necessidades de compra", icone: "pagar", acao: { recurso: "cmp.pedidos", acao: "incluir" } },
+        { href: "/compras/pedidos", label: "Pedidos de compra", icone: "lancamentos", acao: { recurso: "cmp.pedidos", acao: "ver_todas" } },
+        { href: "/compras/pedidos?escopo=aprovar", label: "Pedidos para aprovar", icone: "lancamentos", perfis: ["executivo"] },
+        { href: "/compras/pedidos/novo", label: "Pedido direto", icone: "importar", acao: { recurso: "cmp.pedidos", acao: "incluir" } },
         { href: "/financeiro/parceiros?papel=fornecedor", label: "Fornecedores", icone: "parceiros", acao: { recurso: "cad.parceiros", acao: "ver" } },
-        { href: "#cotacoes", label: "Cotações", icone: "comparar", breve: true, acao: { recurso: "cmp.requisicoes", acao: "comprar" } },
-        { href: "#pedidos", label: "Pedidos de compra", icone: "pagar", breve: true, acao: { recurso: "cmp.requisicoes", acao: "comprar" } },
       ] },
     ],
   },
@@ -189,7 +190,7 @@ export const MODULOS: Modulo[] = [
       { href: "/configuracoes/entidades", label: "Entidades", icone: "entidades" },
       { href: "/configuracoes/centros-de-custo", label: "Centros de custo", icone: "centros" },
       { href: "/configuracoes/naturezas", label: "Naturezas financeiras", icone: "naturezas" },
-      { href: "/configuracoes/alcadas", label: "Alçadas de compras", icone: "orcamento" },
+      { href: "/configuracoes/alcadas", label: "Alçadas e regras de compras", icone: "orcamento" },
     ] }],
   },
 ];

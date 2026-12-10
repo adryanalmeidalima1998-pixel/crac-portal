@@ -4,6 +4,8 @@ import type { Usuario } from "./auth";
 import { pendenciasConfiguracao } from "./cadastros";
 import { pendenciasFinanceiras } from "./finance/titulos";
 import { pendenciasCompras } from "./compras/requisicoes";
+import { itensParaPedido, pendenciasPedidos } from "./compras/pedidos";
+import { permite } from "@/lib/permissoes";
 import { hojeBR } from "@/lib/periodo";
 import { moeda } from "@/lib/format";
 
@@ -40,9 +42,21 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
     if (cmp.rascunhos)
       out.push({ id: "req-rascunhos", modulo: "Compras", nivel: "atencao", qtd: cmp.rascunhos, titulo: "Rascunhos de requisição não enviados",
         detalhe: `${cmp.rascunhos} rascunho(s)`, href: "/compras/requisicoes?escopo=minhas&status=rascunho" });
-    if (cmp.necessidades)
-      out.push({ id: "req-necessidades", modulo: "Compras", nivel: "alerta", qtd: cmp.necessidades, titulo: "Necessidades de compra aprovadas",
-        detalhe: `${cmp.necessidades} item(ns) para cotar e comprar`, href: "/compras/necessidades" });
+    // Fila de Compras: saldo autorizado ainda sem pedido (o que já está em pedido sai daqui).
+    const semPedido = permite(u.perfil, "cmp.pedidos", "incluir") ? (await itensParaPedido(u, null)).length : 0;
+    if (semPedido)
+      out.push({ id: "req-necessidades", modulo: "Compras", nivel: "alerta", qtd: semPedido, titulo: "Necessidades de compra sem pedido",
+        detalhe: `${semPedido} item(ns) de requisições aprovadas para cotar e pedir`, href: "/compras/necessidades" });
+    const ped = await pendenciasPedidos(u).catch(() => null);
+    if (ped?.aprovar)
+      out.push({ id: "ped-aprovar", modulo: "Compras", nivel: "alerta", qtd: ped.aprovar, titulo: "Pedidos de compra para sua decisão",
+        detalhe: `${ped.aprovar} pedido(s), ${moeda(ped.valorAprovar)}`, href: "/compras/pedidos?escopo=aprovar" });
+    if (ped?.enviar)
+      out.push({ id: "ped-enviar", modulo: "Compras", nivel: "alerta", qtd: ped.enviar, titulo: "Pedidos aprovados a enviar ao fornecedor",
+        detalhe: `${ped.enviar} pedido(s)`, href: "/compras/pedidos?escopo=todos&status=aprovado" });
+    if (ped?.devolvidos)
+      out.push({ id: "ped-devolvidos", modulo: "Compras", nivel: "alerta", qtd: ped.devolvidos, titulo: "Pedidos devolvidos para ajuste",
+        detalhe: `${ped.devolvidos} pedido(s)`, href: "/compras/pedidos?escopo=todos&status=devolvido" });
     if (cmp.entregas)
       out.push({ id: "est-entregas", modulo: "Estoque", nivel: "alerta", qtd: cmp.entregas, titulo: "Entregas do almoxarifado a confirmar",
         detalhe: `${cmp.entregas} item(ns) reservados para requisições aprovadas`, href: "/estoque/entregas" });

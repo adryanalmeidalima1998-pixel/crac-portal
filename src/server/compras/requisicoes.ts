@@ -20,16 +20,19 @@ const exigirSolicitar = (u: Usuario) => {
 };
 const veTodas = (u: Usuario) => permite(u.perfil, "cmp.requisicoes", "ver_todas");
 
-export const alcadasAtivas = () =>
-  query<Alcada & { id: string; nome: string; usuario: string | null; centro: string | null }>(
-    `SELECT a.id, a.nome, a.perfil, a.usuario_id, u.nome usuario, a.valor_maximo::float valor_maximo, a.centro_custo_id, c.nome centro, a.ativo
+/** Alçadas cadastradas; com documento, só as que valem para ele (requisição ou pedido). */
+export const alcadasAtivas = (documento?: "requisicao" | "pedido") =>
+  query<Alcada & { id: string; nome: string; usuario: string | null; centro: string | null; documentos: string[] }>(
+    `SELECT a.id, a.nome, a.perfil, a.usuario_id, u.nome usuario, a.valor_maximo::float valor_maximo, a.centro_custo_id, c.nome centro, a.ativo, a.documentos
      FROM cmp_alcadas a LEFT JOIN usuarios u ON u.id = a.usuario_id LEFT JOIN centros_custo c ON c.id = a.centro_custo_id
+     WHERE ($1::text IS NULL OR $1 = ANY(a.documentos))
      ORDER BY a.ativo DESC, a.valor_maximo NULLS LAST, a.nome`,
+    [documento ?? null],
   );
 
 /** O usuário tem alguma alçada ativa (decide se vê a aba "Para aprovar"). */
-export async function eAprovador(u: Usuario) {
-  const a = await alcadasAtivas();
+export async function eAprovador(u: Usuario, documento: "requisicao" | "pedido" = "requisicao") {
+  const a = await alcadasAtivas(documento);
   return a.some((x) => x.ativo && (x.usuario_id === u.id || x.perfil === u.perfil));
 }
 
@@ -81,7 +84,7 @@ export async function listarRequisicoes(u: Usuario, f: { escopo?: Escopo; status
      ORDER BY CASE r.prioridade WHEN 'urgente' THEN 0 WHEN 'alta' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END, r.data_necessidade, r.numero DESC LIMIT 1000`,
     p,
   );
-  const alcadas = await alcadasAtivas();
+  const alcadas = await alcadasAtivas("requisicao");
   const out = linhas.map((l) => ({
     ...l,
     proxima: proximaAcao(l),
@@ -136,7 +139,7 @@ export async function obterRequisicao(u: Usuario, id: string): Promise<Requisica
      WHERE ri.requisicao_id = $1 ORDER BY ri.ordem`,
     [id],
   );
-  const alcadas = await alcadasAtivas();
+  const alcadas = await alcadasAtivas("requisicao");
   const ctx = { status: r.status, solicitante_id: r.solicitante_id, valor: r.valor, centros: itens.map((i) => i.centro_custo_id) };
   const decide = r.status === "aguardando_aprovacao" && podeExecutar("aprovar", u, ctx, alcadas).ok;
   const visivel = r.solicitante_id === u.id || r.aprovador_id === u.id || decide || veTodas(u);
@@ -265,7 +268,7 @@ async function travar(c: PoolClient, u: Usuario, id: string) {
 
 async function checar(c: PoolClient, u: Usuario, id: string, acao: AcaoRequisicao) {
   const req = await travar(c, u, id);
-  const x = podeExecutar(acao, u, req, await alcadasAtivas());
+  const x = podeExecutar(acao, u, req, await alcadasAtivas("requisicao"));
   if (!x.ok) throw new ErroCompras(x.motivo);
   return req;
 }
@@ -331,7 +334,7 @@ export async function aprovarRequisicao(u: Usuario, id: string, observacao: stri
     const valor = valorCompra(val.rows);
     if (ajustes.length) {
       // O saldo do estoque mudou desde o envio: a parte a comprar cresceu e precisa caber na alçada de quem aprova.
-      if (!alcadaCobre(await alcadasAtivas(), u, valor, req.centros))
+      if (!alcadaCobre(await alcadasAtivas("requisicao"), u, valor, req.centros))
         throw new ErroCompras(`O saldo do estoque mudou e a compra subiu para R$ ${valor.toFixed(2)}, acima da sua alçada. Devolva para ajuste ou peça a quem tem alçada.`);
       const faltaValor = val.rows.some((x) => x.qtd_compra > 0 && !(x.valor_unitario_estimado && x.valor_unitario_estimado > 0));
       if (faltaValor) throw new ErroCompras("O saldo do estoque mudou e um item passou a ter compra sem valor estimado. Devolva para ajuste.");
@@ -408,7 +411,7 @@ export async function necessidadesDeCompra(u: Usuario) {
      FROM cmp_requisicao_itens ri JOIN cmp_requisicoes r ON r.id = ri.requisicao_id JOIN usuarios us ON us.id = r.solicitante_id
      JOIN centros_custo cc ON cc.id = ri.centro_custo_id LEFT JOIN est_itens i ON i.id = ri.item_id
      WHERE r.status = 'aprovada' AND ri.qtd_compra > 0 AND ri.status_compra IN ('pendente', 'em_cotacao') AND r.entidade_id = ANY($1::uuid[])
-     ORDER BY CASE r.prioridade WHEN 'urgente' THEN 0 WHEN 'alta' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END, COALESCE(ri.data_necessidade, r.data_necessidade)`,
+     ORDER BY CASE r.prioridade WHEN 'urgente' THEN 0 WHEN 'alta' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END, COALESCE(ri.data_necessidade, r.data_necessidade), r.numero, ri.ordem`,
     [ents],
   );
 }

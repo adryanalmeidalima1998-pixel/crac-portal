@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { criarItemAction, movimentarAction, salvarAlcadaAction, type Estado } from "@/server/actions/compras";
+import { salvarParametrosAction } from "@/server/actions/pedidos";
 
 function Retorno({ estado }: { estado: Estado }) {
   if (estado?.erro) return <p className="alert alert-error" role="alert">{estado.erro}</p>;
@@ -55,7 +56,7 @@ export function NovoMovimento({ itens, locais, chave, hoje }: { itens: { id: str
   );
 }
 
-type Alc = { id?: string; nome?: string; perfil?: string | null; usuario_id?: string | null; valor_maximo?: number | null; centro_custo_id?: string | null; ativo?: boolean };
+type Alc = { id?: string; nome?: string; perfil?: string | null; usuario_id?: string | null; valor_maximo?: number | null; centro_custo_id?: string | null; ativo?: boolean; documentos?: string[] };
 export function AlcadaForm({ a, perfis, usuarios, centros }: { a: Alc | null; perfis: [string, string][]; usuarios: { id: string; nome: string }[]; centros: { id: string; nome: string }[] }) {
   const [estado, acao, pendente] = useActionState(salvarAlcadaAction, null);
   const quem = a?.perfil ? `perfil:${a.perfil}` : a?.usuario_id ? `usuario:${a.usuario_id}` : "";
@@ -75,8 +76,31 @@ export function AlcadaForm({ a, perfis, usuarios, centros }: { a: Alc | null; pe
         <label>Teto (R$)<input name="valor_maximo" inputMode="decimal" placeholder="Vazio = sem limite" defaultValue={a?.valor_maximo != null ? String(a.valor_maximo).replace(".", ",") : ""} /></label>
         <label>Centro de custo<select name="centro_custo_id" defaultValue={a?.centro_custo_id ?? ""}><option value="">Todos</option>{centros.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
       </div>
-      {a?.id && <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="ativo" defaultChecked={a.ativo} /> Ativa</label>}
+      <div className="toolbar">
+        <span className="small">Vale para:</span>
+        <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="documentos" value="requisicao" defaultChecked={!a || (a.documentos ?? []).includes("requisicao")} /> Requisições</label>
+        <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="documentos" value="pedido" defaultChecked={!a || (a.documentos ?? []).includes("pedido")} /> Pedidos de compra</label>
+        {a?.id && <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="ativo" defaultChecked={a.ativo} /> Ativa</label>}
+      </div>
       <div className="toolbar"><button className="btn btn-sm" disabled={pendente}>{pendente ? "Salvando..." : a?.id ? "Salvar alçada" : "Criar alçada"}</button></div>
+    </form>
+  );
+}
+
+const brv = (v: number | null) => (v == null ? "" : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+export function RegrasCompraForm({ r }: { r: { cotacoes_minimas: number; cotacao_a_partir_de: number; pedido_direto_permitido: boolean; pedido_direto_limite: number | null } }) {
+  const [estado, acao, pendente] = useActionState(salvarParametrosAction, null);
+  return (
+    <form action={acao} className="stack">
+      <Retorno estado={estado} />
+      <div className="form-row">
+        <label>Cotações mínimas<input name="cotacoes_minimas" type="number" min={0} max={10} defaultValue={r.cotacoes_minimas} /></label>
+        <label>Exigir cotação a partir de (R$)<input name="cotacao_a_partir_de" inputMode="decimal" defaultValue={brv(r.cotacao_a_partir_de)} /></label>
+        <label>Pedido direto até (R$)<input name="pedido_direto_limite" inputMode="decimal" placeholder="Vazio = sem limite" defaultValue={brv(r.pedido_direto_limite)} /></label>
+      </div>
+      <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="pedido_direto_permitido" defaultChecked={r.pedido_direto_permitido} /> Permitir pedido direto (sem requisição), sempre com justificativa</label>
+      <p className="small muted">Com 0 cotações mínimas, a cotação fica opcional. Quando houver cotações, uma precisa ser a escolhida, do fornecedor do pedido; escolher uma proposta mais cara exige justificativa.</p>
+      <div className="toolbar"><button className="btn btn-sm" disabled={pendente}>{pendente ? "Salvando..." : "Salvar regras"}</button></div>
     </form>
   );
 }

@@ -37,7 +37,7 @@ export const podeArea = (perfil: Perfil, area: Area, nivel: Nivel = "ler") => {
 };
 
 /** Recursos com controle por ação. */
-export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "est.estoque";
+export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.centros" | "cad.naturezas" | "cmp.requisicoes" | "cmp.pedidos" | "est.estoque";
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
   | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar";
@@ -68,6 +68,14 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     executivo: ["solicitar"],
     saude: ["solicitar"],
     comissao: ["solicitar"],
+  },
+  // Pedido de compra: Compras monta e envia; aprovar depende da alçada de pedido. O financeiro acompanha
+  // os pedidos porque eles são compromissos de compra (o título a pagar nasce no recebimento).
+  "cmp.pedidos": {
+    admin: ["ver_todas", "incluir", "cancelar"],
+    presidencia: ["ver_todas", "incluir", "cancelar"],
+    compras: ["ver_todas", "incluir", "cancelar"],
+    financeiro: ["ver_todas"],
   },
   "est.estoque": {
     admin: ["ver", "movimentar", "entregar", "cadastrar"],

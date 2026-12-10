@@ -83,7 +83,7 @@ export function Documento({ titulo, children }: { titulo: string; children: Reac
 }
 
 /** Página A4 com cabeçalho (escudo, título do relatório) e rodapé com numeração. */
-export function Pagina({ relatorio, periodo, gerado, children, paisagem }: { relatorio: string; periodo: string; gerado: string; children: ReactNode; paisagem?: boolean }) {
+export function Pagina({ relatorio, periodo, gerado, children, paisagem, selo = "Confidencial" }: { relatorio: string; periodo: string; gerado: string; children: ReactNode; paisagem?: boolean; selo?: string | null }) {
   return (
     <Page size="A4" orientation={paisagem ? "landscape" : "portrait"} style={s.pagina}>
       <View style={s.cab} fixed>
@@ -92,7 +92,7 @@ export function Pagina({ relatorio, periodo, gerado, children, paisagem }: { rel
           <Text style={s.cabTitulo}>CRAC · {relatorio}</Text>
           <Text style={s.cabSub}>{periodo}</Text>
         </View>
-        <Text style={{ fontSize: 6.5, fontWeight: 700, color: "#fff", backgroundColor: C.azul, paddingVertical: 3, paddingHorizontal: 6, textTransform: "uppercase", letterSpacing: 0.8 }}>Confidencial</Text>
+        {selo ? <Text style={{ fontSize: 6.5, fontWeight: 700, color: "#fff", backgroundColor: C.azul, paddingVertical: 3, paddingHorizontal: 6, textTransform: "uppercase", letterSpacing: 0.8 }}>{selo}</Text> : null}
       </View>
       {children}
       <View style={s.rodape} fixed>

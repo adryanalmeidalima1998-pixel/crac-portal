@@ -139,22 +139,24 @@ const AlcadaForm = z.object({
   valor_maximo: z.union([z.literal(""), z.coerce.number().min(0)]).transform((v) => (v === "" ? null : v)),
   centro_custo_id: z.string().uuid().optional().or(z.literal("")).transform((v) => v || null),
   ativo: z.boolean(),
+  documentos: z.array(z.enum(["requisicao", "pedido"])).min(1, "Marque se a alçada vale para requisição, pedido ou os dois."),
 });
 export async function salvarAlcadaAction(_: Estado, form: FormData): Promise<Estado> {
   try {
     const u = await eu();
     if (u.perfil !== "admin") return { erro: "Só o administrador altera alçadas." };
-    const p = AlcadaForm.safeParse({ ...Object.fromEntries(form), valor_maximo: numeroBR(form.get("valor_maximo")), ativo: form.get("id") ? form.get("ativo") === "on" : true });
+    const p = AlcadaForm.safeParse({ ...Object.fromEntries(form), valor_maximo: numeroBR(form.get("valor_maximo")), ativo: form.get("id") ? form.get("ativo") === "on" : true,
+      documentos: form.getAll("documentos").map(String) });
     if (!p.success) return { erro: p.error.issues[0]?.message ?? "Confira os campos." };
     const [tipo, valor] = p.data.quem.split(":");
     const perfil = tipo === "perfil" ? valor : null;
     const usuario = tipo === "usuario" ? valor : null;
     if (p.data.id)
-      await query("UPDATE cmp_alcadas SET nome=$2, perfil=$3, usuario_id=$4, valor_maximo=$5, centro_custo_id=$6, ativo=$7 WHERE id=$1",
-        [p.data.id, p.data.nome, perfil, usuario, p.data.valor_maximo, p.data.centro_custo_id, p.data.ativo]);
+      await query("UPDATE cmp_alcadas SET nome=$2, perfil=$3, usuario_id=$4, valor_maximo=$5, centro_custo_id=$6, ativo=$7, documentos=$8 WHERE id=$1",
+        [p.data.id, p.data.nome, perfil, usuario, p.data.valor_maximo, p.data.centro_custo_id, p.data.ativo, p.data.documentos]);
     else
-      await query("INSERT INTO cmp_alcadas (nome, perfil, usuario_id, valor_maximo, centro_custo_id) VALUES ($1,$2,$3,$4,$5)",
-        [p.data.nome, perfil, usuario, p.data.valor_maximo, p.data.centro_custo_id]);
+      await query("INSERT INTO cmp_alcadas (nome, perfil, usuario_id, valor_maximo, centro_custo_id, documentos) VALUES ($1,$2,$3,$4,$5,$6)",
+        [p.data.nome, perfil, usuario, p.data.valor_maximo, p.data.centro_custo_id, p.data.documentos]);
     await query("INSERT INTO auditoria (usuario_id, acao, alvo, detalhes) VALUES ($1, 'alcada.salvar', $2, $3)", [u.id, p.data.nome, JSON.stringify({ ...p.data, quem: undefined, perfil, usuario })]);
     revalidatePath("/", "layout");
     return { ok: "Alçada salva." };

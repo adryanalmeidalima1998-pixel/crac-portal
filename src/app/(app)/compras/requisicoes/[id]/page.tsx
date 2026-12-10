@@ -6,19 +6,22 @@ import { data, moeda } from "@/lib/format";
 import { PRIORIDADES, STATUS, proximaAcao } from "@/lib/compras/requisicoes";
 import { exigirArea } from "@/server/auth";
 import { obterRequisicao } from "@/server/compras/requisicoes";
+import { pedidosDaRequisicao } from "@/server/compras/pedidos";
+import { STATUS_PEDIDO } from "@/lib/compras/pedidos";
+import { permite } from "@/lib/permissoes";
 import { removerAnexoAction } from "@/server/actions/compras";
 
 export const metadata = { title: "Requisição de compra" };
 
 const ACAO: Record<string, string> = {
   criar: "Criou o rascunho", editar: "Alterou", enviar: "Enviou para aprovação", aprovar: "Aprovou", devolver: "Devolveu para ajustes", recusar: "Recusou",
-  cancelar: "Cancelou", anexar: "Anexou arquivo", remover_anexo: "Removeu anexo", entrega: "Almoxarifado entregou", concluir: "Requisição concluída",
+  cancelar: "Cancelou", anexar: "Anexou arquivo", remover_anexo: "Removeu anexo", entrega: "Almoxarifado entregou", concluir: "Requisição concluída", reabrir: "Requisição reaberta",
 };
 const OK: Record<string, string> = {
   salva: "Rascunho salvo.", enviar: "Requisição enviada para aprovação.", aprovar: "Requisição aprovada.", devolver: "Requisição devolvida ao solicitante.",
   recusar: "Requisição recusada.", cancelar: "Requisição cancelada.",
 };
-const STATUS_COMPRA: Record<string, string> = { pendente: "A comprar", em_cotacao: "Em cotação", comprado: "Comprado", cancelado: "Compra cancelada" };
+const STATUS_COMPRA: Record<string, string> = { pendente: "A comprar", em_cotacao: "Em pedido (não aprovado)", comprado: "Pedido aprovado", cancelado: "Compra cancelada" };
 const qbr = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
 const kb = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(b / 1024)} KB`);
 
@@ -33,12 +36,17 @@ export default async function Requisicao({ params, searchParams }: { params: Pro
   const decide = r.pode.aprovar;
   const motivoSemAlcada = r.status === "aguardando_aprovacao" && !dono && !decide ? r.motivo_bloqueio.aprovar : null;
   const totalEstoque = r.itens.reduce((a, i) => a + (i.qtd_estoque > 0 ? 1 : 0), 0);
+  const compra = permite(u.perfil, "cmp.pedidos", "incluir");
+  const vePedidos = compra || permite(u.perfil, "cmp.pedidos", "ver_todas");
+  const pedidos = await pedidosDaRequisicao(r.id);
+  const gerar = compra && r.status === "aprovada" && compraPendente;
 
   return (
     <>
       <PageHead titulo={r.numero} kicker={`Requisição de compra · ${r.entidade}`}>
         <a className="btn btn-ghost" href={`/api/pdf/requisicao/${r.id}`} target="_blank" rel="noopener">PDF</a>
         <a className="btn btn-ghost" href={`/api/pdf/requisicao/${r.id}?baixar=1`}>Baixar PDF</a>
+        {gerar && <Link className="btn" href={`/compras/pedidos/novo?requisicao=${r.id}`}>Gerar pedido</Link>}
         <Link className="btn btn-ghost" href="/compras/requisicoes">Voltar</Link>
       </PageHead>
       {sp.ok && OK[sp.ok] && <p className="alert alert-success" role="status" style={{ marginBottom: 14 }}>{OK[sp.ok]}</p>}
@@ -92,7 +100,12 @@ export default async function Requisicao({ params, searchParams }: { params: Pro
                   ) : "-"}
                 </td>
                 <td className="small">
-                  {i.qtd_compra > 0 ? <>{qbr(i.qtd_compra)} {i.unidade}{i.status_compra && <div><span className="badge badge-atencao">{STATUS_COMPRA[i.status_compra]}</span></div>}</> : "-"}
+                  {i.qtd_compra > 0 ? <>{qbr(i.qtd_compra)} {i.unidade}{i.status_compra && <div><span className={`badge ${i.status_compra === "comprado" ? "badge-ok" : "badge-atencao"}`}>{STATUS_COMPRA[i.status_compra]}</span></div>}</> : "-"}
+                  {pedidos.filter((x) => x.requisicao_item_id === i.id).map((x) => (
+                    <div key={x.pedido_id} className="small">
+                      {vePedidos ? <Link href={`/compras/pedidos/${x.pedido_id}`}>{x.numero}</Link> : x.numero}: {qbr(x.quantidade)} · {STATUS_PEDIDO[x.status].nome.toLowerCase()}
+                    </div>
+                  ))}
                 </td>
                 <td className="num">{i.valor_unitario_estimado != null ? moeda(i.valor_unitario_estimado) : "-"}</td>
                 <td className="num">{i.qtd_compra > 0 && i.valor_unitario_estimado ? moeda(Math.round(i.qtd_compra * i.valor_unitario_estimado * 100) / 100) : "-"}</td>
