@@ -28,6 +28,7 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
     <>
       <PageHead titulo="Disponibilidade" kicker="Situação esportiva dos atletas, sem dados clínicos">
         <a className="btn btn-ghost" href={`/api/saude/disponibilidade?formato=csv${equipe ? `&equipe=${equipe}` : ""}`}>Exportar CSV</a>
+        {podeSaude(u, "tratamentos") && <Link className="btn btn-ghost" href={`/saude/tratamentos${equipe ? `?equipe=${equipe}` : ""}`}>Tratamentos do DM</Link>}
         {clinico && <Link className="btn btn-ghost" href="/dm">Departamento médico</Link>}
       </PageHead>
       <div className="toolbar">
