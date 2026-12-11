@@ -103,13 +103,13 @@ export function EntradaForm({ competencia }: { competencia: string }) {
   );
 }
 
-export function NovoMesForm({ sugestao, meses }: { sugestao: string; meses: string[] }) {
+export function NovoMesForm({ sugestao, meses, ano }: { sugestao: string; meses: string[]; ano: number }) {
   const [estado, acao, pendente] = useActionState(abrirMesAction, null);
   return (
     <form action={acao} className="card stack">
       {estado?.erro && <p className="alert alert-error">{estado.erro}</p>}
       <div className="form-row">
-        <label>Mês novo<input type="month" name="competencia" required defaultValue={sugestao} /></label>
+        <label>Mês novo<input type="month" name="competencia" required min={`${ano}-01`} max={`${ano}-12`} defaultValue={sugestao} /></label>
         <label>Começar a partir de
           <select name="base" defaultValue={meses[meses.length - 1] ?? ""}>
             <option value="">Mês em branco</option>
@@ -121,7 +121,7 @@ export function NovoMesForm({ sugestao, meses }: { sugestao: string; meses: stri
       <p className="small muted">Copia as mesmas pessoas, funções, salários, composição, contratos e anotações. Descontos, antecipações e rescisões começam zerados; o "a pagar" volta a ser a remuneração. Depois é só ajustar quem entrou, saiu ou mudou.</p>
       <div className="toolbar">
         <button className="btn" disabled={pendente}>{pendente ? "Abrindo..." : "Abrir mês"}</button>
-        <Link className="btn btn-ghost" href="/folha">Cancelar</Link>
+        <Link className="btn btn-ghost" href={`/folha?temporada=${ano}`}>Cancelar</Link>
       </div>
     </form>
   );

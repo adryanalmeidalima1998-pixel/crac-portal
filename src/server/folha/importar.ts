@@ -55,6 +55,7 @@ export async function gravarFolha(u: Usuario, input: ImportacaoFolhaInput) {
   const d = ImportacaoFolha.parse(input);
   if (!d.meses.length && !d.plano?.length && !d.abas.length) throw new Error("Nada para importar.");
   return transaction(async (c) => {
+    await c.query("SELECT pg_advisory_xact_lock(hashtext('folha.importacao'), $1)", [d.ano]);
     // Depois de importado, o mês é mantido no portal: a planilha não passa por cima
     // de mês fechado nem de mês criado aqui.
     const protegidos = await mesesProtegidos(c, d.meses.map((m) => `${d.ano}-${String(m.mes).padStart(2, "0")}`));
@@ -99,7 +100,8 @@ export async function gravarFolha(u: Usuario, input: ImportacaoFolhaInput) {
         );
     }
     if (d.bicho?.length) {
-      await c.query("DELETE FROM plano_bicho");
+      await c.query(`DELETE FROM plano_bicho p USING importacoes i
+        WHERE p.importacao_id = i.id AND i.mapeamento->>'ano' = $1`, [String(d.ano)]);
       const b = d.bicho;
       await c.query(
         "INSERT INTO plano_bicho (ordem, jogo, adversario, local, vitoria, empate, importacao_id) SELECT *, $7 FROM unnest($1::int[], $2::text[], $3::text[], $4::text[], $5::numeric[], $6::numeric[])",
@@ -109,7 +111,8 @@ export async function gravarFolha(u: Usuario, input: ImportacaoFolhaInput) {
     for (const [i, a] of d.abas.entries())
       await c.query("INSERT INTO planilha_abas (importacao_id, ordem, nome, linhas) VALUES ($1,$2,$3,$4)", [impId, i, a.nome, JSON.stringify(a.linhas)]);
     if (d.plano?.length) {
-      await c.query("DELETE FROM plano_temporada");
+      await c.query(`DELETE FROM plano_temporada p USING importacoes i
+        WHERE p.importacao_id = i.id AND i.mapeamento->>'ano' = $1`, [String(d.ano)]);
       const p = d.plano;
       await c.query(
         `INSERT INTO plano_temporada (bloco, linha, funcao, salario, insalubridade_pct, quantidade, bdi_pct, observacao, importacao_id)

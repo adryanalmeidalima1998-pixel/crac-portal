@@ -175,10 +175,12 @@ export async function centros() {
   return query<{ id: string; nome: string }>("SELECT id, nome FROM centros_custo ORDER BY nome");
 }
 
-/** Intervalo de datas com lançamentos, para sugerir o período padrão. */
-export async function intervaloDados() {
-  const [r] = await query(
-    "SELECT to_char(MIN(competencia),'YYYY-MM-DD') de, to_char(MAX(competencia),'YYYY-MM-DD') ate, COUNT(*) qtd FROM lancamentos WHERE situacao <> 'cancelado'",
+/** Sinaliza se há lançamentos por competência ou caixa no período selecionado. */
+export async function temLancamentos(f: Filtro) {
+  const [r] = await query<{ existe: boolean }>(
+    `SELECT EXISTS(SELECT 1 FROM lancamentos l WHERE situacao <> 'cancelado' AND ${centroSql(3)}
+       AND (competencia BETWEEN $1 AND $2 OR (situacao = 'realizado' AND pagamento BETWEEN $1 AND $2))) existe`,
+    [f.de, f.ate, f.centro],
   );
-  return { de: r.de as string | null, ate: r.ate as string | null, qtd: n(r.qtd) };
+  return r.existe;
 }

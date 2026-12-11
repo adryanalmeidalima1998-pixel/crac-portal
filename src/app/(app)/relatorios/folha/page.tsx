@@ -1,3 +1,5 @@
+import { SeletorTemporada } from "@/components/temporada-financeira";
+import { temporadaFinanceira } from "@/server/finance/temporadas";
 import { Imprimir } from "@/components/imprimir";
 import { GRUPOS } from "@/lib/folha/planilha";
 import { mesCurto, mesLongo, moeda } from "@/lib/format";
@@ -6,10 +8,11 @@ import { detalheMes, resumoMeses } from "@/server/folha/consultas";
 
 export const metadata = { title: "Relatório da folha" };
 
-export default async function RelatorioFolha({ searchParams }: { searchParams: Promise<{ de?: string; ate?: string; mes?: string }> }) {
+export default async function RelatorioFolha({ searchParams }: { searchParams: Promise<{ de?: string; ate?: string; mes?: string; temporada?: string }> }) {
   const u = await exigirUsuario();
   const sp = await searchParams;
-  const todos = await resumoMeses();
+  const temporada = await temporadaFinanceira(sp);
+  const todos = await resumoMeses(temporada.ano);
   const de = sp.mes ?? sp.de ?? todos[0]?.competencia ?? "";
   const ate = sp.mes ?? sp.ate ?? todos[todos.length - 1]?.competencia ?? "";
   const meses = todos.filter((m) => m.competencia >= (de < ate ? de : ate) && m.competencia <= (de < ate ? ate : de));
@@ -21,7 +24,8 @@ export default async function RelatorioFolha({ searchParams }: { searchParams: P
   const agora = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date());
   return (
     <div style={{ maxWidth: 1240 }}>
-      <div className="toolbar no-print" style={{ marginBottom: 16 }}><Imprimir /><a className="btn btn-ghost" href={`/api/exportar/folha?de=${de}&ate=${ate}`}>Excel</a></div>
+      <SeletorTemporada base="/relatorios/folha" temporada={temporada} />
+      <div className="toolbar no-print" style={{ marginBottom: 16 }}><Imprimir />{meses.length > 0 && <a className="btn btn-ghost" href={`/api/exportar/folha?de=${meses[0].competencia}&ate=${meses.at(-1)!.competencia}`}>Excel</a>}</div>
       <div className="card" style={{ padding: 28 }}>
         <div className="report-head">
           {/* eslint-disable-next-line @next/next/no-img-element */}

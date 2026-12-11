@@ -10,14 +10,13 @@ import { importarFolhaAction } from "@/server/actions/importar";
 
 const NOMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
-export function FolhaImport({ arquivo, hash, meses, plano, bicho, abas, onGenerico }: {
-  arquivo: string; hash: string; meses: Mes[]; plano: Plano | null; bicho: ReturnType<typeof lerBicho>; abas: Aba[]; onGenerico: () => void;
+export function FolhaImport({ arquivo, hash, meses, plano, bicho, abas, anoInicial, anos, onGenerico }: {
+  arquivo: string; hash: string; meses: Mes[]; plano: Plano | null; bicho: ReturnType<typeof lerBicho>; abas: Aba[]; anoInicial?: number; anos: number[]; onGenerico: () => void;
 }) {
-  const [ano, setAno] = useState(new Date().getFullYear());
+  const [ano, setAno] = useState(anoInicial ?? 0);
   const [erro, setErro] = useState("");
   const [feito, setFeito] = useState(false);
   const [pendente, start] = useTransition();
-  const anos = [ano - 1, ano, ano + 1].filter((v, i, a) => a.indexOf(v) === i).sort();
   const avisos = meses.flatMap((m) => m.avisos.map((a) => `${NOMES[m.mes - 1]}: ${a}`));
   const t = plano ? totaisPlano(plano.itens, PARAMETROS_PADRAO) : null;
 
@@ -35,9 +34,9 @@ export function FolhaImport({ arquivo, hash, meses, plano, bicho, abas, onGeneri
       <div className="card stack" style={{ alignItems: "flex-start" }}>
         <p className="alert alert-success">Folha importada: {meses.length} mês(es){plano ? " e o estudo da temporada" : ""}.</p>
         <div className="toolbar">
-          <Link className="btn" href="/financeiro">Ver o painel</Link>
-          <Link className="btn btn-ghost" href="/folha">Abrir a folha</Link>
-          {plano && <Link className="btn btn-ghost" href="/planejamento">Planejamento da temporada</Link>}
+          <Link className="btn" href={`/financeiro?temporada=${ano}`}>Ver o painel</Link>
+          <Link className="btn btn-ghost" href={`/folha?temporada=${ano}`}>Abrir a folha</Link>
+          {plano && <Link className="btn btn-ghost" href={`/planejamento?temporada=${ano}`}>Planejamento da temporada</Link>}
         </div>
       </div>
     );
@@ -55,7 +54,7 @@ export function FolhaImport({ arquivo, hash, meses, plano, bicho, abas, onGeneri
       </p>
       {erro && <p className="alert alert-error" role="alert">{erro}</p>}
       <label style={{ maxWidth: 200 }}>Ano das abas
-        <select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{anos.map((a) => <option key={a}>{a}</option>)}</select>
+        <select value={ano} onChange={(e) => setAno(Number(e.target.value))}><option value={0}>Escolha o ano da planilha</option>{anos.map((a) => <option key={a}>{a}</option>)}</select>
       </label>
       {meses.length > 0 && (
         <div className="table-wrap">
@@ -92,7 +91,7 @@ export function FolhaImport({ arquivo, hash, meses, plano, bicho, abas, onGeneri
           <ul className="small">{avisos.map((a, i) => <li key={i}>{a}</li>)}</ul>
         </details>
       )}
-      <div><button className="btn" disabled={pendente} onClick={gravar}>{pendente ? "Gravando..." : "Importar folha"}</button></div>
+      <div><button className="btn" disabled={pendente || !ano} onClick={gravar}>{pendente ? "Gravando..." : ano ? `Importar para ${ano}` : "Importar folha"}</button></div>
     </div>
   );
 }

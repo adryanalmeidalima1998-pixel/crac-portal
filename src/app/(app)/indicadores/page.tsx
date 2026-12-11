@@ -1,3 +1,5 @@
+import { SeletorTemporada } from "@/components/temporada-financeira";
+import { temporadaFinanceira } from "@/server/finance/temporadas";
 import Link from "next/link";
 import { Barras, BarrasCor, GraficoRosca } from "@/components/graficos";
 import { COR_GRUPO } from "@/lib/cores";
@@ -17,12 +19,16 @@ const COR_PEND: Record<string, string> = {
 export default async function Indicadores({ searchParams }: { searchParams: SP }) {
   const u = await exigirUsuario();
   const sp = await searchParams;
-  const serie = await indicadoresFolha();
+  const temporada = await temporadaFinanceira(sp);
+  const serie = await indicadoresFolha(temporada.ano);
   if (!serie.meses.length)
     return (
       <>
         <PageHead titulo="Indicadores" kicker="Folha, elenco e pendências" />
-        <Vazio titulo="Ainda não há meses importados">{podeEditar(u) && <Link className="btn" href="/importar">Importar a planilha</Link>}</Vazio>
+        <SeletorTemporada base="/indicadores" temporada={temporada} />
+        <Vazio titulo="Ainda não há indicadores nesta temporada">
+          {podeEditar(u) && <Link className="btn" href={`/folha?temporada=${temporada.ano}`}>Abrir folha e custos</Link>}
+        </Vazio>
       </>
     );
   const m = serie.meses.find((x) => x.competencia === sp.mes) ?? serie.meses[serie.meses.length - 1];
@@ -40,6 +46,7 @@ export default async function Indicadores({ searchParams }: { searchParams: SP }
         </form>
         <a className="btn" href={`/api/pdf/mes?mes=${m.competencia}`} target="_blank" rel="noopener">PDF do mês</a>
       </PageHead>
+      <SeletorTemporada base="/indicadores" temporada={temporada} />
 
       <div className="grid grid-4" style={{ marginBottom: 14 }}>
         <Kpi label="Custo líquido" valor={moeda(m.custo)} foot={m.variacaoPct === null ? "Primeiro mês" : `${m.variacaoPct > 0 ? "+" : ""}${pct(m.variacaoPct)} sobre o mês anterior`} cor="#d1495b" />

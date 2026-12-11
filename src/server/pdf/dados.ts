@@ -11,7 +11,10 @@ export function geradoEm() {
 
 /** Série do período pedido (de/até em AAAA-MM). Sem período, usa todos os meses. */
 export async function dadosExecutivo(de?: string | null, ate?: string | null) {
-  const [{ itens, entradas }, resumos, pl] = await Promise.all([baseIndicadores(), resumoMeses(), plano()]);
+  const ano = de && ym.test(de) && ate?.slice(0, 4) === de.slice(0, 4) ? Number(de.slice(0, 4)) : undefined;
+  const [{ itens, entradas }, resumos, pl] = await Promise.all([
+    baseIndicadores(ano), resumoMeses(ano), ano ? plano(ano) : { itens: [], bicho: [] },
+  ]);
   const dentro = (c: string) => (!de || !ym.test(de) || c >= de) && (!ate || !ym.test(ate) || c <= ate);
   const serie = serieTemporada(itens.filter((x) => dentro(x.competencia)), entradas.filter((e) => dentro(e.competencia)));
   const erros = resumos.filter((m) => dentro(m.competencia) && temErroTotal(m.avisos)).map((m) => ({ competencia: m.competencia, avisos: m.avisos.filter(foiCorrigido) }));
@@ -31,8 +34,8 @@ export async function dadosMes(mes: string) {
   return { atual, anterior, detalhe: det };
 }
 
-export async function dadosPlanejamento() {
-  const [pl, { itens, entradas }] = await Promise.all([plano(), baseIndicadores()]);
+export async function dadosPlanejamento(ano: number) {
+  const [pl, { itens, entradas }] = await Promise.all([plano(ano), baseIndicadores(ano)]);
   if (!pl.itens.length) return null;
   const serie = serieTemporada(itens, entradas);
   return { plano: pl, totais: totaisPlano(pl.itens, PARAMETROS_PADRAO), parametros: PARAMETROS_PADRAO, serie };

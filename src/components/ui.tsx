@@ -34,25 +34,27 @@ const qs = (o: Extra) => {
 
 /** Filtro de período (atalhos e datas) e, se pedido, de centro de custo. */
 export function FiltroPeriodo({
-  base, periodo, de, ate, centro, centros, extra = {},
+  base, periodo, de, ate, centro, centros, extra = {}, temporada,
 }: {
   base: string; periodo: PeriodoId; de: string; ate: string; centro?: string | null;
-  centros?: { id: string; nome: string }[]; extra?: Extra;
+  centros?: { id: string; nome: string }[]; extra?: Extra; temporada?: number;
 }) {
+  const filtros = temporada ? { ...extra, temporada: String(temporada) } : extra;
+  const atalhos = temporada ? [{ id: "ano", nome: "Temporada inteira" }] : PERIODOS;
   return (
     <div className="card no-print" style={{ marginBottom: 14, padding: 12 }}>
       <div className="toolbar" style={{ justifyContent: "space-between" }}>
         <div className="toolbar">
-          {PERIODOS.map((p) => (
-            <Link key={p.id} className="chip" aria-current={periodo === p.id ? "true" : undefined} href={`${base}${qs({ ...extra, periodo: p.id, centro: centro ?? undefined })}`}>
+          {atalhos.map((p) => (
+            <Link key={p.id} className="chip" aria-current={periodo === p.id ? "true" : undefined} href={`${base}${qs({ ...filtros, periodo: p.id, centro: centro ?? undefined })}`}>
               {p.nome}
             </Link>
           ))}
         </div>
         <form className="toolbar" action={base}>
-          {Object.entries(extra).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
-          <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>De <input type="date" name="de" defaultValue={de} required /></label>
-          <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>até <input type="date" name="ate" defaultValue={ate} required /></label>
+          {Object.entries(filtros).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
+          <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>De <input type="date" name="de" min={temporada ? `${temporada}-01-01` : undefined} max={temporada ? `${temporada}-12-31` : undefined} defaultValue={de} required /></label>
+          <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>até <input type="date" name="ate" min={temporada ? `${temporada}-01-01` : undefined} max={temporada ? `${temporada}-12-31` : undefined} defaultValue={ate} required /></label>
           {centros && centros.length > 0 && (
             <select name="centro" defaultValue={centro ?? ""} aria-label="Centro de custo">
               <option value="">Todos os centros de custo</option>

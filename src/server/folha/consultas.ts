@@ -10,8 +10,10 @@ export type MesResumo = {
   porGrupo: Record<string, number>;
 };
 
-/** Um resumo por mês importado, em ordem cronológica. */
-export async function resumoMeses(): Promise<MesResumo[]> {
+const mesesDoAno = "($1::int IS NULL OR (m.competencia >= make_date($1,1,1) AND m.competencia < make_date($1+1,1,1)))";
+
+/** Resumo por mês, em ordem cronológica. */
+export async function resumoMeses(ano?: number): Promise<MesResumo[]> {
   const rows = await query(
     `SELECT to_char(m.competencia,'YYYY-MM') competencia, m.aba, m.origem, m.fechado, m.total_planilha, m.avisos,
        (SELECT COUNT(*) FROM folha_itens i WHERE i.mes_id=m.id AND i.grupo <> 'Outras despesas') pessoas,
@@ -21,7 +23,7 @@ export async function resumoMeses(): Promise<MesResumo[]> {
        (SELECT COALESCE(SUM(COALESCE(trct,0)+COALESCE(multa_fgts,0)),0) FROM folha_itens i WHERE i.mes_id=m.id) rescisoes,
        (SELECT COALESCE(SUM(valor),0) FROM folha_entradas e WHERE e.mes_id=m.id) entradas,
        (SELECT jsonb_object_agg(grupo, total) FROM (SELECT grupo, SUM(COALESCE(remuneracao,0)) total FROM folha_itens i WHERE i.mes_id=m.id GROUP BY grupo) g) por_grupo
-     FROM folha_meses m ORDER BY m.competencia`,
+     FROM folha_meses m WHERE ${mesesDoAno} ORDER BY m.competencia`, [ano ?? null],
   );
   return rows.map((r) => ({
     competencia: String(r.competencia), aba: r.aba === null ? null : String(r.aba), origem: r.origem as "planilha" | "portal", fechado: !!r.fechado, pessoas: n(r.pessoas), bruto: n(r.bruto), descontos: n(r.descontos),
@@ -57,24 +59,27 @@ export async function detalheMes(competencia: string) {
   return { id: m.id, aba: m.aba, origem: m.origem, fechado: m.fechado, fechadoEm: m.fechado_em, fechadoPor: m.fechado_por, totalPlanilha: m.total_planilha === null ? null : Number(m.total_planilha), avisos: m.avisos ?? [], itens, entradas };
 }
 
-export async function plano() {
+export async function plano(ano: number) {
   const [itens, bicho] = await Promise.all([
     query<{ bloco: "Prestadores permanentes" | "Comissão técnica" | "Elenco"; linha: number; funcao: string; salario: number; insalubridadePct: number; quantidade: number; bdiPct: number | null; observacao: string | null }>(
-      `SELECT bloco, linha, funcao, salario::float, insalubridade_pct::float "insalubridadePct", quantidade, bdi_pct::float "bdiPct", observacao FROM plano_temporada
-       ORDER BY array_position(ARRAY['Prestadores permanentes','Comissão técnica','Elenco'], bloco), linha`,
+      `SELECT bloco, linha, funcao, salario::float, insalubridade_pct::float "insalubridadePct", quantidade, bdi_pct::float "bdiPct", observacao
+       FROM plano_temporada p JOIN importacoes i ON i.id = p.importacao_id
+       WHERE i.mapeamento->>'ano' = $1 ORDER BY array_position(ARRAY['Prestadores permanentes','Comissão técnica','Elenco'], bloco), linha`, [String(ano)],
     ),
     query<{ ordem: number; jogo: string | null; adversario: string | null; local: string | null; vitoria: number | null; empate: number | null }>(
-      "SELECT ordem, jogo, adversario, local, vitoria::float, empate::float FROM plano_bicho ORDER BY ordem",
+      `SELECT ordem, jogo, adversario, local, vitoria::float, empate::float
+       FROM plano_bicho p JOIN importacoes i ON i.id = p.importacao_id
+       WHERE i.mapeamento->>'ano' = $1 ORDER BY ordem`, [String(ano)],
     ),
   ]);
   return { itens, bicho };
 }
 
-/** Abas guardadas da importação mais recente que trouxe a planilha inteira. */
-export async function abasGuardadas() {
+/** Abas guardadas da importação mais recente do ano indicado. */
+export async function abasGuardadas(ano: number) {
   const [imp] = await query<{ id: string; arquivo: string; quando: string }>(
     `SELECT i.id, i.arquivo, to_char(i.criado_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY HH24:MI') quando
-     FROM importacoes i WHERE EXISTS (SELECT 1 FROM planilha_abas a WHERE a.importacao_id = i.id) ORDER BY i.criado_em DESC LIMIT 1`,
+     FROM importacoes i WHERE i.mapeamento->>'ano' = $1 AND EXISTS (SELECT 1 FROM planilha_abas a WHERE a.importacao_id = i.id) ORDER BY i.criado_em DESC LIMIT 1`, [String(ano)],
   );
   if (!imp) return null;
   const abas = await query<{ ordem: number; nome: string }>("SELECT ordem, nome FROM planilha_abas WHERE importacao_id=$1 ORDER BY ordem", [imp.id]);
@@ -87,23 +92,23 @@ export async function aba(importacaoId: string, ordem: number) {
 }
 
 /** Itens e entradas de todos os meses, no formato dos indicadores. */
-export async function baseIndicadores() {
+export async function baseIndicadores(ano?: number) {
   const [itens, entradas] = await Promise.all([
     query<ItemBase>(
       `SELECT to_char(m.competencia,'YYYY-MM') competencia, i.grupo, i.ordem, i.nome, i.funcao, i.remuneracao::float, i.componentes,
          i.desconto::float, i.antecipacao::float, i.a_pagar::float, i.trct::float, i.multa_fgts::float, i.observacao
-       FROM folha_itens i JOIN folha_meses m ON m.id = i.mes_id ORDER BY m.competencia, i.ordem`,
+       FROM folha_itens i JOIN folha_meses m ON m.id = i.mes_id WHERE ${mesesDoAno} ORDER BY m.competencia, i.ordem`, [ano ?? null],
     ),
     query<EntradaBase>(
       `SELECT to_char(m.competencia,'YYYY-MM') competencia, e.descricao, e.valor::float
-       FROM folha_entradas e JOIN folha_meses m ON m.id = e.mes_id ORDER BY m.competencia, e.linha`,
+       FROM folha_entradas e JOIN folha_meses m ON m.id = e.mes_id WHERE ${mesesDoAno} ORDER BY m.competencia, e.linha`, [ano ?? null],
     ),
   ]);
   return { itens, entradas };
 }
 
-export async function indicadoresFolha() {
-  const { itens, entradas } = await baseIndicadores();
+export async function indicadoresFolha(ano: number) {
+  const { itens, entradas } = await baseIndicadores(ano);
   return serieTemporada(itens, entradas);
 }
 
