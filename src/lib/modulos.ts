@@ -182,7 +182,8 @@ export const MODULOS: Modulo[] = [
       { label: "Elenco", telas: [
         { href: "/futebol/profissional", label: "Profissional", icone: "elenco", acao: { recurso: "fut.futebol", acao: "ver" } },
         { href: "/futebol/base", label: "Base", icone: "jovens", acao: { recurso: "fut.futebol", acao: "ver" } },
-        { href: "/elenco", label: "Cadastro do elenco", icone: "cadastros", editar: true },
+        { href: "/elenco", label: "Cadastro do elenco", icone: "cadastros", editar: true, exato: true },
+        { href: "/elenco/fotos", label: "Fotos do elenco", icone: "elenco", editar: true },
       ] },
       { label: "Programação", telas: [
         { href: "/futebol", label: "Agenda e microciclo", icone: "agenda", exato: true, acao: { recurso: "fut.futebol", acao: "ver" } },

@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { EnvioFotos, juntarFotos } from './EnvioFotos'
 
 function norm(s) {
   return (s || '').toLowerCase().normalize('NFD')
@@ -18,55 +19,9 @@ export function PhotoSelectorModal({
   const [photos, setPhotos]   = useState([])
   const [loading, setLoading] = useState(true)
   const [enviando, setEnviando] = useState(false)
-  const [erroEnvio, setErroEnvio] = useState('')
-  const [avisoEnvio, setAvisoEnvio] = useState('')
-
-  async function enviarFoto(file, galeria) {
-    const fd = new FormData()
-    fd.append('file', file)
-    if (galeria) fd.append('modo', 'galeria')
-    else fd.append('canonical_name', playerName)
-    const r = await fetch('/api/photos', { method: 'POST', body: fd })
-    const d = await r.json().catch(() => ({}))
-    if (!r.ok || !d.photo) throw new Error(d.error || 'Não foi possível enviar.')
-    return d.photo
-  }
-
-  async function enviar(arquivos) {
-    if (!arquivos.length) return
-    setEnviando(true); setErroEnvio(''); setAvisoEnvio('')
-    try {
-      if (arquivos.length === 1) {
-        const foto = await enviarFoto(arquivos[0], false)
-        onPhotoSelect(foto.url); onClose()
-        return
-      }
-      const falhas = []
-      let concluidas = 0
-      setSearch('')
-      for (let inicio = 0; inicio < arquivos.length; inicio += 3) {
-        setAvisoEnvio(`Enviando fotos · ${inicio} de ${arquivos.length} processadas`)
-        const lote = arquivos.slice(inicio, inicio + 3)
-        const resultados = await Promise.allSettled(lote.map(file => enviarFoto(file, true)))
-        const novas = []
-        resultados.forEach((res, i) => {
-          if (res.status === 'fulfilled') novas.push(res.value)
-          else falhas.push(`${lote[i].name}: ${res.reason?.message || 'Falha no envio.'}`)
-        })
-        concluidas += novas.length
-        setPhotos(anteriores => [...new Map([...novas, ...anteriores].map(f => [f.id, f])).values()])
-      }
-      setAvisoEnvio(concluidas ? `${concluidas} de ${arquivos.length} fotos enviadas. Escolha a foto do atleta na galeria.` : '')
-      if (falhas.length) setErroEnvio(falhas.join('\n'))
-    } catch (e) { setErroEnvio(e.message) }
-    finally { setEnviando(false) }
-  }
-
   useEffect(() => {
     if (!isOpen) return
     setSearch('')
-    setAvisoEnvio('')
-    setErroEnvio('')
     setLoading(true)
     fetch('/api/photos')
       .then(r => r.json())
@@ -105,14 +60,10 @@ export function PhotoSelectorModal({
 
           {/* ENVIAR */}
           <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-[13px] font-semibold text-white hover:bg-green-700">
-              {enviando ? 'Enviando...' : 'Enviar fotos do computador'}
-              <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={enviando || loading}
-                onChange={e => { const arquivos = Array.from(e.currentTarget.files || []); e.currentTarget.value = ''; void enviar(arquivos) }} />
-            </label>
-            <span className="text-[12px] text-gray-500">JPG, PNG ou WEBP, até 1,5 MB por foto</span>
-            {avisoEnvio && <p className="w-full text-[12px] text-gray-700" role="status">{avisoEnvio}</p>}
-            {erroEnvio && <p className="w-full whitespace-pre-line break-all text-[12px] font-semibold text-red-600" role="alert">{erroEnvio}</p>}
+            <EnvioFotos nomeAtleta={playerName} desabilitado={loading}
+              aoAlterarEnvio={setEnviando} aoIniciar={() => setSearch('')}
+              aoReceber={novas => setPhotos(anteriores => juntarFotos(novas, anteriores))}
+              aoSelecionarFoto={foto => { onPhotoSelect(foto.url); onClose() }} />
           </div>
 
           {/* SEARCH */}

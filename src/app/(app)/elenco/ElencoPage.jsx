@@ -709,6 +709,7 @@ export default function ElencoPage({ podeEditar = true }) {
               </label>
               <Button variant="ghost" icon="atualizar" onClick={loadPlayers}>Atualizar</Button>
               <Button variant="ghost" icon="impressora" onClick={() => window.print()}>Exportar PDF</Button>
+              {podeEditar && <Link className="btn btn-ghost" href="/elenco/fotos">Fotos do elenco</Link>}
               <Button data-escrita icon="mais" onClick={() => { setEditPlayer(null); setModalOpen(true) }}>Novo atleta</Button>
             </>}
           >
