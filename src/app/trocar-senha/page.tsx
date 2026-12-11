@@ -3,8 +3,9 @@ import { exigirLogin } from "@/server/auth";
 
 export const metadata = { title: "Trocar senha" };
 
-export default async function TrocarSenhaPage() {
+export default async function TrocarSenhaPage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const u = await exigirLogin();
+  const { erro } = await searchParams;
   return (
     <main className="auth">
       <div className="auth-card">
@@ -14,7 +15,7 @@ export default async function TrocarSenhaPage() {
           <h1>{u.trocar_senha ? "Crie sua senha" : "Trocar senha"}</h1>
           <p className="muted small">{u.trocar_senha ? "No primeiro acesso, troque a senha provisória." : u.email}</p>
         </div>
-        <TrocarSenhaForm />
+        <TrocarSenhaForm erro={erro} />
       </div>
     </main>
   );

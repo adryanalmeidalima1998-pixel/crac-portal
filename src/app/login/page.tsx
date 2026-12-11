@@ -5,8 +5,9 @@ import { usuarioAtual } from "@/server/auth";
 
 export const metadata = { title: "Entrar" };
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   if (await usuarioAtual()) redirect("/");
+  const { erro } = await searchParams;
   return (
     <main className="auth">
       <div className="auth-card">
@@ -16,7 +17,7 @@ export default async function LoginPage() {
           <h1>Portal de Gestão</h1>
           <p className="muted small">Clube Recreativo e Atlético Catalano</p>
         </div>
-        <LoginForm />
+        <LoginForm erro={erro} />
         <InstalarNoLogin />
       </div>
     </main>

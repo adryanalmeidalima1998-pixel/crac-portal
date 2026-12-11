@@ -11,8 +11,8 @@ type Usuario = { nome: string; perfil: string };
 type Resultado = { tipo: string; titulo: string; detalhe?: string; href: string };
 
 /** Casca do portal: cabeçalho (seletor de módulo, busca, pendências) e menu do módulo aberto. */
-export function Casca({ modulos, usuario, pendencias, sair, children }: {
-  modulos: Modulo[]; usuario: Usuario; pendencias: number; sair: (f: FormData) => void; children: React.ReactNode;
+export function Casca({ modulos, usuario, pendencias, children }: {
+  modulos: Modulo[]; usuario: Usuario; pendencias: number; children: React.ReactNode;
 }) {
   const path = usePathname();
   const atual = path === "/" ? null : moduloDaRota(modulos, path);
@@ -71,7 +71,7 @@ export function Casca({ modulos, usuario, pendencias, sair, children }: {
           <span>{usuario.perfil}</span>
         </div>
         <Link href="/trocar-senha" className="btn btn-ghost btn-sm hide-mobile">Senha</Link>
-        <form action={sair}><button className="btn btn-ghost btn-sm">Sair</button></form>
+        <form action="/api/auth/sair" method="post"><button className="btn btn-ghost btn-sm">Sair</button></form>
       </header>
       <div className="erp-body">
         {menuAberto && <button type="button" className="menu-fundo-mobile no-print" tabIndex={-1} aria-label="Fechar menu lateral" onClick={() => setMenuAberto(false)} />}
