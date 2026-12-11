@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { HistoricoBemEstar } from "@/components/bem-estar-crac";
 import { PageHead } from "@/components/ui";
 import { data } from "@/lib/format";
-import { FAIXAS, formatar, inicioDaSemana, METRICAS, somarDias } from "@/lib/fisiologia/regras";
+import { formatar, inicioDaSemana, METRICAS, somarDias } from "@/lib/fisiologia/regras";
 import { SITUACOES } from "@/lib/saude/disponibilidade";
 import { hojeBR } from "@/lib/periodo";
 import { query } from "@/server/db";
@@ -10,6 +11,7 @@ import { exigirArea } from "@/server/auth";
 import { ErroFis, exigirAtleta, podeFis } from "@/server/fisiologia/comum";
 import { gpsDoAtleta } from "@/server/fisiologia/gps";
 import { bemEstarDoAtleta } from "@/server/fisiologia/bemestar";
+import { atualizarFormularioCrac } from "@/server/fisiologia/formulario-crac";
 import { avaliacoesDoAtleta } from "@/server/fisiologia/maturacao";
 import { disponibilidade } from "@/server/saude/disponibilidade";
 
@@ -28,7 +30,7 @@ export default async function AtletaFis({ params }: { params: Promise<{ id: stri
   const prof = podeFis(u, "bem_estar"), clinico = podeFis(u, "clinico");
   const hoje = hojeBR().iso;
   const [gps, bem, mat, disp, rec, basais] = await Promise.all([
-    gpsDoAtleta(u, id, 40), bemEstarDoAtleta(u, id, 28), avaliacoesDoAtleta(u, id),
+    gpsDoAtleta(u, id, 40), atualizarFormularioCrac(u).then(() => bemEstarDoAtleta(u, id, 28)), avaliacoesDoAtleta(u, id),
     podeFis(u, "disponibilidade") ? disponibilidade(u) : Promise.resolve([]),
     prof ? query<{ partida: string; data_partida: string; recuperacao: string | null; cmj: string | null; cmj_valor: number | null; pcr: string | null; forca: string | null; forca_queda_pct: number | null }>(
       `SELECT partida, data_partida::text data_partida, recuperacao, cmj, cmj_valor::float cmj_valor, pcr, forca, forca_queda_pct::float forca_queda_pct FROM status_recuperacao
@@ -64,11 +66,7 @@ export default async function AtletaFis({ params }: { params: Promise<{ id: stri
       </div>
       <div className="grid grid-2">
         <div className="card stack"><div className="card-head"><h2>Bem-estar e PSE (28 dias)</h2></div>
-          {!bem.length ? <p className="small muted">Sem respostas.</p> : <div className="table-wrap"><table>
-            <thead><tr><th>Data</th><th>Bem-estar</th><th className="num">PSE</th><th className="num">Carga</th>{prof && <th>Dor</th>}</tr></thead>
-            <tbody>{bem.map((x) => <tr key={x.data}><td>{data(x.data)}</td><td>{x.faixa ? <span className={`disp faixa-${x.faixa}`}>{FAIXAS[x.faixa]} {Math.round((x.nota ?? 0) * 100)}%</span> : ""}</td>
-              <td className="num">{x.pse ?? ""}</td><td className="num">{x.carga ?? ""}</td>{prof && <td className="small">{x.dor ? `${x.dor}${x.dor_local ? `, ${x.dor_local}` : ""}` : ""}</td>}</tr>)}</tbody>
-          </table></div>}
+          <HistoricoBemEstar linhas={bem} detalhe={prof} />
         </div>
         <div className="card stack"><div className="card-head"><h2>Maturação</h2>{mat[0] && <Link className="small" href={`/fisiologia/maturacao/${mat[0].id}`}>Relatório</Link>}</div>
           {!mat.length ? <p className="small muted">Sem avaliação.</p> : (

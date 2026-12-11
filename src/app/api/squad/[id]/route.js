@@ -1,5 +1,6 @@
 import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
 import { NextResponse } from 'next/server'
+import { posicaoElenco } from '@/lib/futebol/posicoes'
 
 async function PUT_(request, context) {
   try {
@@ -22,7 +23,7 @@ async function PUT_(request, context) {
     const result = await sql`
       UPDATE squad SET
         nome            = ${nome.trim()},
-        posicao         = ${posicao || null},
+        posicao         = ${posicaoElenco(posicao)},
         numero          = ${numInt(numero)},
         altura          = ${numFlt(altura)},
         peso            = ${numFlt(peso)},

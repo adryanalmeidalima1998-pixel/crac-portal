@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { temporadaAtual } from "@/server/configuracao";
 import { notFound } from "next/navigation";
+import { HistoricoBemEstar } from "@/components/bem-estar-crac";
 import { PageHead } from "@/components/ui";
 import { FormAcao } from "@/components/futebol-forms";
 import { data, moeda } from "@/lib/format";
@@ -11,6 +12,8 @@ import { exigirArea } from "@/server/auth";
 import { query } from "@/server/db";
 import { obterAtleta } from "@/server/futebol/elenco";
 import { podeSaude } from "@/server/saude/disponibilidade";
+import { bemEstarDoAtleta } from "@/server/fisiologia/bemestar";
+import { atualizarFormularioCrac } from "@/server/fisiologia/formulario-crac";
 
 export const metadata = { title: "Atleta" };
 const OK: Record<string, string> = { mover: "Movimentação registrada: o vínculo anterior foi encerrado e o novo aberto, no mesmo cadastro.", contrato: "Contrato vinculado.", parceiro: "Cadastro de parceiro atualizado." };
@@ -23,7 +26,11 @@ export default async function Atleta({ params, searchParams }: { params: Promise
   const sp = await searchParams;
   const h = hojeBR().iso;
   const temporada = await temporadaAtual();
-  const parceiros = a.pode_mover ? await query<{ id: string; nome: string }>("SELECT id, nome FROM parceiros WHERE ativo AND 'atleta' = ANY(papeis) ORDER BY nome") : [];
+  const veFisiologia = podeSaude(u, "fisiologia");
+  const [parceiros, bem] = await Promise.all([
+    a.pode_mover ? query<{ id: string; nome: string }>("SELECT id, nome FROM parceiros WHERE ativo AND 'atleta' = ANY(papeis) ORDER BY nome") : [],
+    veFisiologia ? atualizarFormularioCrac(u).then(() => bemEstarDoAtleta(u, a.id)) : [],
+  ]);
   return (
     <>
       <PageHead titulo={a.nome} kicker={`${a.posicao ?? "sem posição"}${a.numero != null ? ` · camisa ${a.numero}` : ""}${a.idade != null ? ` · ${a.idade} anos` : ""} · ${a.atual ? `${a.atual.equipe} (temporada ${a.atual.temporada})` : "sem equipe"}`}>
@@ -42,6 +49,13 @@ export default async function Atleta({ params, searchParams }: { params: Promise
         </dl>
         <p className="small muted" style={{ marginTop: 8 }}>O cadastro é o mesmo do Elenco: mudar de equipe não cria outro atleta.</p>
       </div>
+
+      {veFisiologia && (
+        <section className="card stack" style={{ marginBottom: 14 }}>
+          <div className="card-head"><h2>Bem-estar e PSE</h2><Link className="small" href={`/fisiologia/atletas/${a.id}`}>Abrir Fisiologia do atleta</Link></div>
+          <HistoricoBemEstar linhas={bem} detalhe={podeSaude(u, "bem_estar")} />
+        </section>
+      )}
 
       <div className="card stack table-wrap" style={{ marginBottom: 14 }}>
         <div className="card-head"><h2>Equipes e temporadas</h2><span className="card-note">histórico de vínculos</span></div>

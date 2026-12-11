@@ -4,6 +4,8 @@ const TEMPORADA = { year: 2027, label: 'Temporada 2027' }
 const useSeason = () => TEMPORADA
 const seasonLabel = (s) => s?.label || 'Temporada 2027'
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
+import { POSICOES_ELENCO, posicaoElenco } from '@/lib/futebol/posicoes'
 import Icon from '@/gfc/Icon'
 import { Page, PageHeader, Tabs, Button, EmptyState } from '@/gfc/kit'
 import { usePlayerPhotos } from '@/gfc/hooks/usePlayerPhotos'
@@ -189,7 +191,6 @@ function _semUso(names, onUpdate) {
   })
 }
 
-const POSICOES = ['Goleiro','Zagueiro','Lateral Direito','Lateral Esquerdo','Volante','Meia','Extremo Direito','Extremo Esquerdo','Centroavante','Atacante']
 const PES = ['Direito','Esquerdo','Ambidestro']
 
 const POS_COLORS = {
@@ -197,13 +198,14 @@ const POS_COLORS = {
   'ZAGUEIRO':      { bg:'bg-blue-50',    border:'border-blue-200',    badge:'bg-blue-100 text-blue-700',      icon:'🛡️' },
   'LATERAL':       { bg:'bg-sky-50',     border:'border-sky-200',     badge:'bg-sky-100 text-sky-700',        icon:'⬆️' },
   'VOLANTE':       { bg:'bg-violet-50',  border:'border-violet-200',  badge:'bg-violet-100 text-violet-700',  icon:'⚙️' },
+  'MÉDIO':         { bg:'bg-indigo-50',  border:'border-indigo-200',  badge:'bg-indigo-100 text-indigo-700',  icon:'⚙️' },
   'MEIA':          { bg:'bg-purple-50',  border:'border-purple-200',  badge:'bg-purple-100 text-purple-700',  icon:'🎯' },
   'EXTREMO':       { bg:'bg-orange-50',  border:'border-orange-200',  badge:'bg-orange-100 text-orange-700',  icon:'💨' },
   'CENTROAVANTE':  { bg:'bg-rose-50',    border:'border-rose-200',    badge:'bg-rose-100 text-rose-700',      icon:'🎯' },
   'ATACANTE':      { bg:'bg-red-50',     border:'border-red-200',     badge:'bg-red-100 text-red-700',        icon:'⚡' },
 }
 const DEFAULT_POS = { bg:'bg-gray-50', border:'border-gray-200', badge:'bg-gray-100 text-gray-700', icon:'⚽' }
-const POS_ORDER = ['GOLEIRO','ZAGUEIRO','LATERAL','VOLANTE','MEIA','EXTREMO','CENTROAVANTE','ATACANTE']
+const POS_ORDER = ['GOLEIRO','ZAGUEIRO','LATERAL','VOLANTE','MÉDIO','MEIA','EXTREMO','CENTROAVANTE','ATACANTE']
 
 // Label display por grupo
 const POS_LABELS = {
@@ -211,7 +213,8 @@ const POS_LABELS = {
   'ZAGUEIRO':     'Zagueiros',
   'LATERAL':      'Laterais',
   'VOLANTE':      'Volantes',
-  'MEIA':         'Meias',
+  'MÉDIO':        'Médios',
+  'MEIA':         'Meias ofensivos',
   'EXTREMO':      'Extremos',
   'CENTROAVANTE': 'Centroavantes',
   'ATACANTE':     'Atacantes',
@@ -310,7 +313,10 @@ function PlayerCard({ player, getPhotoUrl, onPhotoClick, onEdit, onDelete, enric
       </div>
 
       <div className="mt-auto flex gap-2 p-4 pt-3">
-        {/* "Ver atleta" (ficha com GPS e dossiê) entra quando esses módulos vierem para o portal. */}
+        <Link href={`/futebol/atletas/${player.id}`}
+          className="flex-1 rounded-lg bg-green-700 px-2 py-1.5 text-center text-[13px] font-semibold text-white no-underline hover:bg-green-800">
+          Ver atleta
+        </Link>
         <button data-escrita onClick={() => onEdit(player)}
           className="flex-1 rounded-lg border border-[var(--gfc-border)] bg-white py-1.5 text-[13px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">
           Editar
@@ -360,7 +366,7 @@ function PlayerFormModal({ isOpen, onClose, onSave, initial }) {
     if (initial) {
       setForm({
         nome:            initial.nome            || '',
-        posicao:         initial.posicao         || '',
+        posicao:         posicaoElenco(initial.posicao) || '',
         numero:          initial.numero          != null ? String(initial.numero) : '',
         altura:          initial.altura          != null ? String(initial.altura) : '',
         peso:            initial.peso            != null ? String(initial.peso)   : '',
@@ -408,7 +414,7 @@ function PlayerFormModal({ isOpen, onClose, onSave, initial }) {
               <select value={form.posicao} onChange={e => set('posicao', e.target.value)}
                 className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-teal-400 bg-white">
                 <option value="">—</option>
-                {POSICOES.map(p => <option key={p} value={p}>{p}</option>)}
+                {POSICOES_ELENCO.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
             </div>
             <div>
@@ -498,6 +504,7 @@ const POS_BADGE_COLORS = {
   'ZAGUEIRO':     { bg:'#dbeafe', color:'#1e40af' },
   'LATERAL':      { bg:'#e0f2fe', color:'#075985' },
   'VOLANTE':      { bg:'#ede9fe', color:'#4c1d95' },
+  'MÉDIO':        { bg:'#e0e7ff', color:'#3730a3' },
   'MEIA':         { bg:'#f3e8ff', color:'#6b21a8' },
   'EXTREMO':      { bg:'#ffedd5', color:'#9a3412' },
   'CENTROAVANTE': { bg:'#ffe4e6', color:'#9f1239' },

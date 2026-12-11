@@ -8,6 +8,7 @@ import { exigirArea } from "@/server/auth";
 import { equipesFis, podeFis } from "@/server/fisiologia/comum";
 import { listarSessoesGps, previasAbertas, semanalGps } from "@/server/fisiologia/gps";
 import { bemEstarDoDia } from "@/server/fisiologia/bemestar";
+import { atualizarFormularioCrac } from "@/server/fisiologia/formulario-crac";
 
 export const metadata = { title: "Fisiologia" };
 const OK: Record<string, string> = { excluida: "Sessão excluída. O arquivo pode ser importado de novo." };
@@ -21,14 +22,16 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const equipe = equipes.some((e) => e.id === sp.equipe) ? sp.equipe! : null;
   const hoje = hojeBR().iso, ini = inicioDaSemana(hoje);
   const [sessoes, semana, bem, previas] = await Promise.all([
-    listarSessoesGps(u, { equipe, limite: 60 }), semanalGps(u, { de: ini, ate: hoje, equipe }), bemEstarDoDia(u, hoje, equipe),
+    listarSessoesGps(u, { equipe, limite: 60 }), semanalGps(u, { de: ini, ate: hoje, equipe }),
+    atualizarFormularioCrac(u).then(() => bemEstarDoDia(u, hoje, equipe)),
     podeFis(u, "importar") ? previasAbertas(u) : Promise.resolve([]),
   ]);
   const media = semana.atletas.length ? semana.atletas.reduce((a, b) => a + b.distancia, 0) / semana.atletas.length : 0;
-  const alerta = bem.filter((b) => b.pre && b.pre.faixa !== "apto").length;
+  const alerta = bem.filter((b) => b.pre?.faixa === "atencao" || b.pre?.faixa === "critico").length;
   return (
     <>
       <PageHead titulo="Fisiologia" kicker="GPS, bem-estar, PSE e maturação">
+        <Link className="btn" href="/fisiologia/bem-estar">Bem-estar e PSE</Link>
         {podeFis(u, "importar") && <Link className="btn" href="/fisiologia/importar">Importar GPS</Link>}
         <Link className="btn btn-ghost" href="/fisiologia/semanal">Acumulado semanal</Link>
       </PageHead>

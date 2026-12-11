@@ -1,79 +1,107 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
-import { BemEstarForm, ImportarPlanilhaForm } from "@/components/fisiologia-forms";
+import { BemEstarForm, FormFis, ImportarPlanilhaForm } from "@/components/fisiologia-forms";
+import { RespostasPreCrac } from "@/components/bem-estar-crac";
 import { data } from "@/lib/format";
 import { FAIXAS, somarDias } from "@/lib/fisiologia/regras";
 import { hojeBR } from "@/lib/periodo";
 import { exigirArea } from "@/server/auth";
 import { elencoAtivo, equipesFis, podeFis } from "@/server/fisiologia/comum";
-import { bemEstarDoDia } from "@/server/fisiologia/bemestar";
+import { bemEstarDoDia, type LinhaDia } from "@/server/fisiologia/bemestar";
+import { atualizarFormularioCrac } from "@/server/fisiologia/formulario-crac";
 
 export const metadata = { title: "Bem-estar e PSE" };
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
-const OK: Record<string, string> = { registrado: "Resposta registrada.", importada: "Planilha importada.", ja: "Esta planilha já tinha sido importada: nada foi duplicado.", descartada: "Prévia descartada." };
-const v = (x: number | null | undefined, s = "") => (x == null ? "" : `${x.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}${s}`);
+const OK: Record<string, string> = { registrado: "Resposta registrada.", importada: "Planilha importada.", ja: "Planilha já importada.", descartada: "Prévia descartada." };
+const v = (x: number | null | undefined) => x == null ? "—" : x.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
-/**
- * Bem-estar pré-treino e PSE pós-treino do dia, com a nota e as faixas do Guarani. Fisiologia, saúde e
- * administrador veem cada resposta; comissão e executivo, só a nota, a faixa, a PSE e a carga.
- */
+function RespostasPre({ linha }: { linha: LinhaDia }) {
+  if (linha.pre?.crac) return <RespostasPreCrac p={linha.pre.crac} />;
+  const { pre, pos } = linha;
+  return [
+    pre?.sono != null && `Sono ${v(pre.sono)}/10`,
+    pre?.horas_sono != null && `${v(pre.horas_sono)} h de sono`,
+    pre?.recuperacao != null && `Recuperação ${v(pre.recuperacao)}/10`,
+    pre?.urina != null && `Cor da urina ${v(pre.urina)}/8`,
+    pre?.dor != null && `Dor ${v(pre.dor)}/10`,
+    pre?.dor_local || pos?.dor_local, pre?.gastro,
+    (pre?.peso ?? pos?.peso) != null && `${v(pre?.peso ?? pos?.peso)} kg`,
+  ].filter(Boolean).join(" · ") || "—";
+}
+
 export default async function BemEstar({ searchParams }: { searchParams: Promise<{ data?: string; equipe?: string; ok?: string; n?: string }> }) {
   const u = await exigirArea("fisiologia");
   if (!podeFis(u, "fisiologia")) notFound();
   const sp = await searchParams;
   const hoje = hojeBR().iso;
-  const dia = sp.data && DIA.test(sp.data) ? sp.data : hoje;
+  const dia = sp.data && DIA.test(sp.data) && !Number.isNaN(Date.parse(sp.data)) && new Date(sp.data).toISOString().slice(0, 10) === sp.data ? sp.data : hoje;
   const equipes = await equipesFis(u);
   const equipe = equipes.some((e) => e.id === sp.equipe) ? sp.equipe! : null;
   const detalhe = podeFis(u, "bem_estar");
-  const [linhas, atletas] = await Promise.all([bemEstarDoDia(u, dia, equipe), detalhe ? elencoAtivo(u) : Promise.resolve([])]);
+  const importa = podeFis(u, "importar");
+  const [estado, atletas] = await Promise.all([atualizarFormularioCrac(u), detalhe ? elencoAtivo(u) : Promise.resolve([])]);
+  const linhas = await bemEstarDoDia(u, dia, equipe);
   const q = (d: string) => `/fisiologia/bem-estar?data=${d}${equipe ? `&equipe=${equipe}` : ""}`;
   return (
-    <>
+    <div className="stack">
       <PageHead titulo="Bem-estar e PSE" kicker={data(dia)}>
         <Link className="btn btn-ghost btn-sm" href={q(somarDias(dia, -1))}>Dia anterior</Link>
+        <Link className="btn btn-ghost btn-sm" href={q(hoje)}>Hoje</Link>
         {dia < hoje && <Link className="btn btn-ghost btn-sm" href={q(somarDias(dia, 1))}>Próximo dia</Link>}
       </PageHead>
       {sp.ok && OK[sp.ok] && <p className="alert alert-success">{OK[sp.ok]}{sp.ok === "importada" && sp.n ? ` ${sp.n} respostas gravadas.` : ""}</p>}
-      {equipes.length > 1 && (
-        <div className="toolbar">
-          <Link className="chip" aria-current={!equipe ? "true" : undefined} href={`/fisiologia/bem-estar?data=${dia}`}>Todas</Link>
-          {equipes.map((e) => <Link key={e.id} className="chip" aria-current={equipe === e.id ? "true" : undefined} href={`/fisiologia/bem-estar?data=${dia}&equipe=${e.id}`}>{e.nome}</Link>)}
+      {estado && <section className="card stack" aria-labelledby="fonte-bem-estar">
+        <div className="card-head" style={{ marginBottom: 0 }}>
+          <h2 id="fonte-bem-estar">Formulário do CRAC</h2>
+          {importa && <FormFis campos={{ acao: "atualizar_formulario_crac", data: dia, equipe: equipe || "" }} rotulo="Atualizar respostas" inline />}
         </div>
-      )}
+        {estado.erro ? <p className="small" role="status">A planilha está temporariamente indisponível. Últimas respostas sincronizadas mantidas.</p> : (
+          <p className="small muted">
+            {estado.respostas ? `${estado.respostas} respostas na planilha` : "A planilha ainda está sem respostas"}
+            {estado.sincronizado_em && ` · Conferida em ${estado.sincronizado_em}`}
+          </p>
+        )}
+        {estado.sem_vinculo.length > 0 && (
+          <details>
+            <summary className="small">Nomes sem cadastro único no Profissional ({estado.sem_vinculo.length})</summary>
+            <p className="small muted">Confira se o nome no Elenco é o mesmo do formulário.</p>
+            <ul className="small">{estado.sem_vinculo.map((n) => <li key={n}>{n}</li>)}</ul>
+          </details>
+        )}
+        {(estado.invalidas > 0 || estado.incompletas > 0) && <p className="small muted">{estado.invalidas} linhas inválidas · {estado.incompletas} respostas incompletas</p>}
+      </section>}
+      <form action="/fisiologia/bem-estar" className="toolbar">
+        <label>Data<input type="date" name="data" max={hoje} defaultValue={dia} required /></label>
+        {equipes.length > 1 && <label>Equipe<select name="equipe" defaultValue={equipe ?? ""}>
+          <option value="">Minhas equipes</option>
+          {equipes.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
+        </select></label>}
+        <button className="btn btn-ghost btn-sm">Ver dia</button>
+      </form>
       {!linhas.length ? <Vazio titulo="Sem respostas neste dia" /> : (
-        <div className="card"><div className="table-wrap"><table>
-          <thead><tr><th>Atleta</th><th>Bem-estar</th><th className="num">Nota</th>
-            {detalhe && <><th className="num">Sono</th><th className="num">Horas</th><th className="num">Recup.</th><th className="num">Urina</th><th className="num">Dor</th><th>Local / sintomas</th><th className="num">Peso</th></>}
-            <th className="num">PSE</th><th className="num">Min</th><th className="num">Carga (UA)</th></tr></thead>
+        <div className="card table-wrap"><table>
+          <thead><tr><th>Atleta</th><th>Prontidão</th>
+            {detalhe && <th>Respostas do pré</th>}
+            <th className="num">PSE</th><th className="num">Minutos</th><th className="num">Carga (UA)</th></tr></thead>
           <tbody>{linhas.map((l) => (
             <tr key={l.atleta_id} data-atleta={l.atleta_id}>
               <td><Link href={`/fisiologia/atletas/${l.atleta_id}`}>{l.nome}</Link><div className="small muted">{l.equipe ?? ""}</div></td>
-              <td>{l.pre ? <span className={`disp faixa-${l.pre.faixa}`}>{FAIXAS[l.pre.faixa]}</span> : <span className="small muted">sem resposta</span>}</td>
-              <td className="num">{l.pre ? `${Math.round(l.pre.nota * 100)}%` : ""}</td>
-              {detalhe && <>
-                <td className="num">{v(l.pre?.sono)}</td><td className="num">{v(l.pre?.horas_sono, "h")}</td><td className="num">{v(l.pre?.recuperacao)}</td><td className="num">{v(l.pre?.urina)}</td>
-                <td className="num">{v(l.pre?.dor ?? l.pos?.dor)}</td><td className="small">{[l.pre?.dor_local ?? l.pos?.dor_local, l.pre?.gastro && !/^n[aã]o$/i.test(l.pre.gastro) ? `GI: ${l.pre.gastro}` : null].filter(Boolean).join(" · ")}</td>
-                <td className="num">{v(l.pre?.peso ?? l.pos?.peso)}</td>
-              </>}
+              <td>{l.pre?.faixa ? <span className={`disp faixa-${l.pre.faixa}`}>{FAIXAS[l.pre.faixa]} · {Math.round(l.pre.nota! * 100)}%</span> : <span className="small muted">{l.pre ? "Pré incompleto" : "Sem pré"}</span>}</td>
+              {detalhe && <td className="small"><RespostasPre linha={l} /></td>}
               <td className="num">{v(l.pos?.pse)}</td><td className="num">{v(l.pos?.duracao_min)}</td><td className="num">{v(l.pos?.carga)}</td>
             </tr>
           ))}</tbody>
-        </table></div></div>
+        </table></div>
       )}
-      {detalhe && (
-        <div className="grid grid-2">
-          <div className="card stack"><div className="card-head"><h2>Registrar resposta</h2></div><BemEstarForm atletas={atletas} data={dia} /></div>
-          {podeFis(u, "importar") && (
-            <div className="card stack"><div className="card-head"><h2>Importar a planilha do formulário</h2></div>
-              <p className="small muted">Mesmo modelo do formulário do Guarani (Google Forms exportado em CSV): pré-treino com a coluna Atletas e pós-treino com Atleta e a PSE. Só arquivo enviado aqui: nenhuma planilha externa fica ligada ao portal.</p>
-              <ImportarPlanilhaForm />
-            </div>
-          )}
+      {detalhe && <details className="card">
+        <summary>Registro manual e arquivos anteriores</summary>
+        <div className="grid grid-2" style={{ marginTop: 14 }}>
+          <div className="stack"><h2>Registrar resposta</h2><BemEstarForm atletas={atletas} data={dia} /></div>
+          {importa && <div className="stack"><h2>Importar arquivo anterior (CSV)</h2><ImportarPlanilhaForm /></div>}
         </div>
-      )}
-      <p className="small muted">Nota de bem-estar: média de sono, horas dormidas (até 9), recuperação, cor da urina e dor. Apto a partir de 70%, atenção de 45% a 70% (ou recuperação abaixo de 7), crítico abaixo de 45%. Carga = PSE x minutos.</p>
-    </>
+      </details>}
+      {estado && <p className="small muted">No formulário do CRAC, a prontidão é a média dos cinco indicadores de 1 a 5. Carga da sessão = PSE × minutos.</p>}
+    </div>
   );
 }

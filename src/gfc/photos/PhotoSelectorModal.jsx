@@ -19,19 +19,45 @@ export function PhotoSelectorModal({
   const [loading, setLoading] = useState(true)
   const [enviando, setEnviando] = useState(false)
   const [erroEnvio, setErroEnvio] = useState('')
+  const [avisoEnvio, setAvisoEnvio] = useState('')
 
-  // Envia uma foto nova para o atleta e já seleciona
-  async function enviar(file) {
-    if (!file) return
-    setEnviando(true); setErroEnvio('')
+  async function enviarFoto(file, galeria) {
+    const fd = new FormData()
+    fd.append('file', file)
+    if (galeria) fd.append('modo', 'galeria')
+    else fd.append('canonical_name', playerName)
+    const r = await fetch('/api/photos', { method: 'POST', body: fd })
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok || !d.photo) throw new Error(d.error || 'Não foi possível enviar.')
+    return d.photo
+  }
+
+  async function enviar(arquivos) {
+    if (!arquivos.length) return
+    setEnviando(true); setErroEnvio(''); setAvisoEnvio('')
     try {
-      const fd = new FormData()
-      fd.append('file', file)
-      fd.append('canonical_name', playerName)
-      const r = await fetch('/api/photos', { method: 'POST', body: fd })
-      const d = await r.json()
-      if (!r.ok) throw new Error(d.error || 'Não foi possível enviar.')
-      onPhotoSelect(d.photo.url); onClose()
+      if (arquivos.length === 1) {
+        const foto = await enviarFoto(arquivos[0], false)
+        onPhotoSelect(foto.url); onClose()
+        return
+      }
+      const falhas = []
+      let concluidas = 0
+      setSearch('')
+      for (let inicio = 0; inicio < arquivos.length; inicio += 3) {
+        setAvisoEnvio(`Enviando fotos · ${inicio} de ${arquivos.length} processadas`)
+        const lote = arquivos.slice(inicio, inicio + 3)
+        const resultados = await Promise.allSettled(lote.map(file => enviarFoto(file, true)))
+        const novas = []
+        resultados.forEach((res, i) => {
+          if (res.status === 'fulfilled') novas.push(res.value)
+          else falhas.push(`${lote[i].name}: ${res.reason?.message || 'Falha no envio.'}`)
+        })
+        concluidas += novas.length
+        setPhotos(anteriores => [...new Map([...novas, ...anteriores].map(f => [f.id, f])).values()])
+      }
+      setAvisoEnvio(concluidas ? `${concluidas} de ${arquivos.length} fotos enviadas. Escolha a foto do atleta na galeria.` : '')
+      if (falhas.length) setErroEnvio(falhas.join('\n'))
     } catch (e) { setErroEnvio(e.message) }
     finally { setEnviando(false) }
   }
@@ -39,6 +65,8 @@ export function PhotoSelectorModal({
   useEffect(() => {
     if (!isOpen) return
     setSearch('')
+    setAvisoEnvio('')
+    setErroEnvio('')
     setLoading(true)
     fetch('/api/photos')
       .then(r => r.json())
@@ -56,7 +84,7 @@ export function PhotoSelectorModal({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-40" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/50 z-40" onClick={enviando ? undefined : onClose} />
 
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
@@ -65,7 +93,7 @@ export function PhotoSelectorModal({
           <div className="bg-gradient-to-r from-green-700 to-green-900 p-6 text-white">
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-2xl font-black uppercase tracking-wide">Foto do Jogador</h2>
-              <button onClick={onClose}
+              <button onClick={onClose} disabled={enviando} aria-label="Fechar seletor de fotos"
                 className="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center transition-colors text-xl font-bold">
                 ✕
               </button>
@@ -78,11 +106,13 @@ export function PhotoSelectorModal({
           {/* ENVIAR */}
           <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-[13px] font-semibold text-white hover:bg-green-700">
-              {enviando ? 'Enviando...' : 'Enviar foto do computador'}
-              <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={enviando} onChange={e => enviar(e.target.files?.[0])} />
+              {enviando ? 'Enviando...' : 'Enviar fotos do computador'}
+              <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={enviando || loading}
+                onChange={e => { const arquivos = Array.from(e.currentTarget.files || []); e.currentTarget.value = ''; void enviar(arquivos) }} />
             </label>
-            <span className="text-[12px] text-gray-500">JPG, PNG ou WEBP, até 1,5 MB</span>
-            {erroEnvio && <span className="text-[12px] font-semibold text-red-600">{erroEnvio}</span>}
+            <span className="text-[12px] text-gray-500">JPG, PNG ou WEBP, até 1,5 MB por foto</span>
+            {avisoEnvio && <p className="w-full text-[12px] text-gray-700" role="status">{avisoEnvio}</p>}
+            {erroEnvio && <p className="w-full whitespace-pre-line break-all text-[12px] font-semibold text-red-600" role="alert">{erroEnvio}</p>}
           </div>
 
           {/* SEARCH */}
@@ -109,6 +139,7 @@ export function PhotoSelectorModal({
                 {/* SEM FOTO */}
                 <button
                   onClick={() => { onPhotoSelect(null); onClose() }}
+                  disabled={enviando}
                   className={`flex flex-col items-center gap-2 p-2 rounded-xl border-2 transition-all
                     ${!currentPhoto ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}>
                   <div className="w-16 h-16 rounded-lg flex items-center justify-center bg-gray-100">
@@ -126,6 +157,7 @@ export function PhotoSelectorModal({
                     <button
                       key={photo.id}
                       onClick={() => { onPhotoSelect(photo.url); onClose() }}
+                      disabled={enviando}
                       className={`flex flex-col items-center gap-2 p-2 rounded-xl border-2 transition-all hover:shadow-md
                         ${isSelected ? 'border-green-500 bg-green-50 shadow-md' : 'border-gray-200 hover:border-green-300'}`}
                       title={photo.canonical_name}
@@ -139,7 +171,7 @@ export function PhotoSelectorModal({
                         />
                       </div>
                       <p className="text-[9px] font-bold text-gray-700 text-center line-clamp-2 leading-tight">
-                        {photo.canonical_name}
+                        {photo.canonical_name.replace(/ \([0-9a-f]{16}\)$/, '')}
                       </p>
                     </button>
                   )
@@ -158,7 +190,7 @@ export function PhotoSelectorModal({
           {/* FOOTER */}
           <div className="border-t border-gray-200 p-4 bg-gray-50 flex items-center justify-between">
             <p className="text-[9px] text-gray-400 uppercase tracking-widest">{photos.length} fotos disponíveis</p>
-            <button onClick={onClose}
+            <button onClick={onClose} disabled={enviando}
               className="px-4 py-2 rounded-lg text-gray-700 bg-gray-200 hover:bg-gray-300 font-semibold transition-colors">
               Fechar
             </button>
