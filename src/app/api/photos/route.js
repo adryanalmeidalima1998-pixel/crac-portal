@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
+import { fotoDaGaleria, listarFotos } from '@/server/saude/fotos'
 import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
 
 // Fotos dos atletas guardadas no próprio banco (sem serviço externo de arquivos).
@@ -8,10 +9,7 @@ const MAX = 1.5 * 1024 * 1024
 
 async function GET_() {
   try {
-    const { rows } = await sql`SELECT id, canonical_name, filename, updated_at FROM player_photos ORDER BY created_at DESC`
-    return NextResponse.json({
-      photos: rows.map(r => ({ id: r.id, canonical_name: r.canonical_name, filename: r.filename || '', url: `/api/fotos/${r.id}?v=${new Date(r.updated_at).getTime()}`, source: 'db' })),
-    })
+    return NextResponse.json({ photos: await listarFotos() })
   } catch (err) {
     return NextResponse.json({ photos: [], error: erroInterno(err) }, { status: 500 })
   }
@@ -50,7 +48,7 @@ async function POST_(request) {
           RETURNING id, canonical_name, filename, updated_at`
         foto = rows[0]
       }
-      return NextResponse.json({ photo: { ...foto, url: `/api/fotos/${foto.id}?v=${new Date(foto.updated_at).getTime()}` } })
+      return NextResponse.json({ photo: fotoDaGaleria(foto) })
     }
     const { rows } = await sql`
       INSERT INTO player_photos (canonical_name, filename, mime, dados)
@@ -59,7 +57,7 @@ async function POST_(request) {
         SET filename = EXCLUDED.filename, mime = EXCLUDED.mime, dados = EXCLUDED.dados, updated_at = NOW()
       RETURNING id, canonical_name, filename, updated_at`
     const r = rows[0]
-    return NextResponse.json({ photo: { ...r, url: `/api/fotos/${r.id}?v=${new Date(r.updated_at).getTime()}` } })
+    return NextResponse.json({ photo: fotoDaGaleria(r) })
   } catch (err) {
     return NextResponse.json({ error: erroInterno(err) }, { status: 500 })
   }
