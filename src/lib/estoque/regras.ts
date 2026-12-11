@@ -3,7 +3,7 @@
  * ser estornado, saldo do pedido por item e identidade do documento fiscal. Sem banco.
  */
 export type TipoMov = "entrada" | "saida" | "ajuste_entrada" | "ajuste_saida";
-export type OrigemMov = "saldo_inicial" | "inventario" | "entrega_requisicao" | "recebimento_compra" | "avulso" | "doacao" | "devolucao" | "baixa" | "estorno" | "transferencia";
+export type OrigemMov = "saldo_inicial" | "inventario" | "entrega_requisicao" | "recebimento_compra" | "avulso" | "doacao" | "devolucao" | "baixa" | "estorno" | "transferencia" | "kit" | "loja";
 
 export const mil = (v: number) => Math.round(v * 1000);
 export const demil = (v: number) => v / 1000;
@@ -12,12 +12,14 @@ export const entra = (t: TipoMov) => t === "entrada" || t === "ajuste_entrada";
 export const TIPO_MOV: Record<TipoMov, string> = { entrada: "Entrada", saida: "Saída", ajuste_entrada: "Ajuste (+)", ajuste_saida: "Ajuste (-)" };
 export const ORIGEM_MOV: Record<OrigemMov, string> = {
   saldo_inicial: "Saldo inicial", inventario: "Inventário", entrega_requisicao: "Entrega de requisição", recebimento_compra: "Recebimento de compra",
-  avulso: "Avulso", doacao: "Doação", devolucao: "Devolução", baixa: "Baixa", estorno: "Estorno", transferencia: "Transferência entre locais",
+  avulso: "Avulso", doacao: "Doação", devolucao: "Devolução", baixa: "Baixa", estorno: "Estorno", transferencia: "Transferência entre locais", kit: "Kit do atleta", loja: "Pedido da loja",
 };
 export const MOTIVOS_BAIXA = {
   consumo: "Consumo do setor", entrega_interna: "Entrega interna", dispensacao: "Dispensação (atleta/paciente)", perda: "Perda ou extravio",
   vencimento: "Vencimento", avaria: "Avaria", ajuste: "Ajuste de inventário", outro: "Outro",
 } as const;
+/** Motivos que só aparecem em movimentos gerados (kits): não entram no formulário de baixa. */
+export const MOTIVOS_EXTRA: Record<string, string> = { emprestimo: "Empréstimo ao atleta" };
 export type MotivoBaixa = keyof typeof MOTIVOS_BAIXA;
 export const DESTINOS = { setor: "Setor (centro de custo)", requisicao: "Requisição", dispensacao: "Dispensação", outro: "Outro" } as const;
 export type Destino = keyof typeof DESTINOS;
@@ -57,6 +59,9 @@ export function podeEstornarMovimento(m: { origem_tipo: OrigemMov; estorno_de: s
   if (m.estornado) return "Este movimento já foi estornado.";
   if (m.origem_tipo === "recebimento_compra") return "Movimento de recebimento: estorne pelo recebimento no pedido de compra.";
   if (m.origem_tipo === "transferencia") return "Transferência: faça a transferência de volta (destino para origem), que movimenta os dois locais juntos.";
+  if (m.origem_tipo === "loja") return "Cancele o pedido na loja.";
+  if (m.origem_tipo === "kit") return "Entrega de kit: registre a devolução pelo histórico de kits do atleta.";
+  if (m.origem_tipo === "inventario") return "Ajuste de inventário: abra um novo inventário para corrigir.";
   if (m.origem_tipo === "entrega_requisicao") return "Entrega de requisição: registre uma devolução (entrada avulsa) para voltar o item ao estoque.";
   return null;
 }

@@ -12,6 +12,7 @@ import {
   conferirDestino, conferirDisponivel, conferirLoteValidade, entra, podeEstornarMovimento, tipoEstorno,
   type OrigemMov, type TipoMov,
 } from "@/lib/estoque/regras";
+import { custoAposEntrada, custoAposEstorno, custoVigente, formaCusto, type PoliticaCusto } from "@/lib/estoque/gestao";
 
 export class ErroEstoque extends Error {}
 function exigir(u: Usuario, acao: Acao) {
@@ -78,6 +79,7 @@ export const ItemForm = z.object({
   descricao: z.string().trim().min(2).max(160),
   unidade: z.string().trim().min(1).max(10),
   categoria: z.string().trim().max(60).optional().transform((v) => v || null),
+  uso: z.enum(["consumo","emprestimo"]).optional(),
   estoque_minimo: z.coerce.number().min(0).default(0),
   custo_referencia: z.union([z.literal(""), z.coerce.number().min(0)]).optional().transform((v) => (v === "" || v === undefined ? null : v)),
 });
@@ -87,8 +89,8 @@ export async function criarItem(u: Usuario, d: Omit<ItemDados, "controla_lote" |
   exigir(u, "cadastrar");
   try {
     const r = await one<{ id: string }>(
-      "INSERT INTO est_itens (codigo, descricao, unidade, categoria, estoque_minimo, custo_referencia, criado_por, controla_lote, controla_validade) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id",
-      [d.codigo, d.descricao, d.unidade, d.categoria, d.estoque_minimo, d.custo_referencia, u.id, d.controla_lote ?? false, d.controla_validade ?? false],
+      "INSERT INTO est_itens (codigo, descricao, unidade, categoria, estoque_minimo, custo_referencia, criado_por, controla_lote, controla_validade, uso) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id",
+      [d.codigo, d.descricao, d.unidade, d.categoria, d.estoque_minimo, d.custo_referencia, u.id, d.controla_lote ?? false, d.controla_validade ?? false, d.uso ?? "consumo"],
     );
     await query("INSERT INTO auditoria (usuario_id, acao, alvo, detalhes) VALUES ($1, 'estoque.item_incluir', $2, '{}')", [u.id, d.codigo]);
     return r!.id;
@@ -110,24 +112,15 @@ export const MovimentoForm = z.object({
   chave_envio: z.string().uuid(),
 });
 
-/** Entrada ou ajuste manual (saldo inicial, inventário). Ajuste de saída não pode passar do disponível. */
+/** Entrada pelo formulário legado. Diferenças de inventário seguem o fluxo de contagem. */
 export async function movimentar(u: Usuario, d: z.infer<typeof MovimentoForm>) {
   exigir(u, "movimentar");
+  if (d.origem_tipo === "inventario" || d.tipo !== "entrada") throw new ErroEstoque("Registre a contagem em Estoque > Inventários, kits e reposição.");
   return transaction(async (c) => {
     const ja = await c.query<{ id: string }>("SELECT id FROM est_movimentos WHERE chave_envio = $1", [d.chave_envio]);
     if (ja.rows[0]) return ja.rows[0].id;
-    if (d.tipo === "ajuste_saida") {
-      const s = await disponivelTravado(c, d.item_id, d.local_id);
-      if (mil(d.quantidade) > mil(s.disponivel)) throw new ErroEstoque(`Saldo disponível insuficiente (${s.disponivel}).`);
-    }
-    const numero = await proximoNumero(c, "MOV", Number(d.data_movimento.slice(0, 4)));
-    const r = await c.query<{ id: string }>(
-      `INSERT INTO est_movimentos (numero, item_id, local_id, tipo, quantidade, custo_unitario, data_movimento, origem_tipo, observacao, chave_envio, criado_por)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-      [numero, d.item_id, d.local_id, d.tipo, d.quantidade, d.custo_unitario, d.data_movimento, d.origem_tipo, d.observacao, d.chave_envio, u.id],
-    );
-    await auditar(c, u, "estoque.movimentar", numero, { tipo: d.tipo, item: d.item_id, local: d.local_id, quantidade: d.quantidade });
-    return r.rows[0].id;
+    await disponivelTravado(c, d.item_id, d.local_id);
+    return (await inserirMovimento(c, u, d)).id;
   });
 }
 
@@ -180,14 +173,13 @@ export async function confirmarEntrega(u: Usuario, reservaId: string, recebidoPo
     const s = await disponivelTravado(c, rs.item_id, rs.local_id);
     if (mil(rs.quantidade) > mil(s.fisico)) throw new ErroEstoque(`Saldo físico insuficiente no local (${s.fisico}).`);
     const hoje = hojeBR().iso;
-    const numero = await proximoNumero(c, "MOV", Number(hoje.slice(0, 4)));
-    const m = await c.query<{ id: string }>(
-      `INSERT INTO est_movimentos (numero, item_id, local_id, tipo, quantidade, data_movimento, origem_tipo, origem_id, observacao, chave_envio, criado_por,
-         motivo, destino_tipo, destino_requisicao_id, destino_descricao)
-       VALUES ($1,$2,$3,'saida',$4,$5,'entrega_requisicao',$6,$7,$8,$9,'entrega_interna','requisicao',$10,$11) RETURNING id`,
-      [numero, rs.item_id, rs.local_id, rs.quantidade, hoje, rs.ri, `Entregue a ${quem}`.slice(0, 500), chave, u.id, rs.req, quem.slice(0, 200)],
-    );
-    await c.query("UPDATE est_reservas SET status='entregue', movimento_id=$2, baixada_em=now(), baixada_por=$3, recebido_por=$4 WHERE id=$1", [reservaId, m.rows[0].id, u.id, quem.slice(0, 120)]);
+    const { id: movimento, numero } = await inserirMovimento(c, u, {
+      item_id: rs.item_id, local_id: rs.local_id, tipo: "saida", quantidade: rs.quantidade,
+      data_movimento: hoje, origem_tipo: "entrega_requisicao", origem_id: rs.ri,
+      observacao: `Entregue a ${quem}`.slice(0, 500), chave_envio: chave, motivo: "entrega_interna",
+      destino_tipo: "requisicao", destino_requisicao_id: rs.req, destino_descricao: quem.slice(0, 200),
+    });
+    await c.query("UPDATE est_reservas SET status='entregue', movimento_id=$2, baixada_em=now(), baixada_por=$3, recebido_por=$4 WHERE id=$1", [reservaId, movimento, u.id, quem.slice(0, 120)]);
     await c.query(
       "INSERT INTO cmp_requisicao_historico (requisicao_id, acao, de_status, para_status, detalhes, usuario_id) VALUES ($1, 'entrega', $2, $2, $3, $4)",
       [rs.req, rs.status_req, JSON.stringify({ item: rs.ri, quantidade: rs.quantidade, movimento: numero, recebido_por: quem }), u.id],
@@ -221,20 +213,63 @@ export type NovoMovimento = {
   item_id: string; local_id: string; tipo: TipoMov; quantidade: number; data_movimento: string; origem_tipo: OrigemMov; origem_id?: string | null;
   custo_unitario?: number | null; observacao?: string | null; chave_envio: string; lote?: string | null; validade?: string | null; documento_ref?: string | null;
   motivo?: string | null; destino_tipo?: string | null; destino_centro_custo_id?: string | null; destino_requisicao_id?: string | null; destino_descricao?: string | null;
-  estorno_de?: string | null; motivo_estorno?: string | null;
+  estorno_de?: string | null; motivo_estorno?: string | null; atleta_id?: number | null;
 };
+
+/** Política de custo do clube (custo médio ou custo de referência). */
+export async function politicaCusto(c?: PoolClient): Promise<PoliticaCusto> {
+  const sql = "SELECT politica_custo p FROM est_parametros WHERE id";
+  const r = c ? (await c.query<{ p: PoliticaCusto }>(sql)).rows[0] : await one<{ p: PoliticaCusto }>(sql);
+  return r?.p ?? "medio";
+}
+
+/**
+ * Custo do movimento e custo médio do item. Entradas elegíveis (compra, saldo inicial, avulsa com custo) atualizam o
+ * médio ponderado pelo saldo de todos os locais; o estorno de uma delas desfaz a parte dela. Os demais movimentos
+ * (saídas, transferências, devoluções, doações, ajustes) são valorizados pelo custo vigente e não mexem no médio.
+ * A linha do item fica travada até o fim da transação, então dois recebimentos do mesmo item não se atropelam.
+ */
+async function custoDoMovimento(c: PoolClient, m: NovoMovimento) {
+  const it = (await c.query<{ cm: number | null; cr: number | null }>("SELECT custo_medio::float cm, custo_referencia::float cr FROM est_itens WHERE id = $1 FOR UPDATE", [m.item_id])).rows[0];
+  const politica = await politicaCusto(c);
+  const vig = custoVigente(politica, { custo_medio: it?.cm ?? null, custo_referencia: it?.cr ?? null });
+  const saldo = async () => (await c.query<{ s: number }>(
+    "SELECT COALESCE(SUM(CASE WHEN tipo IN ('entrada','ajuste_entrada') THEN quantidade ELSE -quantidade END), 0)::float s FROM est_movimentos WHERE item_id = $1", [m.item_id])).rows[0].s;
+  let custo = m.custo_unitario ?? null;
+  let novo: number | null | undefined;
+  let saldoAntes: number | null = null;
+  if (entra(m.tipo) && m.origem_tipo !== "estorno" && formaCusto(m.origem_tipo, custo)) {
+    saldoAntes = await saldo();
+    novo = custoAposEntrada(saldoAntes, it?.cm ?? it?.cr ?? null, m.quantidade, custo!);
+  } else if (m.origem_tipo === "estorno" && m.estorno_de) {
+    const o = (await c.query<{ tipo: TipoMov; origem_tipo: string; custo: number | null }>(
+      "SELECT tipo, origem_tipo, custo_unitario::float custo FROM est_movimentos WHERE id = $1", [m.estorno_de])).rows[0];
+    if (o) custo = o.custo;
+    if (o && entra(o.tipo) && o.origem_tipo !== "estorno" && formaCusto(o.origem_tipo, o.custo)) {
+      saldoAntes = await saldo();
+      novo = custoAposEstorno(saldoAntes, it?.cm ?? null, m.quantidade, o.custo!);
+    }
+  }
+  return { custo: custo ?? vig, novo, anterior: it?.cm ?? null, saldoAntes };
+}
 
 /** Grava um movimento dentro de uma transação aberta (quem chama já travou e conferiu o saldo). */
 export async function inserirMovimento(c: PoolClient, u: Usuario, m: NovoMovimento) {
   const numero = await proximoNumero(c, "MOV", Number(m.data_movimento.slice(0, 4)));
+  const k = await custoDoMovimento(c, m);
   const r = await c.query<{ id: string }>(
     `INSERT INTO est_movimentos (numero, item_id, local_id, tipo, quantidade, custo_unitario, data_movimento, origem_tipo, origem_id, observacao, chave_envio, criado_por,
-       lote, validade, documento_ref, motivo, destino_tipo, destino_centro_custo_id, destino_requisicao_id, destino_descricao, estorno_de, motivo_estorno)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING id`,
-    [numero, m.item_id, m.local_id, m.tipo, m.quantidade, m.custo_unitario ?? null, m.data_movimento, m.origem_tipo, m.origem_id ?? null, m.observacao ?? null,
+       lote, validade, documento_ref, motivo, destino_tipo, destino_centro_custo_id, destino_requisicao_id, destino_descricao, estorno_de, motivo_estorno, atleta_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23) RETURNING id`,
+    [numero, m.item_id, m.local_id, m.tipo, m.quantidade, k.custo, m.data_movimento, m.origem_tipo, m.origem_id ?? null, m.observacao ?? null,
       m.chave_envio, u.id, m.lote ?? null, m.validade ?? null, m.documento_ref ?? null, m.motivo ?? null, m.destino_tipo ?? null, m.destino_centro_custo_id ?? null,
-      m.destino_requisicao_id ?? null, m.destino_descricao ?? null, m.estorno_de ?? null, m.motivo_estorno ?? null],
+      m.destino_requisicao_id ?? null, m.destino_descricao ?? null, m.estorno_de ?? null, m.motivo_estorno ?? null, m.atleta_id ?? null],
   );
+  if (k.novo !== undefined && k.novo !== k.anterior) {
+    await c.query("UPDATE est_itens SET custo_medio = $2, custo_atualizado_em = now() WHERE id = $1", [m.item_id, k.novo]);
+    await c.query(`INSERT INTO est_custo_historico (item_id, movimento_id, custo_anterior, custo_novo, saldo_anterior, quantidade, custo_entrada) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [m.item_id, r.rows[0].id, k.anterior, k.novo, k.saldoAntes, m.origem_tipo === "estorno" ? -m.quantidade : m.quantidade, k.custo]);
+  }
   await auditar(c, u, `estoque.${m.origem_tipo}`, numero, { tipo: m.tipo, item: m.item_id, local: m.local_id, quantidade: m.quantidade, origem: m.origem_id ?? null });
   return { id: r.rows[0].id, numero };
 }
@@ -267,6 +302,7 @@ async function localAtivo(c: PoolClient, id: string) {
 /** Entrada sem pedido (doação, devolução, inventário, saldo inicial): só movimenta estoque, sem obrigação financeira. */
 export async function registrarEntradaAvulsa(u: Usuario, d: z.infer<typeof EntradaAvulsa>) {
   exigir(u, "movimentar");
+  if (d.origem_tipo === "inventario") throw new ErroEstoque("Registre a contagem em Estoque > Inventários, kits e reposição.");
   return transaction(async (c) => {
     const ja = await c.query<{ id: string; numero: string }>("SELECT id, numero FROM est_movimentos WHERE chave_envio = $1", [d.chave_envio]);
     if (ja.rows[0]) return { ...ja.rows[0], repetido: true };
@@ -275,8 +311,7 @@ export async function registrarEntradaAvulsa(u: Usuario, d: z.infer<typeof Entra
     const e = conferirLoteValidade(it, d.lote, d.validade, hojeBR().iso, true);
     if (e) throw new ErroEstoque(e);
     await disponivelTravado(c, d.item_id, d.local_id);
-    const tipo: TipoMov = d.origem_tipo === "inventario" ? "ajuste_entrada" : "entrada";
-    const m = await inserirMovimento(c, u, { ...d, tipo });
+    const m = await inserirMovimento(c, u, { ...d, tipo: "entrada" });
     return { ...m, repetido: false };
   });
 }
@@ -301,6 +336,7 @@ export const Baixa = z.object({
  */
 export async function darBaixa(u: Usuario, d: z.infer<typeof Baixa>) {
   exigir(u, "baixar");
+  if (d.motivo === "ajuste") throw new ErroEstoque("Registre a contagem em Estoque > Inventários, kits e reposição.");
   const e = conferirDestino({ destino_tipo: d.destino_tipo, centro_custo_id: d.destino_centro_custo_id, requisicao_id: d.destino_requisicao_id, descricao: d.destino_descricao });
   if (e) throw new ErroEstoque(e);
   return transaction(async (c) => {
@@ -489,16 +525,15 @@ export async function transferirNaTransacao(c: PoolClient, u: Usuario, d: Transf
   const validade = d.lote ? (await c.query<{ v: string | null }>(
     "SELECT to_char(MAX(validade),'YYYY-MM-DD') v FROM est_movimentos WHERE item_id = $1 AND local_id = $2 AND lote = $3 AND tipo IN ('entrada','ajuste_entrada')",
     [d.item_id, d.de_local_id, d.lote])).rows[0]?.v ?? null : null;
-  const custo = (await c.query<{ v: number | null }>("SELECT custo_referencia::float v FROM est_itens WHERE id = $1", [d.item_id])).rows[0]?.v ?? null;
   const obs = d.observacao ?? origem.observacao ?? null;
   const saida = await inserirMovimento(c, u, {
     item_id: d.item_id, local_id: d.de_local_id, tipo: "saida", quantidade: d.quantidade, data_movimento: d.data_movimento, origem_tipo: "transferencia",
     origem_id: origem.id ?? null, motivo: "entrega_interna", destino_tipo: "outro", destino_descricao: "Transferência para outro local", lote: d.lote, validade,
-    custo_unitario: custo, observacao: obs, chave_envio: d.chave_envio,
+    observacao: obs, chave_envio: d.chave_envio,
   });
   const entrada = await inserirMovimento(c, u, {
     item_id: d.item_id, local_id: d.para_local_id, tipo: "entrada", quantidade: d.quantidade, data_movimento: d.data_movimento, origem_tipo: "transferencia",
-    origem_id: origem.id ?? null, lote: d.lote, validade, custo_unitario: custo, observacao: obs, chave_envio: randomUUID(),
+    origem_id: origem.id ?? null, lote: d.lote, validade, observacao: obs, chave_envio: randomUUID(),
   });
   await c.query("UPDATE est_movimentos SET par_id = $2 WHERE id = $1", [saida.id, entrada.id]);
   await c.query("UPDATE est_movimentos SET par_id = $2 WHERE id = $1", [entrada.id, saida.id]);

@@ -57,7 +57,7 @@ export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
   | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar" | "cardapio" | "producao" | "individual" | "dispensar" | "programar"
   | "clinico" | "disponibilidade" | "fisiologia" | "bem_estar" | "maturacao" | "materiais"
-  | "orcar" | "conciliar"
+  | "orcar" | "conciliar" | "inventariar" | "autorizar"
   | "montagem" | "ver_montagem"
   | "usuarios" | "entidades" | "centros" | "naturezas" | "alcadas" | "numeracao" | "temporadas" | "auditoria" | "permissoes" | "pendencias";
 
@@ -177,9 +177,9 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   },
   "est.estoque": {
     // receber: entrada de material do pedido; baixar: saída com motivo e destino; estornar: movimentos do próprio estoque.
-    admin: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar"],
-    presidencia: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar"],
-    almoxarifado: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar"],
+    admin: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar", "inventariar", "autorizar"],
+    presidencia: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar", "inventariar", "autorizar"],
+    almoxarifado: ["ver", "movimentar", "entregar", "cadastrar", "receber", "baixar", "estornar", "inventariar"],
     compras: ["ver"],
   },
 };
