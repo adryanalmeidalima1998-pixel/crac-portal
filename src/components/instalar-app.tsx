@@ -12,7 +12,8 @@ type Plataforma = "ios" | "android" | "mac" | "windows";
 function plataformaAtual(): Plataforma {
   const { userAgent, maxTouchPoints } = navigator;
   if (/iPhone|iPad|iPod/i.test(userAgent) || (/Macintosh/i.test(userAgent) && maxTouchPoints > 1)) return "ios";
-  if (/Android/i.test(userAgent)) return "android";
+  const origem = (navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData;
+  if (/Android/i.test(userAgent) || origem?.platform === "Android") return "android";
   if (/Macintosh/i.test(userAgent)) return "mac";
   return "windows";
 }
@@ -143,7 +144,7 @@ const GUIAS: Record<Plataforma, { dispositivo: string; passos: ReactNode[]; dica
     dica: "Se a opção estiver oculta no Safari, procure em Editar Ações. Se você abriu pelo WhatsApp, copie o link e abra-o diretamente no Safari.",
   },
   android: {
-    dispositivo: "Android",
+    dispositivo: "Celular ou tablet Android",
     passos: [
       <>Abra esta página no <strong>Chrome</strong>.</>,
       <>Toque no menu de três pontos e procure <strong>Instalar e criar atalho</strong> ou <strong>Adicionar à tela inicial</strong>.</>,

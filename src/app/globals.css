@@ -304,7 +304,7 @@ details.acao[open] > summary { margin-bottom: 10px; }
 .linha-estornada td.sem-risco { text-decoration: none; }
 
 @media (max-width: 1100px) { .topbar-user, .hide-mobile { display: none; } }
-@media (max-width: 860px) {
+@media (max-width: 860px), (min-width: 861px) and (max-width: 1100px) and (pointer: coarse) {
   .only-mobile { display: inline-flex; }
   .topbar { gap: 8px; padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); }
   .topbar-brand span { display: none; }
