@@ -1,10 +1,10 @@
 import { TrocarSenhaForm } from "@/components/auth-forms";
-import { exigirUsuario } from "@/server/auth";
+import { exigirLogin } from "@/server/auth";
 
 export const metadata = { title: "Trocar senha" };
 
 export default async function TrocarSenhaPage() {
-  const u = await exigirUsuario();
+  const u = await exigirLogin();
   return (
     <main className="auth">
       <div className="auth-card">
