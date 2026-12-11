@@ -55,7 +55,7 @@ export function Casca({ modulos, usuario, pendencias, sair, children }: {
                   </Link>
                 );
               })}
-              <LinkInstalarApp menu aoAbrir={() => setSeletor(false)} />
+              <LinkInstalarApp aoAbrir={() => setSeletor(false)} />
             </div>
           )}
         </div>
