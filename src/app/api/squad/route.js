@@ -1,4 +1,5 @@
 import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
+import { transaction } from "@/server/db"
 import { NextResponse } from 'next/server'
 import { usuarioAtual } from '@/server/auth'
 import { atletasVisiveis, vincularNovoAtleta } from '@/server/futebol/elenco'
@@ -32,25 +33,17 @@ async function POST_(request) {
     const numInt  = (v) => { const n = parseInt(v);  return !isNaN(n) && v !== '' && v != null ? n    : null }
     const numFlt  = (v) => { const n = parseFloat(String(v).replace(',','.')); return !isNaN(n) && v !== '' && v != null ? n : null }
 
-    const result = await sql`
-      INSERT INTO squad (nome, posicao, numero, altura, peso, pe_dominante, data_nascimento, contrato_inicio, contrato_fim, ativo)
-      VALUES (
-        ${nome.trim()},
-        ${posicao || null},
-        ${numInt(numero)},
-        ${numFlt(altura)},
-        ${numFlt(peso)},
-        ${pe_dominante || null},
-        ${data_nascimento || null},
-        ${contrato_inicio || null},
-        ${contrato_fim || null},
-        ${ativo}
-      )
-      RETURNING *
-    `
-    // Atleta novo entra numa equipe (a informada ou o Profissional), sem cadastro paralelo.
-    await vincularNovoAtleta(await usuarioAtual(), result.rows[0].id, body.equipe_id || null).catch((e) => console.error('[elenco] vínculo', e))
-    return NextResponse.json({ player: result.rows[0] })
+    const u = await usuarioAtual()
+    const player = await transaction(async c => {
+      const {rows} = await c.query(
+        `INSERT INTO squad(nome,posicao,numero,altura,peso,pe_dominante,data_nascimento,contrato_inicio,contrato_fim,ativo)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+        [nome.trim(),posicao||null,numInt(numero),numFlt(altura),numFlt(peso),pe_dominante||null,data_nascimento||null,contrato_inicio||null,contrato_fim||null,ativo])
+      const equipe = await vincularNovoAtleta(u,rows[0].id,body.equipe_id||null,undefined,c)
+      if(!equipe)throw new Error("Equipe indisponível para este cadastro.")
+      return rows[0]
+    })
+    return NextResponse.json({player})
   } catch (err) {
     return NextResponse.json({ error: erroInterno(err) }, { status: 500 })
   }

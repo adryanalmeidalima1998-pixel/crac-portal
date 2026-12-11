@@ -26,6 +26,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
   return (
     <>
       <PageHead titulo={a.nome} kicker={`${a.posicao ?? "sem posição"}${a.numero != null ? ` · camisa ${a.numero}` : ""}${a.idade != null ? ` · ${a.idade} anos` : ""} · ${a.atual ? `${a.atual.equipe} (temporada ${a.atual.temporada})` : "sem equipe"}`}>
+        <Link className="btn" href={`/atletas/${a.id}`}>Abrir ficha integrada</Link>
         <Link className="btn btn-ghost" href={a.atual ? `/futebol/elenco?equipe=${a.atual.equipe_id}` : "/futebol/elenco"}>Voltar</Link>
       </PageHead>
       {sp.ok && OK[sp.ok] && <p className="alert alert-success" role="status" style={{ marginBottom: 14 }}>{OK[sp.ok]}</p>}

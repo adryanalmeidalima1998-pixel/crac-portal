@@ -1,3 +1,4 @@
+import { acessaPerfil } from "@/server/perfil-atleta";
 import { temOperacao } from "@/lib/futebol/operacao";
 import Link from "next/link";
 import { ICONES } from "@/components/icones";
@@ -21,6 +22,7 @@ export default async function Inicio() {
         <div>
           <h1>Olá, {primeiro}</h1>
           <p className="page-kicker">Portal de Gestão do CRAC</p>
+          {acessaPerfil(u.perfil) && <Link className="btn" href="/atletas">Atletas do clube</Link>}
           {temOperacao(u.perfil) && <Link className="btn btn-ghost" href="/operacoes">Operação das partidas</Link>}
         </div>
       </div>

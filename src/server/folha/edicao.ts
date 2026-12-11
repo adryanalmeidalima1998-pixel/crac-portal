@@ -39,7 +39,7 @@ export async function salvarLinha(u: Usuario, competencia: string, id: string | 
     let itemId = id;
     if (id) {
       const r = await c.query(
-        `UPDATE folha_itens SET grupo=$1, nome=$2, funcao=$3, remuneracao=$4, componentes=$5, desconto=$6, antecipacao=$7, a_pagar=$8,
+        `UPDATE folha_itens SET atleta_id=CASE WHEN grupo=$1 AND nome IS NOT DISTINCT FROM $2 THEN atleta_id ELSE NULL END, grupo=$1, nome=$2, funcao=$3, remuneracao=$4, componentes=$5, desconto=$6, antecipacao=$7, a_pagar=$8,
            trct=$9, multa_fgts=$10, contrato=$11, observacao=$12, atualizado_por=$13, atualizado_em=now()
          WHERE id=$14 AND mes_id=$15`,
         [...valores, id, mesId],
@@ -123,9 +123,9 @@ export async function abrirMes(u: Usuario, competencia: string, base: string | n
       const b = await c.query<{ id: string }>("SELECT id FROM folha_meses WHERE competencia=$1::date", [`${base}-01`]);
       if (!b.rows[0]) throw new Error("O mês-base não existe.");
       const r = await c.query(
-        `INSERT INTO folha_itens (mes_id, grupo, linha, ordem, nome, funcao, remuneracao, componentes, a_pagar, contrato, observacao, atualizado_por)
+        `INSERT INTO folha_itens (mes_id, grupo, linha, ordem, nome, funcao, remuneracao, componentes, a_pagar, contrato, observacao, atualizado_por, atleta_id)
          SELECT $1, grupo, 0, ROW_NUMBER() OVER (ORDER BY array_position(ARRAY['Elenco','Prestadores permanentes','Comissão técnica','Outras despesas'], grupo), ordem),
-                nome, funcao, remuneracao, componentes, remuneracao, contrato, observacao, $3
+                nome, funcao, remuneracao, componentes, remuneracao, contrato, observacao, $3, atleta_id
          FROM folha_itens WHERE mes_id=$2 AND (remuneracao IS NOT NULL AND remuneracao > 0)`,
         [novo, b.rows[0].id, u.id],
       );

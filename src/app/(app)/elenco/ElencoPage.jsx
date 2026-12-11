@@ -285,6 +285,7 @@ function PlayerCard({ player, getPhotoUrl, onPhotoClick, onEdit, onDelete, enric
             {enrich?.nationalityFlag && <span className="mr-1">{enrich.nationalityFlag}</span>}{player.nome}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <a href={`/atletas/${player.id}`} onClick={e=>e.stopPropagation()} className="text-xs underline">Ficha integrada</a>
             {player.posicao && <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${c.badge}`}>{player.posicao}</span>}
             {idade !== null && <span className="text-[12px] text-[var(--gfc-text-2)]">{idade} anos</span>}
           </div>

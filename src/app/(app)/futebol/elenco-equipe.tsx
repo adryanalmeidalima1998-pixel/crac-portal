@@ -53,18 +53,18 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
               return (
                 <div key={s.id} className="campo-caixa">
                   <h3>{s.label}</h3>
-                  {at.length ? at.map((a) => <div key={a.id}><Link href={`/futebol/atletas/${a.id}`}>{a.numero != null ? `${a.numero} · ` : ""}{a.nome}</Link>{a.promovido && <span className="badge badge-info" style={{ marginLeft: 4 }}>promovido</span>}{a.encerrado && <span className="badge badge-muted" style={{ marginLeft: 4 }}>encerrado</span>}<Disp id={a.id} /></div>)
+                  {at.length ? at.map((a) => <div key={a.id}><Link href={`/atletas/${a.id}`}>{a.numero != null ? `${a.numero} · ` : ""}{a.nome}</Link>{a.promovido && <span className="badge badge-info" style={{ marginLeft: 4 }}>promovido</span>}{a.encerrado && <span className="badge badge-muted" style={{ marginLeft: 4 }}>encerrado</span>}<Disp id={a.id} /></div>)
                     : <span className="small muted">-</span>}
                 </div>
               );
             })}
-            {l.some((a) => !a.slot) && <div className="campo-caixa"><h3>Sem posição definida</h3>{l.filter((a) => !a.slot).map((a) => <div key={a.id}><Link href={`/futebol/atletas/${a.id}`}>{a.nome}</Link></div>)}</div>}
+            {l.some((a) => !a.slot) && <div className="campo-caixa"><h3>Sem posição definida</h3>{l.filter((a) => !a.slot).map((a) => <div key={a.id}><Link href={`/atletas/${a.id}`}>{a.nome}</Link></div>)}</div>}
           </div>
           <div className="card table-wrap"><table>
             <thead><tr><th>Nº</th><th>Atleta</th><th>Posição</th><th className="num">Idade</th><th>Pé</th><th>Na equipe desde</th><th>Contrato até</th></tr></thead>
             <tbody>{l.map((a) => (
               <tr key={a.id} style={a.ativo ? undefined : { opacity: 0.55 }}>
-                <td>{a.numero ?? "-"}</td><td><Link href={`/futebol/atletas/${a.id}`}>{a.nome}</Link><Disp id={a.id} /></td><td>{a.posicao ?? "-"}</td><td className="num">{a.idade ?? "-"}</td>
+                <td>{a.numero ?? "-"}</td><td><Link href={`/atletas/${a.id}`}>{a.nome}</Link><Disp id={a.id} /></td><td>{a.posicao ?? "-"}</td><td className="num">{a.idade ?? "-"}</td>
                 <td>{a.pe_dominante ?? "-"}</td><td>{data(a.desde)} <span className="small muted">({a.temporada})</span></td><td>{a.contrato_fim ? data(a.contrato_fim) : "-"}</td>
               </tr>
             ))}</tbody>
