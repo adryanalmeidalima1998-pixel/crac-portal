@@ -147,17 +147,18 @@ export async function moverAtleta(u: Usuario, atletaId: number, d: z.infer<typeo
 }
 
 /** Vínculo inicial de um atleta novo cadastrado pelo Elenco (na equipe escolhida ou no Profissional). */
-export async function vincularNovoAtleta(u: Usuario, atletaId: number, equipeId: string | null, temporadaInformada?: number) {
+export async function vincularNovoAtleta(u: Usuario, atletaId: number, equipeId: string | null, temporadaInformada?: number, cliente?: PoolClient) {
   const temporada = temporadaInformada ?? (await temporadaAtual());
   const equipes = await minhasEquipes(u);
   const e = equipeId ? equipes.find((x) => x.id === equipeId) : equipes.find((x) => x.tipo === "profissional") ?? equipes[0];
   if (!e) return null;
-  return transaction(async (c) => {
+  const gravar = async (c: PoolClient) => {
     if ((await c.query("SELECT 1 FROM fut_vinculos WHERE atleta_id = $1 AND fim IS NULL", [atletaId])).rowCount) return null;
     await c.query("INSERT INTO fut_vinculos (atleta_id, equipe_id, temporada, inicio, motivo, criado_por) VALUES ($1,$2,$3,$4,'cadastro',$5)", [atletaId, e.id, temporada, hoje(), u.id]);
     await historicoFut(c, u, "atleta", String(atletaId), "cadastro", { para: e.nome, temporada });
     return e.id;
-  });
+  };
+  return cliente ? gravar(cliente) : transaction(gravar);
 }
 
 /** Ids dos atletas visíveis (para filtrar a API do Elenco existente). Null = todos. */
