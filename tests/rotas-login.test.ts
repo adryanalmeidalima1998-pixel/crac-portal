@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { inicioPorPerfil } from "@/lib/inicio";
@@ -55,6 +55,13 @@ describe("Rotas de entrada dos 14 perfis do Portal CRAC", () => {
       if (esperado) expect(rotaExiste(esperado)).toBe(true);
     },
   );
+
+  it("não exige permissão financeira para a primeira troca de senha", () => {
+    const pagina = readFileSync(join(process.cwd(), "src", "app", "trocar-senha", "page.tsx"), "utf8");
+    expect(pagina).toContain("await exigirLogin()");
+    expect(pagina).not.toContain("exigirUsuario");
+    expect(pagina).not.toContain("exigirArea");
+  });
 
   it("mantém a página de entrada /saude para URLs antigas", () => {
     expect(rotaExiste("/saude")).toBe(true);
