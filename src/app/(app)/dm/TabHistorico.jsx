@@ -2,8 +2,8 @@
 import { AtletaLink } from "@/components/atleta-link";
 import { useEffect, useMemo, useState } from 'react'
 import { Button, EmptyState } from '@/gfc/kit'
+import CasosEmAcompanhamento from './CasosEmAcompanhamento'
 
-const TEMPORADAS = [{ id: '2027', label: 'Temporada 2027' }]
 const GRAV = {
   grave: { label: 'Grave', cls: 'bg-red-50 text-red-700', bar: 'bg-red-500' },
   moderada: { label: 'Moderada', cls: 'bg-amber-50 text-amber-700', bar: 'bg-amber-500' },
@@ -94,8 +94,8 @@ function EditorRegistro({ inicial, players, onClose, onSave, onDelete, salvando 
   )
 }
 
-export default function TabHistorico({ getPhotoUrl, players, podeEditar }) {
-  const [temporada, setTemporada] = useState('2027')
+export default function TabHistorico({ getPhotoUrl, players, podeEditar, temporadas, temporadaAtual }) {
+  const [temporada, setTemporada] = useState(temporadaAtual)
   const [dados, setDados] = useState({ registros: [], abertos: [] })
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
@@ -132,14 +132,6 @@ export default function TabHistorico({ getPhotoUrl, players, podeEditar }) {
     const r = await fetch(`/api/dm/historico?temporada=${temporada}&id=${id}`, { method: 'DELETE' })
     if (r.ok) { setEditando(null); carregar() } else alert('Não foi possível apagar o registro.')
   }
-  async function refazer() {
-    if (!podeEditar) return
-    if (!window.confirm('Montar de novo a 2026 pelos atendimentos do DM e pelo dossiê? Os registros que você editou ou lançou à mão ficam como estão.')) return
-    setCarregando(true)
-    await fetch('/api/dm/historico', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ temporada: '2026', acao: 'reconstruir' }) })
-    carregar()
-  }
-
   const termo = busca.trim().toLowerCase()
   const filtrados = useMemo(() => dados.registros.filter(r =>
     (grav === 'todas' || r.gravidade === grav) &&
@@ -162,15 +154,15 @@ export default function TabHistorico({ getPhotoUrl, players, podeEditar }) {
 
   const totalDias = filtrados.reduce((s, r) => s + (r.dias_fora || 0), 0)
   const graves = filtrados.filter(r => r.gravidade === 'grave').length
-  const abertos = dados.abertos.filter(c => !termo || String(c.jogador || '').toLowerCase().includes(termo))
+  const abertos = dados.abertos.filter(c => !termo || [c.jogador, c.hd_texto, c.diagnostico, c.parte_corporal].some(v => String(v || '').toLowerCase().includes(termo)))
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-lg border border-[var(--gfc-border)] bg-white p-0.5">
-          {TEMPORADAS.map(t => (
-            <button key={t.id} onClick={() => setTemporada(t.id)}
-              className={`rounded-md px-3 py-1.5 text-[13px] font-medium ${temporada === t.id ? 'bg-[#0A1912] text-white' : 'text-[#41524A] hover:text-green-700'}`}>{t.label}</button>
+          {temporadas.map(t => (
+            <button key={t} onClick={() => setTemporada(t)}
+              className={`rounded-md px-3 py-1.5 text-[13px] font-medium ${temporada === t ? 'bg-[#0A1912] text-white' : 'text-[#41524A] hover:text-green-700'}`}>Temporada {t}</button>
           ))}
         </div>
         <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar atleta, lesão ou região" aria-label="Buscar no histórico"
@@ -187,38 +179,23 @@ export default function TabHistorico({ getPhotoUrl, players, podeEditar }) {
 
       {!carregando && !erro && (
         <div className="flex flex-wrap gap-x-8 gap-y-2 rounded-xl border border-[var(--gfc-border)] bg-white px-5 py-3.5 text-[13px] text-[var(--gfc-text-2)]">
-          <span><strong className="mr-1 text-[20px] font-bold tabular-nums text-[#0A1912]">{filtrados.length}</strong>lesões registradas</span>
-          <span><strong className="mr-1 text-[20px] font-bold tabular-nums text-[#0A1912]">{atletas.length}</strong>atletas</span>
+          {temporada === temporadaAtual && <span><strong className="mr-1 text-[20px] font-bold tabular-nums text-[#0A1912]">{abertos.length}</strong>casos em andamento</span>}
+          <span><strong className="mr-1 text-[20px] font-bold tabular-nums text-[#0A1912]">{filtrados.length}</strong>casos no histórico</span>
+          <span><strong className="mr-1 text-[20px] font-bold tabular-nums text-[#0A1912]">{atletas.length}</strong>atletas no histórico</span>
           <span><strong className="mr-1 text-[20px] font-bold tabular-nums text-[#0A1912]">{totalDias}</strong>dias fora no total</span>
           <span><strong className="mr-1 text-[20px] font-bold tabular-nums text-red-700">{graves}</strong>graves</span>
         </div>
       )}
 
-      {abertos.length > 0 && (
-        <section>
-          <h3 className="mb-2 text-[14px] font-semibold text-[#0A1912]">Ainda no DM nesta temporada</h3>
-          <div className="flex flex-wrap gap-2">
-            {abertos.map(c => (
-              <div key={c.id} className="flex items-center gap-2.5 rounded-lg border border-[var(--gfc-border)] bg-white py-2 pl-2 pr-3.5">
-                <Foto nome={c.jogador} url={getPhotoUrl(c.atleta_id)} size={30} />
-                <div className="text-[12.5px] leading-tight">
-                  <p className="font-semibold text-[#0A1912]"><AtletaLink id={c.atleta_id}>{c.jogador}</AtletaLink></p>
-                  <p className="text-[var(--gfc-text-2)]">{c.hd_texto || c.diagnostico || 'Sem diagnóstico'}{c.data_lesao ? `, desde ${fmt(c.data_lesao)}` : ''}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <p className="mt-1.5 text-[12px] text-[var(--gfc-text-2)]">Entram no histórico quando recebem alta na aba Atletas em Tratamento.</p>
-        </section>
-      )}
+      {!carregando && !erro && <CasosEmAcompanhamento casos={abertos} getPhotoUrl={getPhotoUrl} />}
 
       {carregando ? (
         <p className="py-10 text-center text-[13px] text-[var(--gfc-text-2)]">Carregando o histórico…</p>
       ) : erro ? (
         <EmptyState title="Não foi possível carregar o histórico">{erro}</EmptyState>
       ) : !atletas.length ? (
-        <EmptyState icon="dm" title={dados.registros.length ? 'Nada encontrado com esse filtro' : 'Nenhuma lesão registrada nesta temporada'}>
-          {dados.registros.length ? 'Limpe a busca ou troque a gravidade.' : 'Os casos aparecem aqui quando o atleta recebe alta. Também dá para lançar um registro à mão.'}
+        <EmptyState icon="dm" title={dados.registros.length ? 'Nenhum caso encerrado com esse filtro' : 'Nenhum caso encerrado registrado nesta temporada'}>
+          {dados.registros.length ? 'Limpe a busca ou troque a gravidade.' : 'Quando o DM registra a alta, o caso passa para o histórico com suas datas e informações clínicas.'}
         </EmptyState>
       ) : (
         <div className="space-y-3">
@@ -246,6 +223,7 @@ export default function TabHistorico({ getPhotoUrl, players, podeEditar }) {
                           {r.cirurgia && <span className="rounded bg-[#0A1912] px-1.5 py-0.5 text-[11px] font-semibold text-white">Cirurgia</span>}
                           {[r.parte_corporal, r.membro].filter(Boolean).join(', ')}
                         </p>
+                        {r.conduta && <p className="mt-1 text-[12px] text-[var(--gfc-text-2)]">{r.conduta}</p>}
                         {r.observacoes && <p className="mt-1 text-[12px] text-[var(--gfc-text-2)]">{r.observacoes}</p>}
                       </div>
                       <p className="text-[12.5px] tabular-nums text-[#41524A]">{inicio || 'Sem data'}<span className="text-[var(--gfc-text-2)]"> até </span>{alta || (r.data_alta === null && r.origem === 'dossie' ? 'em recuperação' : 'sem alta')}</p>

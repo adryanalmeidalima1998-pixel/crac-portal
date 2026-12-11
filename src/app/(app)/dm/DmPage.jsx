@@ -5,6 +5,8 @@ import { Page, PageHeader, Tabs, Button, Stat, EmptyState } from '@/gfc/kit'
 import { urlFotoAtleta } from '@/lib/futebol/fotos'
 import { PhotoSelectorModal } from '@/gfc/photos/PhotoSelectorModal'
 import TabHistorico from './TabHistorico'
+import CasosEmAcompanhamento from './CasosEmAcompanhamento'
+import { hojeBR } from '@/lib/periodo'
 
 const STYLE = `
   .bc { font-family: 'Barlow Condensed', sans-serif; }
@@ -1115,7 +1117,7 @@ function PlayerSearchInput({ value, onChange, onSelect, players, getPhotoUrl, pl
 }
 
 // ─── CARD DE CASO ─────────────────────────────────────────────────────────────
-function CaseCard({ c, getPhotoUrl, onEdit, onDelete, onPhotoClick, podeEditar }) {
+function CaseCard({ c, getPhotoUrl, onEdit, onDelete, onRegistrar, onPhotoClick, podeEditar }) {
   const cfg = STATUS_CFG[c.status] || DEFAULT_STATUS_CFG
   const stageCls = ESTAGIO_COLORS[c.estagio] || 'bg-gray-100 text-gray-600'
   const photoUrl = getPhotoUrl(c.atleta_id)
@@ -1124,7 +1126,7 @@ function CaseCard({ c, getPhotoUrl, onEdit, onDelete, onPhotoClick, podeEditar }
   const daysLabel = returnDays===null ? null : returnDays<0 ? `${Math.abs(returnDays)}d atraso` : returnDays===0 ? 'Retorna hoje' : `${returnDays}d p/ retorno`
   const daysColor = returnDays===null ? '' : returnDays<=0 ? 'text-red-600' : returnDays<=7 ? 'text-amber-600' : 'text-green-600'
   const [confirming, setConfirming] = useState(false)
-  const [alta, setAlta] = useState(() => new Date().toLocaleDateString('en-CA'))
+  const [alta, setAlta] = useState(() => hojeBR().iso)
 
   const tone = { Tratamento: 'bg-red-50 text-red-700', Recovery: 'bg-amber-50 text-amber-700', 'Manutenção': 'bg-sky-50 text-sky-700' }[c.status] || 'bg-[#EEF2EF] text-[#41524A]'
   const bar = { Tratamento: 'bg-red-500', Recovery: 'bg-amber-500', 'Manutenção': 'bg-sky-500' }[c.status] || 'bg-[#A3B1A9]'
@@ -1176,11 +1178,14 @@ function CaseCard({ c, getPhotoUrl, onEdit, onDelete, onPhotoClick, podeEditar }
         {c.observacoes && <p className="text-[12px] italic text-[var(--gfc-text-2)]">{c.observacoes}</p>}
       </div>
 
-      {podeEditar && <div className="mt-auto flex gap-2 border-t border-[#EEF2EF] px-5 py-3">
+      {podeEditar && <div className="mt-auto border-t border-[#EEF2EF] px-5 py-3 space-y-2">
+        <button onClick={() => onRegistrar(c)} className="w-full rounded-lg bg-[#075a87] py-2 text-[13px] font-semibold text-white">Registrar atendimento</button>
+        <div className="flex gap-2">
         <button onClick={() => onEdit(c)} className="flex-1 rounded-lg border border-[var(--gfc-border)] py-1.5 text-[13px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">Editar</button>
         {confirming ? null : (
           <button data-escrita onClick={() => setConfirming(true)} aria-label="Dar alta ou remover caso" className="rounded-lg border border-[var(--gfc-border)] px-3 py-1.5 text-[13px] text-[#41524A] hover:border-green-300 hover:text-green-700">Dar alta</button>
         )}
+        </div>
       </div>}
       {podeEditar && confirming && (
         <div className="border-t border-[#EEF2EF] bg-[#F6F8F7] px-5 py-3 text-[12.5px]">
@@ -1340,13 +1345,13 @@ function LogFormModal({ logForm, setLogForm, players, getPhotoUrl, onClose, onSa
         <FormField label="Local da Queixa">
           <select value={logForm.local_queixa} onChange={e => setLogForm(f => ({ ...f, local_queixa: e.target.value }))} className="input-field">
             <option value="">Selecione...</option>
-            {PARTES_CORPO.map(p => <option key={p}>{p}</option>)}
+            {[...new Set([...PARTES_CORPO, ...(logForm.local_queixa ? [logForm.local_queixa] : [])])].map(p => <option key={p}>{p}</option>)}
           </select>
         </FormField>
         <FormField label="Membro Afetado">
           <select value={logForm.membro_afetado} onChange={e => setLogForm(f => ({ ...f, membro_afetado: e.target.value }))} className="input-field">
             <option value="">Selecione...</option>
-            {MEMBROS_AFETADOS.map(m => <option key={m}>{m}</option>)}
+            {[...new Set([...MEMBROS_AFETADOS, ...(logForm.membro_afetado ? [logForm.membro_afetado] : [])])].map(m => <option key={m}>{m}</option>)}
           </select>
         </FormField>
         <FormField label="HD (Hipótese Diagnóstica)" span>
@@ -1610,7 +1615,7 @@ function RelatorioPrint({ logsDodia, cases, data, periodo, modelo }) {
 }
 
 // ─── LOGS TABLE ───────────────────────────────────────────────────────────────
-function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading, podeEditar }) {
+function LogsTable({ logs, cases, getPhotoUrl, onDelete, onEdit, onNewLog, onRegistrar, loading, podeEditar }) {
   const [filterDate, setFilterDate] = useState('')
   const [filterTipo, setFilterTipo] = useState('')
   const [filterPeriodo, setFilterPeriodo] = useState('')
@@ -1785,7 +1790,16 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading, pod
 
       {loading && <div className="flex items-center justify-center py-20"><div className="w-8 h-8 border-2 border-red-500 border-t-transparent rounded-full animate-spin" /></div>}
 
-      {!loading && filtered.length === 0 && (
+      {!loading && logs.length === 0 && cases.length > 0 && (
+        <div className="mb-4 space-y-3">
+          <div className="rounded-xl border border-[var(--gfc-border)] bg-white p-4">
+            <p className="text-[14px] font-semibold">Nenhum atendimento diário lançado</p>
+            <p className="mt-1 text-[12px] text-[var(--gfc-text-2)]">{podeEditar ? "Registre os atendimentos realizados a partir dos casos abaixo. Eles aparecerão na tabela e no relatório diário." : "Os atendimentos realizados aparecerão aqui quando forem lançados pela equipe do DM."}</p>
+          </div>
+          <CasosEmAcompanhamento casos={cases} getPhotoUrl={getPhotoUrl} onRegistrar={podeEditar ? onRegistrar : undefined} />
+        </div>
+      )}
+      {!loading && filtered.length === 0 && (logs.length > 0 || cases.length === 0) && (
         <div className="bg-white border-2 border-dashed border-gray-200 rounded-2xl p-16 flex flex-col items-center">
           <p className="text-4xl mb-3">📋</p>
           <p className="bc text-xl font-black uppercase text-gray-400">
@@ -2277,7 +2291,7 @@ function TabGraficos({ logs, cases }) {
 
 
 // ─── PÁGINA PRINCIPAL ─────────────────────────────────────────────────────────
-export default function DmPage({ podeEditar }) {
+export default function DmPage({ podeEditar, temporadas, temporadaAtual }) {
   const [tab,          setTab]          = useState(0)
   const [cases,        setCases]        = useState([])
   const [logs,         setLogs]         = useState([])
@@ -2285,6 +2299,7 @@ export default function DmPage({ podeEditar }) {
   const atletasPorId = useMemo(() => new Map(players.map(p => [p.id, p])), [players])
   const getPhotoUrl = atletaId => urlFotoAtleta(atletasPorId.get(atletaId)?.foto_id)
   const [loading,      setLoading]      = useState(true)
+  const [erroCarga,    setErroCarga]    = useState('')
   const [showCaseForm, setShowCaseForm] = useState(false)
   const [showLogForm,  setShowLogForm]  = useState(false)
   const [caseForm,     setCaseForm]     = useState(emptyCase())
@@ -2302,17 +2317,20 @@ export default function DmPage({ podeEditar }) {
   // ── CARGA ──────────────────────────────────────────────────────────────────
   async function loadAll() {
     setLoading(true)
+    setErroCarga('')
     try {
       const [dmRes, squadRes] = await Promise.all([
         fetch('/api/dm'),
         fetch('/api/squad'),
       ])
+      if (!dmRes.ok || !squadRes.ok) throw new Error('Não foi possível carregar os dados do DM.')
       const dmData    = await dmRes.json()
       const squadData = await squadRes.json()
       setCases(dmData.cases || [])
       setLogs(dmData.logs   || [])
       setPlayers(squadData.players || [])
     } catch (err) {
+      setErroCarga('Não foi possível carregar os dados do DM. Tente novamente.')
       console.error('[DM] Erro ao carregar:', err)
     } finally {
       setLoading(false)
@@ -2322,7 +2340,7 @@ export default function DmPage({ podeEditar }) {
   useEffect(() => { loadAll() }, [])
 
   useEffect(() => {
-    const hoje = new Date().toISOString().slice(0,10)
+    const hoje = hojeBR().iso
     setCaseForm(f => ({ ...f, data_entrada: f.data_entrada || hoje }))
     setLogForm(f  => ({ ...f, data: f.data || hoje }))
     setRelData(hoje)
@@ -2346,10 +2364,28 @@ export default function DmPage({ podeEditar }) {
     finally { setSaving(false) }
   }
 
+  function novoAtendimento(caso) {
+    if (!podeEditar) return
+    const atleta = caso ? atletasPorId.get(caso.atleta_id) : undefined
+    setEditLogId(null)
+    setLogForm({
+      ...emptyLog(), data: hojeBR().iso,
+      atleta_id: caso?.atleta_id ?? null,
+      jogador: caso?.jogador ?? '',
+      posicao: atleta?.posicao ?? '',
+      pe_dominante: atleta?.pe_dominante ?? '',
+      local_queixa: caso?.parte_corporal ?? '',
+      membro_afetado: caso?.membro ?? '',
+      hd: caso ? buildHD(caso) === '—' ? '' : buildHD(caso) : '',
+      tipo_trabalho: TIPOS_TRABALHO.includes(caso?.status) ? caso.status : '',
+    })
+    setShowLogForm(true)
+  }
+
   // ── SALVAR LOG ─────────────────────────────────────────────────────────────
   async function saveLog() {
     if (!podeEditar) return
-    if (!logForm.jogador?.trim()) return
+    if (!logForm.jogador?.trim() || !logForm.data) { alert('Informe o atleta e a data do atendimento.'); return }
     setSaving(true)
     try {
       const url    = editLogId ? `/api/dm/${editLogId}` : '/api/dm'
@@ -2359,7 +2395,7 @@ export default function DmPage({ podeEditar }) {
       if (!res.ok) throw new Error(data.error)
       if (method === 'PUT') setLogs(prev => prev.map(l => Number(l.id)===Number(editLogId) ? data.log : l))
       else setLogs(prev => [data.log,...prev])
-      setShowLogForm(false); setLogForm(emptyLog()); setEditLogId(null)
+      setShowLogForm(false); setLogForm(emptyLog()); setEditLogId(null); setTab(2)
     } catch (e) { alert('Erro ao salvar: '+e.message) }
     finally { setSaving(false) }
   }
@@ -2441,7 +2477,7 @@ export default function DmPage({ podeEditar }) {
       <style>{STYLE}</style>
       <Page wide className="dm-font">
         <PageHeader title="Departamento médico" subtitle={podeEditar ? undefined : "Somente consulta"}
-          actions={podeEditar ? <Button icon="mais" onClick={() => { setCaseForm(emptyCase()); setEditId(null); setShowCaseForm(true) }}>Novo caso</Button> : null}>
+          actions={podeEditar ? <Button icon="mais" onClick={() => { setCaseForm({...emptyCase(), data_entrada: hojeBR().iso}); setEditId(null); setShowCaseForm(true) }}>Novo caso</Button> : null}>
           <div className="dm-resumo grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Stat icon="dm" label="Total no DM" value={cases.length} tone="slate" />
             <Stat icon="alerta" label="Tratamento" value={statusCount['Tratamento'] || 0} tone="red" />
@@ -2450,6 +2486,8 @@ export default function DmPage({ podeEditar }) {
           </div>
           <Tabs items={TABS.map((t, i) => ({ id: i, label: t }))} value={tab} onChange={setTab} />
         </PageHeader>
+
+          {erroCarga && <div className="alert alert-error" role="alert">{erroCarga} <button onClick={loadAll} className="btn btn-ghost btn-sm">Tentar novamente</button></div>}
 
           {/* ── RELATÓRIO DIÁRIO ── */}
           {tab===0 && (
@@ -2470,7 +2508,7 @@ export default function DmPage({ podeEditar }) {
 
               {loading && <div className="flex items-center justify-center py-20"><div className="w-8 h-8 border-2 border-red-500 border-t-transparent rounded-full animate-spin" /></div>}
 
-              {!loading && filteredCases.length===0 && (
+              {!loading && !erroCarga && filteredCases.length===0 && (
                 <EmptyState icon="dm" title={filterStatus==='Todos' ? 'Nenhum atleta no DM' : `Nenhum atleta em ${filterStatus}`} />
               )}
 
@@ -2491,7 +2529,7 @@ export default function DmPage({ podeEditar }) {
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                           {group.map(c => (
                             <CaseCard key={c.id} c={c} getPhotoUrl={getPhotoUrl}
-                              onEdit={editCase} onDelete={deleteCase} podeEditar={podeEditar}
+                              onEdit={editCase} onDelete={deleteCase} onRegistrar={novoAtendimento} podeEditar={podeEditar}
                               onPhotoClick={podeEditar && atletasPorId.has(c.atleta_id) ? setPhotoModal : undefined} />
                           ))}
                         </div>
@@ -2507,12 +2545,14 @@ export default function DmPage({ podeEditar }) {
           {tab===2 && (
             <LogsTable
               logs={logs}
+              cases={cases}
+              onRegistrar={novoAtendimento}
               podeEditar={podeEditar}
               getPhotoUrl={getPhotoUrl}
               onDelete={deleteLog}
               onEdit={editLog}
-              onNewLog={() => { setEditLogId(null); setLogForm({...emptyLog(), data: new Date().toISOString().slice(0,10)}); setShowLogForm(true) }}
-              loading={loading}
+              onNewLog={() => novoAtendimento()}
+              loading={loading || !!erroCarga}
             />
           )}
 
@@ -2618,7 +2658,7 @@ export default function DmPage({ podeEditar }) {
 
           {/* ── STATUS RECUPERAÇÃO ── */}
           {tab===1 && (
-            <TabHistorico getPhotoUrl={getPhotoUrl} players={players} podeEditar={podeEditar} />
+            <TabHistorico getPhotoUrl={getPhotoUrl} players={players} podeEditar={podeEditar} temporadas={temporadas} temporadaAtual={temporadaAtual} />
           )}
 
           {tab===5 && (
