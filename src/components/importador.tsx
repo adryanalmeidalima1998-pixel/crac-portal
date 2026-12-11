@@ -38,7 +38,7 @@ async function sha256(file: File) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function Importador() {
+export function Importador({ anoInicial, anos }: { anoInicial?: number; anos: number[] }) {
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [hash, setHash] = useState("");
   const [abas, setAbas] = useState<Aba[]>([]);
@@ -166,7 +166,7 @@ export function Importador() {
       )}
 
       {etapa >= 2 && folha && arquivo && (
-        <FolhaImport arquivo={arquivo.name} hash={hash} meses={folha.meses} plano={folha.plano} bicho={folha.bicho} abas={abas} onGenerico={() => setFolha(null)} />
+        <FolhaImport anoInicial={anoInicial} anos={anos} arquivo={arquivo.name} hash={hash} meses={folha.meses} plano={folha.plano} bicho={folha.bicho} abas={abas} onGenerico={() => setFolha(null)} />
       )}
 
       {etapa >= 2 && !folha && aba && map && (

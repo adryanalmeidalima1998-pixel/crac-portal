@@ -1,3 +1,5 @@
+import { SeletorTemporada } from "@/components/temporada-financeira";
+import { temporadaFinanceira } from "@/server/finance/temporadas";
 import Link from "next/link";
 import { Barras } from "@/components/graficos";
 import { COR_GRUPO } from "@/lib/cores";
@@ -13,19 +15,22 @@ import { detalheMes, resumoMeses, type ItemFolha } from "@/server/folha/consulta
 
 export const metadata = { title: "Folha e custos" };
 
-export default async function Folha({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
+export default async function Folha({ searchParams }: { searchParams: Promise<{ mes?: string; temporada?: string }> }) {
   const u = await exigirUsuario();
-  const meses = await resumoMeses();
+  const sp = await searchParams;
+  const temporada = await temporadaFinanceira(sp);
+  const meses = await resumoMeses(temporada.ano);
+  const abrirMes = `/folha/novo-mes?temporada=${temporada.ano}`;
   if (!meses.length)
     return (
       <>
         <PageHead titulo="Folha e custos" kicker="Custo mensal de pessoal e despesas fixas" />
-        <Vazio titulo="Nenhuma folha no portal ainda">
-          {podeEditar(u) && <div className="toolbar"><Link className="btn" href="/folha/novo-mes">Abrir o primeiro mês</Link><Link className="btn btn-ghost" href="/importar">Importar a planilha antiga</Link></div>}
+        <SeletorTemporada base="/folha" temporada={temporada} />
+        <Vazio titulo="Nenhuma folha lançada para esta temporada">
+          {podeEditar(u) && <div className="toolbar"><Link className="btn" href={abrirMes}>Abrir o primeiro mês</Link><Link className="btn btn-ghost" href={`/importar?temporada=${temporada.ano}`}>Importar planilha</Link></div>}
         </Vazio>
       </>
     );
-  const sp = await searchParams;
   const atual = meses.find((m) => m.competencia === sp.mes) ?? meses[meses.length - 1];
   const d = (await detalheMes(atual.competencia))!;
   const editor = podeEditar(u);
@@ -38,10 +43,11 @@ export default async function Folha({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <PageHead titulo="Folha e custos" kicker={`${mesLongo(atual.competencia)} · ${d.origem === "portal" ? "lançado no portal" : "importado da planilha antiga"}`}>
-        {editor && <Link className="btn btn-ghost" href="/folha/novo-mes">Abrir mês</Link>}
+        {editor && <Link className="btn btn-ghost" href={abrirMes}>Abrir mês</Link>}
         <Link className="btn btn-ghost" href={`/indicadores?mes=${atual.competencia}`}>Indicadores do mês</Link>
         <a className="btn" href={`/api/pdf/mes?mes=${atual.competencia}`} target="_blank" rel="noopener">PDF do mês</a>
       </PageHead>
+      <SeletorTemporada base="/folha" temporada={temporada} />
       <div className="card toolbar no-print" style={{ marginBottom: 14, padding: 12 }}>
         {meses.map((m) => (
           <Link key={m.competencia} className="chip" aria-current={m.competencia === atual.competencia ? "true" : undefined} href={`/folha?mes=${m.competencia}`}>

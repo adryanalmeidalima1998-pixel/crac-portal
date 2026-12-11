@@ -1,10 +1,11 @@
+import { SeletorTemporada } from "@/components/temporada-financeira";
+import { temporadaFinanceira } from "@/server/finance/temporadas";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormGer } from "@/components/gerencial-forms";
 import { FiltroPeriodo, Kpi, PageHead } from "@/components/ui";
 import { GRUPOS } from "@/lib/folha/planilha";
 import { mesCurto, moeda } from "@/lib/format";
-import { resolverPeriodo } from "@/lib/periodo";
 import { exigirUsuario } from "@/server/auth";
 import { movimentos, nomesCadastro, podeGerencial } from "@/server/finance/gerencial";
 import { custoPessoalAgregado, mapaFolha } from "@/server/finance/orcamento";
@@ -15,7 +16,8 @@ export default async function Custos({ searchParams }: { searchParams: Promise<R
   const u = await exigirUsuario();
   if (!podeGerencial(u, "ver")) notFound();
   const sp = await searchParams;
-  const p = resolverPeriodo(sp);
+  const temporada = await temporadaFinanceira(sp);
+  const p = temporada.periodo;
   const [movs, nomes, folha, mapa] = await Promise.all([movimentos(), nomesCadastro(), custoPessoalAgregado(p.de, p.ate), mapaFolha()]);
   const sel = movs.filter((m) => m.tipo === "despesa" && m.competencia >= `${p.de.slice(0, 7)}-01` && m.competencia <= `${p.ate.slice(0, 7)}-01`);
   const porCc = new Map<string, { comprometido: number; realizado: number }>();
@@ -38,7 +40,8 @@ export default async function Custos({ searchParams }: { searchParams: Promise<R
   return (
     <>
       <PageHead titulo="Custos por centro" kicker="Compras, títulos, previstos e folha por centro de custo, sem dados individuais" />
-      <FiltroPeriodo base="/financeiro/custos" periodo={p.id} de={p.de} ate={p.ate} />
+      <SeletorTemporada base="/financeiro/custos" temporada={temporada} />
+      <FiltroPeriodo base="/financeiro/custos" temporada={temporada.ano} periodo={p.id} de={p.de} ate={p.ate} />
       <div className="grid grid-3" style={{ marginBottom: 14 }}>
         <Kpi label="Despesa total no período" valor={moeda(totalGeral)} foot="Comprometido + realizado, pela competência" cor="#b42318" />
         <Kpi label="Custo de pessoal (folha)" valor={moeda(custoFolha)} foot={`${meses.length} mês(es) de folha no período`} cor="#063b5c" />

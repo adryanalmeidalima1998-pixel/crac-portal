@@ -5,6 +5,7 @@ type Inicio = {
   titulo: string;
   alertas: string[];
   atalhos: string[];
+  rotulos?: Record<string, string>;
 };
 
 const INICIO: Record<Perfil, Inicio> = {
@@ -26,7 +27,12 @@ const INICIO: Record<Perfil, Inicio> = {
   executivo: {
     titulo: "Gestão do futebol",
     alertas: ["Futebol", "Saúde", "Compras", "Jurídico"],
-    atalhos: ["/futebol/profissional", "/futebol", "/saude/disponibilidade", "/futebol/montagem", "/scouting/monitoramento", "/compras/requisicoes", "/juridico/contratos?tipo=imagem_atleta"],
+    atalhos: ["/futebol/profissional", "/scouting", "/saude/disponibilidade", "/futebol/montagem", "/futebol", "/scouting/monitoramento", "/compras/requisicoes", "/juridico/contratos?tipo=imagem_atleta"],
+    rotulos: {
+      "/futebol/profissional": "Elenco profissional",
+      "/saude/disponibilidade": "DM e disponibilidade",
+      "/futebol/montagem": "Custos do elenco por posição",
+    },
   },
   comissao: {
     titulo: "Programação da comissão técnica",
@@ -89,7 +95,8 @@ export function inicioPorPerfil(perfil: Perfil, temProfissional: boolean) {
   const atalhos = config.atalhos.flatMap((href) => {
     const tela = telas.get(href);
     if (!tela || (!temProfissional && (href === "/futebol" || href === "/futebol/profissional"))) return [];
-    return [href === "/financeiro" ? { ...tela, label: "Painel financeiro" } : tela];
+    const label = config.rotulos?.[href] ?? (href === "/financeiro" ? "Painel financeiro" : tela.label);
+    return [{ ...tela, label }];
   });
   return { titulo: config.titulo, areasDeAlerta: config.alertas, atalhos };
 }

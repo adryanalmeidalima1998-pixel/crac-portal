@@ -1,10 +1,11 @@
+import { SeletorTemporada } from "@/components/temporada-financeira";
+import { temporadaFinanceira } from "@/server/finance/temporadas";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormGer } from "@/components/gerencial-forms";
 import { FiltroPeriodo, Kpi, PageHead, uuidOuNull, Vazio } from "@/components/ui";
 import { ESTAGIOS } from "@/lib/finance/gerencial";
 import { data, moeda } from "@/lib/format";
-import { hojeBR, resolverPeriodo } from "@/lib/periodo";
 import { exigirUsuario } from "@/server/auth";
 import { nomesCadastro, orcamentoComparado, origensDaLinha, podeGerencial } from "@/server/finance/gerencial";
 import { historicoOrcamento } from "@/server/finance/orcamento";
@@ -16,31 +17,35 @@ export default async function Orcamento({ searchParams }: { searchParams: SP }) 
   const u = await exigirUsuario();
   if (!podeGerencial(u, "ver")) notFound();
   const sp = await searchParams;
-  const p = resolverPeriodo(sp);
+  const temporada = await temporadaFinanceira(sp);
+  const p = temporada.periodo;
   const f = { de: p.de, ate: p.ate, centro: uuidOuNull(sp.centro), entidade: uuidOuNull(sp.entidade) };
   const nat = sp.natureza === "sem" ? null : uuidOuNull(sp.natureza);
   const detalhar = sp.natureza !== undefined && f.centro;
   const [cmp, nomes, hist, origens] = await Promise.all([
-    orcamentoComparado(u, f), nomesCadastro(), historicoOrcamento(u, 15),
+    orcamentoComparado(u, f), nomesCadastro(), historicoOrcamento(u, f, 15),
     detalhar ? origensDaLinha(u, { ...f, natureza: nat }) : Promise.resolve(null),
   ]);
   const centros = nomes.listas.centros.map((c) => ({ id: c.id, nome: c.codigo ? `${c.codigo} · ${c.nome}` : c.nome }));
   const tot = cmp.linhas.reduce((a, l) => ({ o: a.o + l.orcado, c: a.c + l.comprometido, r: a.r + l.realizado }), { o: 0, c: 0, r: 0 });
   const podeOrcar = podeGerencial(u, "orcar");
-  const qs = (extra: Record<string, string>) => new URLSearchParams({ de: f.de, ate: f.ate, ...(f.centro ? { centro: f.centro } : {}), ...extra }).toString();
-  const mesAtual = hojeBR().iso.slice(0, 7);
+  const qs = (extra: Record<string, string>) => new URLSearchParams({ temporada: String(temporada.ano), de: f.de, ate: f.ate, ...(f.centro ? { centro: f.centro } : {}), ...(f.entidade ? { entidade: f.entidade } : {}), ...extra }).toString();
+  const mesInicial = temporada.mesPadrao >= f.de.slice(0, 7) && temporada.mesPadrao <= f.ate.slice(0, 7)
+    ? temporada.mesPadrao : f.de.slice(0, 7);
 
   return (
     <>
       <PageHead titulo="Orçamento por centro de custo" kicker="Previsto, comprometido e realizado por centro de custo, natureza e competência">
         <a className="btn btn-ghost" href={`/api/financeiro/gerencial?tipo=orcamento&${qs({})}`}>Exportar Excel</a>
       </PageHead>
-      <FiltroPeriodo base="/financeiro/orcamento" periodo={p.id} de={f.de} ate={f.ate} centro={f.centro} centros={centros} />
+      <SeletorTemporada base="/financeiro/orcamento" temporada={temporada} />
+      <FiltroPeriodo base="/financeiro/orcamento" temporada={temporada.ano} periodo={p.id} de={f.de} ate={f.ate} centro={f.centro} centros={centros} extra={{ entidade: f.entidade ?? undefined }} />
+      {tot.o === 0 && temporada.ano === temporada.atual && <p className="alert" style={{ marginBottom: 14 }}><b>Orçamento a definir</b> · Aguardando o lançamento dos valores do período.</p>}
       <div className="grid grid-4" style={{ marginBottom: 14 }}>
-        <Kpi label="Orçado (previsto)" valor={moeda(tot.o)} cor="#063b5c" />
+        <Kpi label="Orçado (previsto)" valor={tot.o ? moeda(tot.o) : "—"} cor="#063b5c" />
         <Kpi label="Comprometido" valor={moeda(tot.c)} foot="Pedidos a faturar, notas sem título, títulos em aberto e previstos" cor="#986400" />
         <Kpi label="Realizado" valor={moeda(tot.r)} foot="Pago (baixas e lançamentos realizados)" cor="#b42318" />
-        <Kpi label="Saldo do orçamento" valor={<span className={tot.o - tot.c - tot.r < 0 ? "neg" : "pos"}>{moeda(tot.o - tot.c - tot.r)}</span>} foot={tot.o ? `${Math.round(((tot.c + tot.r) / tot.o) * 100)}% usado` : "Sem orçamento lançado no período"} cor="#18181b" />
+        <Kpi label="Saldo do orçamento" valor={tot.o ? <span className={tot.o - tot.c - tot.r < 0 ? "neg" : "pos"}>{moeda(tot.o - tot.c - tot.r)}</span> : "—"} foot={tot.o ? `${Math.round(((tot.c + tot.r) / tot.o) * 100)}% usado` : "Sem orçamento lançado no período"} cor="#18181b" />
       </div>
 
       {origens && (
@@ -77,7 +82,7 @@ export default async function Orcamento({ searchParams }: { searchParams: SP }) 
               {cmp.linhas.map((l) => (
                 <tr key={`${l.centro_custo_id}|${l.natureza_id}`}>
                   <td className="ellipsis">{l.centro}</td><td className="ellipsis">{l.natureza}</td>
-                  <td className="num">{moeda(l.orcado)}</td><td className="num muted">{moeda(l.pedido)}</td><td className="num muted">{moeda(l.sem_titulo + l.titulo_aberto + l.previsto)}</td>
+                  <td className="num">{l.orcado ? moeda(l.orcado) : "—"}</td><td className="num muted">{moeda(l.pedido)}</td><td className="num muted">{moeda(l.sem_titulo + l.titulo_aberto + l.previsto)}</td>
                   <td className="num">{moeda(l.realizado)}</td>
                   <td className="num">{l.centro_custo_id ? <Link href={`/financeiro/orcamento?${qs({ centro: l.centro_custo_id, natureza: l.natureza_id ?? "sem" })}`}><b>{moeda(l.total)}</b></Link> : <b>{moeda(l.total)}</b>}</td>
                   <td className={`num ${l.saldo < 0 ? "neg" : ""}`}>{l.orcado ? moeda(l.saldo) : "-"}{l.uso_pct !== null && <div className="small muted">{l.uso_pct.toLocaleString("pt-BR")}% usado</div>}</td>
@@ -90,7 +95,7 @@ export default async function Orcamento({ searchParams }: { searchParams: SP }) 
 
       <div className="grid grid-2">
         <div className="card">
-          <div className="card-head"><h2>Lançar orçamento</h2><span className="card-note">Mesmo valor para cada mês do intervalo; 0 remove</span></div>
+          <div className="card-head"><h2>Lançar orçamento</h2><span className="card-note">Mesmo valor para cada mês do intervalo. Valor 0 remove a previsão.</span></div>
           {podeOrcar ? (
             <FormGer campos={{ acao: "orcar" }} rotulo="Gravar orçamento">
               <div className="form-row">
@@ -99,8 +104,8 @@ export default async function Orcamento({ searchParams }: { searchParams: SP }) 
               </div>
               <label>Natureza (despesa)<select name="natureza_id" required defaultValue=""><option value="" disabled>Escolha</option>{nomes.listas.naturezas.filter((n) => n.tipo === "despesa").map((n) => <option key={n.id} value={n.id}>{n.nome}</option>)}</select></label>
               <div className="form-row">
-                <label>De (mês)<input type="month" name="de" required defaultValue={mesAtual} /></label>
-                <label>Até (mês)<input type="month" name="ate" required defaultValue={mesAtual} /></label>
+                <label>De (mês)<input type="month" name="de" required key={temporada.ano} min={temporada.inicio.slice(0, 7)} max={temporada.fim.slice(0, 7)} defaultValue={mesInicial} /></label>
+                <label>Até (mês)<input type="month" name="ate" required key={temporada.ano} min={temporada.inicio.slice(0, 7)} max={temporada.fim.slice(0, 7)} defaultValue={mesInicial} /></label>
                 <label>Valor mensal (R$)<input name="valor" inputMode="decimal" required placeholder="0,00" /></label>
               </div>
               <label>Observação<input name="observacao" maxLength={300} placeholder="Ex.: reajuste aprovado em reunião de diretoria" /></label>

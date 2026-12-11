@@ -1,3 +1,4 @@
+import { temporadaFinanceira } from "@/server/finance/temporadas";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement, type ReactElement } from "react";
 import type { DocumentProps } from "@react-pdf/renderer";
@@ -23,7 +24,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ tipo: strin
 
   if (tipo === "executivo") {
     const de = sp.get("de"), ate = sp.get("ate");
-    const d = await dadosExecutivo(de && ym.test(de) ? de : null, ate && ym.test(ate) ? ate : null);
+    const temporada = await temporadaFinanceira({ temporada: sp.get("temporada") ?? undefined, mes: de ?? ate ?? undefined });
+    const d = await dadosExecutivo(de && ym.test(de) ? de : temporada.inicio.slice(0, 7), ate && ym.test(ate) ? ate : temporada.fim.slice(0, 7));
     if (!d.serie.meses.length) return new Response("Ainda não há meses importados nesse período.", { status: 404 });
     doc = createElement(RelatorioExecutivo, { d, gerado }) as unknown as ReactElement<DocumentProps>;
     nome = `crac-executivo-${d.serie.meses[0].competencia}-a-${d.serie.meses.at(-1)!.competencia}.pdf`;
@@ -34,10 +36,11 @@ export async function GET(request: Request, ctx: { params: Promise<{ tipo: strin
     doc = createElement(RelatorioMes, { d, gerado }) as unknown as ReactElement<DocumentProps>;
     nome = `crac-folha-${mes}.pdf`;
   } else if (tipo === "planejamento") {
-    const d = await dadosPlanejamento();
+    const { ano } = await temporadaFinanceira({ temporada: sp.get("temporada") ?? undefined });
+    const d = await dadosPlanejamento(ano);
     if (!d) return new Response("O estudo da temporada ainda não foi importado.", { status: 404 });
     doc = createElement(RelatorioPlanejamento, { d, gerado }) as unknown as ReactElement<DocumentProps>;
-    nome = "crac-planejamento-temporada.pdf";
+    nome = `crac-planejamento-${ano}.pdf`;
   } else {
     return new Response("Relatório desconhecido.", { status: 404 });
   }

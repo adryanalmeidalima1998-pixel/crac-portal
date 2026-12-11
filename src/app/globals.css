@@ -116,7 +116,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .badge-alerta { color: var(--danger); background: var(--danger-soft); }
 .badge-muted { color: var(--muted); background: #f4f4f5; }
 .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 11px; font-weight: 800; color: #52525b; background: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: 0.03em; }
-.chip[aria-current="true"] { background: #18181b; border-color: #18181b; color: #fff; }
+.chip[aria-current="true"], .chip[aria-current="page"] { background: #18181b; border-color: #18181b; color: #fff; }
 
 .alert { padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.88rem; }
 .alert-error { background: var(--danger-soft); color: var(--danger); border: 1px solid #f5c2bd; }

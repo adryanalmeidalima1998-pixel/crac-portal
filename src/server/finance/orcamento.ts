@@ -55,13 +55,20 @@ export async function orcar(u: Usuario, entrada: z.input<typeof LinhaOrcada>) {
   });
 }
 
-export async function historicoOrcamento(u: Usuario, limite = 30) {
+export async function temOrcamento(u: Usuario, de: string, ate: string) {
+  exigirGerencial(u, "ver");
+  const [r] = await query<{ existe: boolean }>("SELECT EXISTS(SELECT 1 FROM fin_orcamento WHERE competencia BETWEEN $1 AND $2 AND valor > 0) existe", [de, ate]);
+  return r.existe;
+}
+
+export async function historicoOrcamento(u: Usuario, f: { de: string; ate: string }, limite = 30) {
   exigirGerencial(u, "ver");
   return query<{ competencia: string; centro: string; natureza: string; valor_anterior: number | null; valor_novo: number | null; usuario: string | null; criado_em: string; motivo: string | null }>(
     `SELECT h.competencia::text competencia, COALESCE(cc.codigo || ' · ', '') || cc.nome centro, n.nome natureza, h.valor_anterior::float valor_anterior, h.valor_novo::float valor_novo,
             us.nome usuario, to_char(h.criado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') criado_em, h.motivo
      FROM fin_orcamento_historico h JOIN centros_custo cc ON cc.id = h.centro_custo_id JOIN categorias n ON n.id = h.natureza_id LEFT JOIN usuarios us ON us.id = h.usuario_id
-     ORDER BY h.id DESC LIMIT $1`, [limite]);
+     WHERE h.competencia BETWEEN date_trunc('month', $1::date)::date AND $2::date
+     ORDER BY h.id DESC LIMIT $3`, [f.de, f.ate, limite]);
 }
 
 // ---------------------------------------------------------------- folha e custos
