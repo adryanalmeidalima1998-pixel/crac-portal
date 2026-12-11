@@ -22,7 +22,8 @@
   .topbar-brand { flex: none; }
   .topbar-brand img { width: 25px; height: 32px; }
   .topbar .modsel { flex: 1; }
-  .topbar .modsel-btn { min-height: 40px; max-width: none; padding-inline: 8px; }
+  .topbar .modsel-btn { min-height: 40px; max-width: none; justify-content: space-between; gap: 4px; padding-inline: 6px; font-size: 11px; }
+  .topbar .modsel-btn svg { width: 14px; height: 14px; }
   .topbar .topbar-icon, .topbar .busca-btn { width: 40px; height: 40px; }
   .topbar .busca-btn { flex-basis: 40px; }
   .topbar form .btn { min-height: 40px; padding-inline: 8px; }
@@ -111,4 +112,12 @@
   .elenco-acoes .elenco-acao-icone { display: grid; flex: none; width: 38px; place-items: center; }
   .elenco-acoes .elenco-acao-icone > span { display: none; }
   .elenco-acoes .elenco-icone-mobile { display: block; }
+
+  .erp .seletor-fotos { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+  .erp .seletor-fotos-painel { max-height: min(90dvh, 100%); overflow-y: auto; }
+  .erp .seletor-fotos :is(.seletor-fotos-cabecalho, .seletor-fotos-envio, .seletor-fotos-busca, .seletor-fotos-area, .seletor-fotos-rodape) { padding: 9px; }
+  .seletor-fotos-cabecalho h2 { font-size: 1.05rem; }
+  .erp .seletor-fotos .seletor-fotos-area { min-height: 112px; overscroll-behavior: contain; }
+  .erp .seletor-fotos .seletor-fotos-grade { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 6px; }
+  .seletor-fotos-grade button { min-width: 0; overflow-wrap: anywhere; }
 }
