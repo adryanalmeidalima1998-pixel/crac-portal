@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, ChevronDown, Home, Menu, Search, X } from "lucide-react";
 import { ICONES } from "./icones";
+import { LinkInstalarApp } from "./instalar-app";
 import { moduloDaRota, type Modulo } from "@/lib/modulos";
 
 type Usuario = { nome: string; perfil: string };
@@ -41,7 +42,7 @@ export function Casca({ modulos, usuario, pendencias, sair, children }: {
         </Link>
         <div className="modsel">
           <button className="modsel-btn" onClick={() => setSeletor((v) => !v)} aria-haspopup="menu" aria-expanded={seletor}>
-            {atual ? atual.nome : "Início"} <ChevronDown aria-hidden />
+            <span>{atual ? atual.nome : "Início"}</span> <ChevronDown aria-hidden />
           </button>
           {seletor && (
             <div className="modsel-menu" role="menu">
@@ -54,6 +55,7 @@ export function Casca({ modulos, usuario, pendencias, sair, children }: {
                   </Link>
                 );
               })}
+              <LinkInstalarApp menu aoAbrir={() => setSeletor(false)} />
             </div>
           )}
         </div>

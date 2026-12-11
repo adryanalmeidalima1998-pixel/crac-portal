@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth-forms";
+import { LinkInstalarApp } from "@/components/instalar-app";
 import { usuarioAtual } from "@/server/auth";
 
 export const metadata = { title: "Entrar" };
@@ -16,6 +17,7 @@ export default async function LoginPage() {
           <p className="muted small">Clube Recreativo e Atlético Catalano</p>
         </div>
         <LoginForm />
+        <LinkInstalarApp />
       </div>
     </main>
   );
