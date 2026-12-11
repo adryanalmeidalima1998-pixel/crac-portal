@@ -13,7 +13,7 @@ export const FIELD_SLOTS = [
   { id: "ME", label: "Médio esquerdo" },
   { id: "MD", label: "Médio direito" },
   { id: "EE", label: "Extremo esquerdo" },
-  { id: "MEIA", label: "Meia" },
+  { id: "MEIA", label: "Meia ofensivo" },
   { id: "ED", label: "Extremo direito" },
   { id: "CA", label: "Centroavante" },
 ] as const;

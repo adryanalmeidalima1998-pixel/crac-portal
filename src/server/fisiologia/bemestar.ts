@@ -3,6 +3,7 @@ import { z } from "zod";
 import { one, query, transaction } from "../db";
 import type { Usuario } from "../auth";
 import { cargaInterna, faixaBemEstar, lerPlanilhaBemEstar, notaBemEstar, type Faixa, type RespostaPlanilha } from "@/lib/fisiologia/regras";
+import { notaCrac, type ProntidaoCrac } from "@/lib/fisiologia/formulario-crac";
 import { ErroFis, UUID, atletasFis, exigirAtleta, exigirFis, guardarApelido, historicoFis, podeFis, sugerirAtletas } from "./comum";
 import { hashDe } from "./gps";
 
@@ -111,9 +112,13 @@ export async function confirmarPlanilha(u: Usuario, id: string, mapa: Record<str
 
 export type LinhaDia = {
   atleta_id: number; nome: string; equipe: string | null;
-  pre: { nota: number; faixa: Faixa; sono: number | null; horas_sono: number | null; recuperacao: number | null; urina: number | null; dor: number | null; dor_local: string | null; gastro: string | null; peso: number | null } | null;
+  pre: { nota: number | null; faixa: Faixa | null; sono: number | null; horas_sono: number | null; recuperacao: number | null; urina: number | null; dor: number | null; dor_local: string | null; gastro: string | null; peso: number | null; crac: ProntidaoCrac | null } | null;
   pos: { pse: number | null; duracao_min: number | null; carga: number | null; dor: number | null; dor_local: string | null; peso: number | null } | null;
 };
+const cargaDoRegistro = (r: { pse: number | null; origem: string }, duracao: number | null) =>
+  r.origem === "google"
+    ? (r.pse !== null && duracao !== null ? Number((r.pse * duracao).toFixed(2)) : null)
+    : cargaInterna(r.pse, duracao);
 /**
  * Respostas do dia por atleta. Quem tem "bem_estar" (fisiologia, saúde, administrador) vê cada resposta; a comissão
  * e o executivo veem só a nota, a faixa (Apto, Atenção, Crítico), a PSE e a carga: dor, local, sintomas e peso
@@ -128,24 +133,25 @@ export async function bemEstarDoDia(u: Usuario, data: string, equipe?: string | 
   if (v) { p.push(v); w += ` AND b.atleta_id = ANY($${p.length}::int[])`; }
   if (equipe && UUID.test(equipe)) { p.push(equipe); w += ` AND vv.equipe_id = $${p.length}`; }
   const rows = await query<{ atleta_id: number; nome: string; equipe: string | null; momento: "pre" | "pos"; sono: number | null; horas_sono: number | null; recuperacao: number | null; urina: number | null;
-    dor: number | null; dor_local: string | null; gastro: string | null; peso: number | null; pse: number | null; duracao_min: number | null; gps_min: number | null }>(
+    dor: number | null; dor_local: string | null; gastro: string | null; peso: number | null; pse: number | null; duracao_min: number | null; gps_min: number | null; prontidao: ProntidaoCrac | null; origem: string }>(
     `SELECT b.atleta_id, a.nome, e.nome equipe, b.momento, b.sono::float sono, b.horas_sono::float horas_sono, b.recuperacao::float recuperacao, b.urina, b.dor::float dor,
-            b.dor_local, b.gastro, b.peso::float peso, b.pse::float pse, b.duracao_min,
+            b.dor_local, b.gastro, b.peso::float peso, b.pse::float pse, b.duracao_min::float duracao_min, b.prontidao, b.origem,
             (SELECT max(g.duracao_min)::float FROM fis_gps g JOIN fis_sessoes s ON s.id = g.sessao_id WHERE g.atleta_id = b.atleta_id AND s.data = b.data AND g.bloco = '') gps_min
-     FROM fis_bem_estar b JOIN squad a ON a.id = b.atleta_id
+     FROM fis_bem_estar_consulta b JOIN squad a ON a.id = b.atleta_id
      LEFT JOIN fut_vinculos vv ON vv.atleta_id = a.id AND vv.fim IS NULL LEFT JOIN fut_equipes e ON e.id = vv.equipe_id
      WHERE b.data = $1 ${w} ORDER BY a.nome`, p);
   const por = new Map<number, LinhaDia>();
   for (const r of rows) {
     const l = por.get(r.atleta_id) ?? { atleta_id: r.atleta_id, nome: r.nome, equipe: r.equipe, pre: null, pos: null };
     if (r.momento === "pre") {
-      const n = notaBemEstar(r);
+      const n = r.prontidao ? notaCrac(r.prontidao) : notaBemEstar(r);
+      const faixa = n === null ? null : faixaBemEstar(n, r.recuperacao);
       l.pre = detalhe
-        ? { nota: n, faixa: faixaBemEstar(n, r.recuperacao), sono: r.sono, horas_sono: r.horas_sono, recuperacao: r.recuperacao, urina: r.urina, dor: r.dor, dor_local: r.dor_local, gastro: r.gastro, peso: r.peso }
-        : { nota: n, faixa: faixaBemEstar(n, r.recuperacao), sono: null, horas_sono: null, recuperacao: null, urina: null, dor: null, dor_local: null, gastro: null, peso: null };
+        ? { nota: n, faixa, sono: r.sono, horas_sono: r.horas_sono, recuperacao: r.recuperacao, urina: r.urina, dor: r.dor, dor_local: r.dor_local, gastro: r.gastro, peso: r.peso, crac: r.prontidao }
+        : { nota: n, faixa, sono: null, horas_sono: null, recuperacao: null, urina: null, dor: null, dor_local: null, gastro: null, peso: null, crac: null };
     } else {
-      const dur = r.duracao_min ?? r.gps_min;
-      l.pos = { pse: r.pse, duracao_min: dur, carga: cargaInterna(r.pse, dur), dor: detalhe ? r.dor : null, dor_local: detalhe ? r.dor_local : null, peso: detalhe ? r.peso : null };
+      const dur = r.origem === "google" ? r.duracao_min : r.duracao_min ?? r.gps_min;
+      l.pos = { pse: r.pse, duracao_min: dur, carga: cargaDoRegistro(r, dur), dor: detalhe ? r.dor : null, dor_local: detalhe ? r.dor_local : null, peso: detalhe ? r.peso : null };
     }
     por.set(r.atleta_id, l);
   }
@@ -158,16 +164,18 @@ export async function bemEstarDoAtleta(u: Usuario, atletaId: number, dias = 28) 
   exigirFis(u, "fisiologia");
   await exigirAtleta(u, atletaId);
   const detalhe = podeFis(u, "bem_estar");
-  const rows = await query<{ data: string; momento: string; sono: number | null; horas_sono: number | null; recuperacao: number | null; urina: number | null; dor: number | null; dor_local: string | null; pse: number | null; duracao_min: number | null }>(
-    `SELECT data::text data, momento, sono::float sono, horas_sono::float horas_sono, recuperacao::float recuperacao, urina, dor::float dor, dor_local, pse::float pse, duracao_min
-     FROM fis_bem_estar WHERE atleta_id = $1 AND data > (now() AT TIME ZONE 'America/Sao_Paulo')::date - $2::int ORDER BY data DESC`, [atletaId, dias]);
+  const rows = await query<{ data: string; momento: string; sono: number | null; horas_sono: number | null; recuperacao: number | null; urina: number | null; dor: number | null; dor_local: string | null; pse: number | null; duracao_min: number | null; prontidao: ProntidaoCrac | null; origem: string }>(
+    `SELECT data::text data, momento, sono::float sono, horas_sono::float horas_sono, recuperacao::float recuperacao, urina, dor::float dor, dor_local, pse::float pse, duracao_min::float duracao_min, prontidao, origem
+     FROM fis_bem_estar_consulta WHERE atleta_id = $1 AND data > (now() AT TIME ZONE 'America/Sao_Paulo')::date - $2::int ORDER BY data DESC`, [atletaId, dias]);
   const datas = [...new Set(rows.map((r) => r.data))];
   return datas.map((d) => {
     const pre = rows.find((r) => r.data === d && r.momento === "pre");
     const pos = rows.find((r) => r.data === d && r.momento === "pos");
-    const n = pre ? notaBemEstar(pre) : null;
+    const n = pre?.prontidao ? notaCrac(pre.prontidao) : pre ? notaBemEstar(pre) : null;
     return {
-      data: d, nota: n, faixa: n != null ? faixaBemEstar(n, pre?.recuperacao) : null, pse: pos?.pse ?? null, carga: cargaInterna(pos?.pse ?? null, pos?.duracao_min ?? null),
+      data: d, nota: n, faixa: n != null ? faixaBemEstar(n, pre?.recuperacao) : null,
+      pse: pos?.pse ?? null, minutos: pos?.duracao_min ?? null, carga: pos ? cargaDoRegistro(pos, pos.duracao_min) : null,
+      crac: detalhe ? pre?.prontidao ?? null : null,
       dor: detalhe ? (pre?.dor ?? pos?.dor ?? null) : null, dor_local: detalhe ? (pre?.dor_local ?? pos?.dor_local ?? null) : null, sono: detalhe ? pre?.sono ?? null : null,
     };
   });

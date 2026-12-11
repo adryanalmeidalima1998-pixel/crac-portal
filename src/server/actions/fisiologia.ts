@@ -5,6 +5,7 @@ import { usuarioAtual } from "../auth";
 import { ErroFis } from "../fisiologia/comum";
 import { confirmarGps, descartarPrevia, excluirSessaoGps, PreviaGps, previaGps } from "../fisiologia/gps";
 import { BemEstarEntrada, confirmarPlanilha, previaPlanilha, registrarBemEstar } from "../fisiologia/bemestar";
+import { atualizarFormularioCrac } from "../fisiologia/formulario-crac";
 import { MaturacaoEntrada, salvarMaturacao } from "../fisiologia/maturacao";
 import { ErroSaude } from "../saude/disponibilidade";
 import { cancelarConsumo, confirmarConsumo, ConsumoEntrada, criarConsumo, definirLocalDm } from "../saude/consumos";
@@ -93,6 +94,12 @@ export async function fisAction(_: Estado, form: FormData): Promise<Estado> {
     } else if (acao === "confirmar_planilha") {
       const r = await confirmarPlanilha(u, f.id, mapaDaPrevia(form));
       destino = `/fisiologia/bem-estar?ok=${r.repetido ? "ja" : "importada"}&n=${r.gravadas}`;
+    } else if (acao === "atualizar_formulario_crac") {
+      await atualizarFormularioCrac(u, true);
+      const qs = new URLSearchParams();
+      if (f.data && /^\d{4}-\d{2}-\d{2}$/.test(f.data)) qs.set("data", f.data);
+      if (f.equipe && /^[a-f\d-]{36}$/i.test(f.equipe)) qs.set("equipe", f.equipe);
+      destino = `/fisiologia/bem-estar?${qs}`;
     } else if (acao === "bem_estar") {
       const p = BemEstarEntrada.safeParse(f);
       if (!p.success) return { erro: p.error.issues[0]?.message ?? "Confira os campos." };

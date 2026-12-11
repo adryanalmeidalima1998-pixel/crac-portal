@@ -1,5 +1,6 @@
 import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
 import { NextResponse } from 'next/server'
+import { posicaoElenco } from '@/lib/futebol/posicoes'
 import { usuarioAtual } from '@/server/auth'
 import { atletasVisiveis, vincularNovoAtleta } from '@/server/futebol/elenco'
 
@@ -36,7 +37,7 @@ async function POST_(request) {
       INSERT INTO squad (nome, posicao, numero, altura, peso, pe_dominante, data_nascimento, contrato_inicio, contrato_fim, ativo)
       VALUES (
         ${nome.trim()},
-        ${posicao || null},
+        ${posicaoElenco(posicao)},
         ${numInt(numero)},
         ${numFlt(altura)},
         ${numFlt(peso)},
