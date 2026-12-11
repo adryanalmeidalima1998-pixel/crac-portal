@@ -19,8 +19,7 @@ const fmt = iso => {
 const vazio = () => ({ jogador: '', diagnostico: '', parte_corporal: '', membro: '', gravidade: 'leve', cirurgia: false, data_lesao: '', data_alta: '', dias_fora: '', conduta: '', observacoes: '' })
 const iniciais = n => (n || '').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
 
-function Foto({ nome, getPhotoUrl, size = 40 }) {
-  const url = getPhotoUrl?.(nome)
+function Foto({ nome, url, size = 40 }) {
   return (
     <span className="grid flex-shrink-0 place-items-center overflow-hidden rounded-full bg-[#EEF2EF] ring-1 ring-[var(--gfc-border)]" style={{ width: size, height: size }}>
       {url ? <img src={url} alt="" className="h-full w-full object-cover object-top" onError={e => { e.target.style.display = 'none' }} />
@@ -144,10 +143,14 @@ export default function TabHistorico({ getPhotoUrl, players }) {
   ), [dados.registros, grav, termo])
 
   const atletas = useMemo(() => {
-    const m = {}
-    filtrados.forEach(r => { (m[r.jogador] = m[r.jogador] || []).push(r) })
-    return Object.entries(m).map(([nome, lista]) => ({
-      nome, lista,
+    const grupos = new Map()
+    filtrados.forEach(r => {
+      const chave = r.atleta_id ? `atleta:${r.atleta_id}` : `nome:${r.jogador}`
+      if (!grupos.has(chave)) grupos.set(chave, [])
+      grupos.get(chave).push(r)
+    })
+    return Array.from(grupos, ([chave, lista]) => ({
+      chave, nome: lista[0].jogador, atletaId: lista[0].atleta_id, lista,
       dias: lista.reduce((s, r) => s + (r.dias_fora || 0), 0),
       ultima: lista.map(r => r.data_lesao || r.data_entrada || '').sort().slice(-1)[0],
     })).sort((a, b) => (b.ultima || '').localeCompare(a.ultima || '') || a.nome.localeCompare(b.nome))
@@ -193,7 +196,7 @@ export default function TabHistorico({ getPhotoUrl, players }) {
           <div className="flex flex-wrap gap-2">
             {abertos.map(c => (
               <div key={c.id} className="flex items-center gap-2.5 rounded-lg border border-[var(--gfc-border)] bg-white py-2 pl-2 pr-3.5">
-                <Foto nome={c.jogador} getPhotoUrl={getPhotoUrl} size={30} />
+                <Foto nome={c.jogador} url={getPhotoUrl(c.atleta_id)} size={30} />
                 <div className="text-[12.5px] leading-tight">
                   <p className="font-semibold text-[#0A1912]">{c.jogador}</p>
                   <p className="text-[var(--gfc-text-2)]">{c.hd_texto || c.diagnostico || 'Sem diagnóstico'}{c.data_lesao ? `, desde ${fmt(c.data_lesao)}` : ''}</p>
@@ -216,9 +219,9 @@ export default function TabHistorico({ getPhotoUrl, players }) {
       ) : (
         <div className="space-y-3">
           {atletas.map(a => (
-            <section key={a.nome} className="overflow-hidden rounded-xl border border-[var(--gfc-border)] bg-white shadow-[var(--shadow-box)]">
+            <section key={a.chave} className="overflow-hidden rounded-xl border border-[var(--gfc-border)] bg-white shadow-[var(--shadow-box)]">
               <header className="flex items-center gap-3 border-b border-[#EEF2EF] px-4 py-3">
-                <Foto nome={a.nome} getPhotoUrl={getPhotoUrl} />
+                <Foto nome={a.nome} url={getPhotoUrl(a.atletaId)} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-semibold text-[#0A1912]">{a.nome}</p>
                   <p className="text-[12.5px] text-[var(--gfc-text-2)]">{a.lista.length} {a.lista.length === 1 ? 'lesão' : 'lesões'}, {a.dias} dias fora</p>

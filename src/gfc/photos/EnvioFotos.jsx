@@ -10,12 +10,10 @@ export function juntarFotos(novas, anteriores) {
   return [...new Map(novas.map(f => [f.id, f])).values(), ...anteriores.filter(f => !ids.has(f.id))]
 }
 
-async function enviarFoto(file, nomeAtleta) {
+async function enviarFoto(file) {
   const foto = await prepararFoto(file)
   const fd = new FormData()
   fd.append('file', foto, file.name)
-  if (nomeAtleta) fd.append('canonical_name', nomeAtleta)
-  else fd.append('modo', 'galeria')
   const r = await fetch('/api/photos', { method: 'POST', body: fd }).catch(() => {
     throw new Error('A conexão falhou durante o envio. Tente novamente.')
   })
@@ -26,7 +24,7 @@ async function enviarFoto(file, nomeAtleta) {
   return d.photo
 }
 
-export function EnvioFotos({ nomeAtleta, aoSelecionarFoto, aoReceber, aoAlterarEnvio, aoIniciar, desabilitado = false }) {
+export function EnvioFotos({ aoSelecionarFoto, aoReceber, aoAlterarEnvio, aoIniciar, desabilitado = false }) {
   const input = useRef(null)
   const [enviando, setEnviando] = useState(false)
   const [aviso, setAviso] = useState('')
@@ -40,8 +38,10 @@ export function EnvioFotos({ nomeAtleta, aoSelecionarFoto, aoReceber, aoAlterarE
     aoAlterarEnvio?.(true)
     aoIniciar?.()
     try {
-      if (arquivos.length === 1 && nomeAtleta && aoSelecionarFoto) {
-        aoSelecionarFoto(await enviarFoto(arquivos[0], nomeAtleta))
+      if (arquivos.length === 1 && aoSelecionarFoto) {
+        const foto = await enviarFoto(arquivos[0])
+        aoReceber([foto])
+        await aoSelecionarFoto(foto.id)
         return
       }
       const falhas = []

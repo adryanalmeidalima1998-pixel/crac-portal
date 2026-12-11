@@ -1,47 +1,33 @@
-import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
 import { NextResponse } from 'next/server'
+import { usuarioAtual } from '@/server/auth'
+import { atletasVisiveis } from '@/server/futebol/elenco'
+import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
 
-// GET /api/photo-map → { map: { "nome canonical": "arquivo.png", ... } }
-async function GET_() {
-  try {
-    const result = await sql`SELECT player_name, filename FROM player_photo_map`
-    const map = {}
-    result.rows.forEach(r => { map[r.player_name] = r.filename })
-    return NextResponse.json({ map })
-  } catch (err) {
-    console.error('[GET /api/photo-map]', err)
-    return NextResponse.json({ map: {}, error: erroInterno(err) }, { status: 500 })
-  }
-}
+const idValido = id => Number.isInteger(id) && id > 0 && id <= 2147483647
 
-// POST /api/photo-map  body: { player_name, filename }  (filename null = remove)
 async function POST_(request) {
+  const body = await request.json().catch(() => null)
+  const { atleta_id, foto_id } = body ?? {}
+  if (!idValido(atleta_id)) return NextResponse.json({ error: 'Informe o ID do cadastro do atleta.' }, { status: 400 })
+  if (foto_id !== null && !idValido(foto_id)) return NextResponse.json({ error: 'Foto inválida.' }, { status: 400 })
+
   try {
-    const { player_name, filename } = await request.json()
-    if (!player_name) return NextResponse.json({ error: 'player_name obrigatório' }, { status: 400 })
-    // Só aceita fotos guardadas no portal
-    if (filename && !/^\/api\/fotos\/\d+(\?v=\d+)?$/.test(String(filename))) return NextResponse.json({ error: 'Foto inválida.' }, { status: 400 })
-
-    if (!filename) {
-      // Remover associação
-      await sql`DELETE FROM player_photo_map WHERE player_name = ${player_name}`
-      return NextResponse.json({ ok: true, removed: true })
-    }
-
-    // Upsert
-    await sql`
-      INSERT INTO player_photo_map (player_name, filename, updated_at)
-      VALUES (${player_name}, ${filename}, NOW())
-      ON CONFLICT (player_name) DO UPDATE
-        SET filename   = EXCLUDED.filename,
-            updated_at = NOW()
-    `
-    return NextResponse.json({ ok: true, player_name, filename })
+    const visiveis = await atletasVisiveis(await usuarioAtual())
+    const { rows } = await sql`
+      UPDATE squad SET foto_id = ${foto_id}
+      WHERE id = ${atleta_id} AND (${visiveis}::int[] IS NULL OR id = ANY(${visiveis}::int[]))
+      RETURNING id AS atleta_id, foto_id`
+    if (!rows[0]) return NextResponse.json({ error: 'Cadastro do atleta não encontrado.' }, { status: 404 })
+    return NextResponse.json(rows[0])
   } catch (err) {
-    console.error('[POST /api/photo-map]', err)
+    if (err.constraint === 'squad_foto_id_key') {
+      return NextResponse.json({ error: 'Esta foto já está vinculada a outro atleta. Escolha outra foto ou remova o vínculo no outro cadastro.' }, { status: 409 })
+    }
+    if (err.constraint === 'squad_foto_id_fkey') {
+      return NextResponse.json({ error: 'Esta foto foi removida da galeria.' }, { status: 404 })
+    }
     return NextResponse.json({ error: erroInterno(err) }, { status: 500 })
   }
 }
 
-export const GET = rotaSaude(GET_, 'fotos')
 export const POST = rotaSaude(POST_, 'fotos')

@@ -1,7 +1,7 @@
 'use client'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Page, PageHeader, Tabs, Button, Stat, EmptyState } from '@/gfc/kit'
-import { usePlayerPhotos } from '@/gfc/hooks/usePlayerPhotos'
+import { urlFotoAtleta } from '@/lib/futebol/fotos'
 import { PhotoSelectorModal } from '@/gfc/photos/PhotoSelectorModal'
 import TabHistorico from './TabHistorico'
 
@@ -620,7 +620,7 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
     const pillVazio = () => `<div style="min-width:72px;min-height:44px;background:#f3f4f6;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:16px;">—</div>`
 
     const linhas = rowsPartida.map((row, i) => {
-      const photoUrl = getPhotoUrl(row.jogador)
+      const photoUrl = getPhotoUrl(row.atleta_id)
       const initials = (row.jogador||'').split(' ').filter(Boolean).map(n=>n[0]).join('').substring(0,2).toUpperCase()
       const avatarHtml = photoUrl
         ? `<img src="${photoUrl}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #e5e7eb;flex-shrink:0;" crossorigin="anonymous"/>`
@@ -889,7 +889,7 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
             </thead>
             <tbody>
               {rowsPartida.map((row, i) => {
-                const photoUrl = getPhotoUrl(row.jogador)
+                const photoUrl = getPhotoUrl(row.atleta_id)
                 const initials = (row.jogador || '').split(' ').filter(Boolean).map(n => n[0]).join('').substring(0,2).toUpperCase()
                 return (
                   <tr key={row.id} className={`border-b border-gray-50 ${i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'} hover:bg-red-50/30 transition-colors`}>
@@ -1085,7 +1085,7 @@ function PlayerSearchInput({ value, onChange, onSelect, players, getPhotoUrl, pl
       {open && filtered.length > 0 && (
         <div className="player-search-dropdown">
           {filtered.map(p => {
-            const photo = getPhotoUrl(p.nome)
+            const photo = getPhotoUrl(p.id)
             const initials = p.nome.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase()
             return (
               <div key={p.id || p.nome} className="player-option" onMouseDown={() => selectPlayer(p)}>
@@ -1112,7 +1112,7 @@ function PlayerSearchInput({ value, onChange, onSelect, players, getPhotoUrl, pl
 function CaseCard({ c, getPhotoUrl, onEdit, onDelete, onPhotoClick }) {
   const cfg = STATUS_CFG[c.status] || DEFAULT_STATUS_CFG
   const stageCls = ESTAGIO_COLORS[c.estagio] || 'bg-gray-100 text-gray-600'
-  const photoUrl = getPhotoUrl(c.jogador)
+  const photoUrl = getPhotoUrl(c.atleta_id)
   const initials = (c.jogador||'').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase()
   const returnDays = daysUntilReturn(c.previsao_retorno)
   const daysLabel = returnDays===null ? null : returnDays<0 ? `${Math.abs(returnDays)}d atraso` : returnDays===0 ? 'Retorna hoje' : `${returnDays}d p/ retorno`
@@ -1127,7 +1127,7 @@ function CaseCard({ c, getPhotoUrl, onEdit, onDelete, onPhotoClick }) {
     <div className="relative flex flex-col overflow-hidden rounded-xl border border-[var(--gfc-border)] bg-white shadow-[var(--shadow-box)] transition-shadow hover:shadow-[var(--shadow-hover)]">
       <span className={`absolute inset-y-0 left-0 w-1 ${bar}`} />
       <div className="flex items-center gap-3 p-4 pl-5">
-        <button type="button" className="relative flex-shrink-0" onClick={e => { e.stopPropagation(); onPhotoClick(c.jogador) }} title="Alterar foto">
+        <button type="button" className="relative flex-shrink-0" disabled={!onPhotoClick} onClick={e => { e.stopPropagation(); onPhotoClick?.(c.atleta_id) }} title={onPhotoClick ? "Alterar foto" : "Foto do atleta"}>
           <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-[#EEF2EF] ring-1 ring-[var(--gfc-border)]">
             {photoUrl
               ? <img src={photoUrl} alt={c.jogador} className="h-full w-full object-cover object-top" onError={e=>{e.target.style.display='none'}} />
@@ -1241,8 +1241,7 @@ function SectionDivider({ label }) {
 
 // ─── LOG FORM MODAL ───────────────────────────────────────────────────────────
 function LogFormModal({ logForm, setLogForm, players, getPhotoUrl, onClose, onSave, saving, isEditing }) {
-  const selectedPlayer = players.find(p => p.nome === logForm.jogador)
-  const photoUrl = selectedPlayer ? getPhotoUrl(selectedPlayer.nome) : null
+  const photoUrl = getPhotoUrl(logForm.atleta_id)
   const initials = logForm.jogador ? logForm.jogador.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase() : ''
 
   function handleSelectPlayer(p) {
@@ -1644,8 +1643,8 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
             {/* Header */}
             <div className="bg-gray-900 px-5 py-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                {getPhotoUrl(selectedLog.jogador)
-                  ? <img src={getPhotoUrl(selectedLog.jogador)} alt={selectedLog.jogador} className="w-10 h-10 rounded-full object-cover object-top border-2 border-white/20" onError={e=>e.target.style.display='none'} />
+                {getPhotoUrl(selectedLog.atleta_id)
+                  ? <img src={getPhotoUrl(selectedLog.atleta_id)} alt={selectedLog.jogador} className="w-10 h-10 rounded-full object-cover object-top border-2 border-white/20" onError={e=>e.target.style.display='none'} />
                   : <div className="w-10 h-10 rounded-full bg-red-600 flex items-center justify-center flex-shrink-0">
                       <span className="bc text-[10px] font-black text-white">{(selectedLog.jogador||'').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase()}</span>
                     </div>
@@ -1839,7 +1838,7 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
                     </thead>
                     <tbody>
                       {dayLogs.map((log, i) => {
-                        const photo = getPhotoUrl(log.jogador)
+                        const photo = getPhotoUrl(log.atleta_id)
                         const initials = (log.jogador||'').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase()
                         const tipoCfg = TIPO_TRABALHO_CFG[log.tipo_trabalho]
                         const hasObs = !!log.observacoes
@@ -1918,7 +1917,7 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
             </thead>
             <tbody>
               {filtered.map((log,i) => {
-                const photo = getPhotoUrl(log.jogador)
+                const photo = getPhotoUrl(log.atleta_id)
                 const initials = (log.jogador||'').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase()
                 const tipoCfg = TIPO_TRABALHO_CFG[log.tipo_trabalho]
                 const hasObs = !!log.observacoes
@@ -2269,12 +2268,12 @@ function TabGraficos({ logs, cases }) {
 
 // ─── PÁGINA PRINCIPAL ─────────────────────────────────────────────────────────
 export default function DmPage({ podeEditar = true }) {
-  const { setPhoto, getPhotoUrl } = usePlayerPhotos()
-
   const [tab,          setTab]          = useState(0)
   const [cases,        setCases]        = useState([])
   const [logs,         setLogs]         = useState([])
   const [players,      setPlayers]      = useState([])
+  const atletasPorId = useMemo(() => new Map(players.map(p => [p.id, p])), [players])
+  const getPhotoUrl = atletaId => urlFotoAtleta(atletasPorId.get(atletaId)?.foto_id)
   const [loading,      setLoading]      = useState(true)
   const [showCaseForm, setShowCaseForm] = useState(false)
   const [showLogForm,  setShowLogForm]  = useState(false)
@@ -2477,7 +2476,7 @@ export default function DmPage({ podeEditar = true }) {
                           {group.map(c => (
                             <CaseCard key={c.id} c={c} getPhotoUrl={getPhotoUrl}
                               onEdit={editCase} onDelete={deleteCase}
-                              onPhotoClick={name => setPhotoModal(name)} />
+                              onPhotoClick={podeEditar && atletasPorId.has(c.atleta_id) ? setPhotoModal : undefined} />
                           ))}
                         </div>
                       </div>
@@ -2721,10 +2720,8 @@ export default function DmPage({ podeEditar = true }) {
 
       {/* ── MODAL FOTO ── */}
       <PhotoSelectorModal
-        isOpen={!!photoModal}
-        playerName={photoModal}
-        currentPhoto={photoModal ? getPhotoUrl(photoModal) : null}
-        onPhotoSelect={url => { if (photoModal) setPhoto(photoModal, url||null) }}
+        atleta={atletasPorId.get(photoModal)}
+        aoVincular={(id, foto_id) => setPlayers(lista => lista.map(p => p.id === id ? { ...p, foto_id } : p))}
         onClose={() => setPhotoModal(null)}
       />
     </div>
