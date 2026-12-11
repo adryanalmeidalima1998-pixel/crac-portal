@@ -138,7 +138,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .pwa-guia { max-width: 500px; padding: clamp(20px, 5vw, 30px); gap: 18px; }
 .pwa-titulo { display: flex; gap: 14px; align-items: center; }
 .pwa-titulo img { border-radius: 13px; flex: none; }
-.pwa-titulo h1 { color: var(--navy); font-size: clamp(1.15rem, 4.8vw, 1.5rem); font-weight: 800; }
+.pwa-titulo :is(h1, h2) { color: var(--navy); font-size: clamp(1.15rem, 4.8vw, 1.5rem); font-weight: 800; }
 .pwa-titulo p { color: #52525b; font-size: .875rem; margin-top: 3px; }
 .pwa-dispositivo select { min-height: 44px; }
 .pwa-passos { list-style: none; counter-reset: pwa-passo; padding: 0; margin: 0; display: grid; gap: 8px; }
@@ -149,6 +149,19 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .pwa-acoes .btn { flex: 1; min-height: 44px; }
 .pwa-status { display: flex; align-items: center; gap: 8px; color: var(--success); font-weight: 600; }
 .pwa-status svg { flex: none; }
+.pwa-modal {
+  width: min(500px, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-width: none; max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0; margin: auto; border: 0; border-radius: 16px; overflow: auto; overscroll-behavior: contain;
+  box-shadow: 0 20px 50px rgba(0,0,0,.3);
+}
+.pwa-modal::backdrop { background: rgba(11,37,69,.68); }
+.pwa-modal:not([open]) { display: none; }
+.pwa-modal .pwa-guia { box-shadow: none; }
+.pwa-fechar { flex: none; width: 44px; height: 44px; padding: 0; margin-inline-start: auto; }
+.pwa-fechar svg { width: 20px; height: 20px; }
+html:has(.pwa-modal[open]) { overflow: hidden; }
 @media (max-width: 600px) { .auth input, .auth select { font-size: 16px; } }
 
 /* Importação */

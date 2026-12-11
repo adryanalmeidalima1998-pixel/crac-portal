@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Download } from "lucide-react";
-import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Check, Copy, Download, X } from "lucide-react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 type ResultadoInstalacao = "accepted" | "dismissed";
 type EventoInstalacao = Event & { prompt: () => Promise<{ outcome: ResultadoInstalacao }> };
@@ -75,7 +75,7 @@ export function PortalInstalavel({ children }: { children: ReactNode }) {
   return <Instalacao.Provider value={{ instalado, temPrompt, instalar }}>{children}</Instalacao.Provider>;
 }
 
-export function LinkInstalarApp({ menu = false, aoAbrir }: { menu?: boolean; aoAbrir?: () => void }) {
+export function LinkInstalarApp({ aoAbrir }: { aoAbrir?: () => void }) {
   const { instalado, temPrompt, instalar } = useContext(Instalacao);
   const router = useRouter();
   if (instalado) return null;
@@ -90,9 +90,45 @@ export function LinkInstalarApp({ menu = false, aoAbrir }: { menu?: boolean; aoA
   }
 
   return (
-    <Link href="/instalar" className={menu ? "modsel-instalar" : "btn btn-ghost auth-instalar"} role={menu ? "menuitem" : undefined} onClick={abrir}>
+    <Link href="/instalar" className="modsel-instalar" role="menuitem" onClick={abrir}>
       <Download aria-hidden /> Instalar aplicativo
     </Link>
+  );
+}
+
+export function InstalarNoLogin() {
+  const { instalado } = useContext(Instalacao);
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
+  const tituloId = useId();
+
+  function abrir() {
+    if (typeof dialogo.current?.showModal === "function") dialogo.current.showModal();
+    else window.location.assign("/instalar");
+  }
+
+  function fechar() {
+    dialogo.current?.close();
+  }
+
+  return (
+    <>
+      {!instalado && <button type="button" ref={botao} className="btn btn-ghost auth-instalar" aria-haspopup="dialog" onClick={abrir}>
+        <Download aria-hidden /> Instalar aplicativo
+      </button>}
+      <dialog ref={dialogo} className="pwa-modal" aria-labelledby={tituloId} onClose={() => botao.current?.focus({ preventScroll: true })}>
+        <div className="auth-card pwa-guia">
+          <header className="pwa-titulo">
+            <img src="/app-icons/crac-192.png" alt="" width={44} height={44} />
+            <h2 id={tituloId}>Instalar o Portal CRAC</h2>
+            <button type="button" className="btn btn-ghost pwa-fechar" aria-label="Fechar instruções" onClick={fechar}>
+              <X aria-hidden />
+            </button>
+          </header>
+          <GuiaInstalacaoApp aoFechar={fechar} />
+        </div>
+      </dialog>
+    </>
   );
 }
 
@@ -133,7 +169,7 @@ const GUIAS: Record<Plataforma, { dispositivo: string; passos: ReactNode[]; dica
   },
 };
 
-export function GuiaInstalacaoApp() {
+export function GuiaInstalacaoApp({ aoFechar }: { aoFechar?: () => void }) {
   const { instalado, temPrompt, instalar } = useContext(Instalacao);
   const [detectada, setDetectada] = useState<Plataforma | null>(null);
   const [escolhida, setEscolhida] = useState<Plataforma | null>(null);
@@ -180,7 +216,8 @@ export function GuiaInstalacaoApp() {
         </>
       )}
       <div className="pwa-acoes">
-        <Link href="/" className="btn">Voltar ao portal</Link>
+        {aoFechar ? <button type="button" className="btn" onClick={aoFechar}>Entendi</button>
+          : <Link href="/" className="btn">Voltar ao portal</Link>}
         {link && <button type="button" className="btn btn-ghost" onClick={() => void copiar()}>
           {copia === "ok" ? <Check aria-hidden /> : <Copy aria-hidden />} {copia === "ok" ? "Link copiado" : "Copiar link"}
         </button>}
