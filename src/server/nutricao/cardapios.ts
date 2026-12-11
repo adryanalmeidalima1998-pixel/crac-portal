@@ -496,9 +496,14 @@ export async function salvarParametros(u: Usuario, d: { local_cozinha_id: string
 /** Pendências da Nutrição para "Minhas pendências" (só o que o perfil faz). */
 export async function pendenciasNutricao(u: Usuario) {
   if (!pode(u, "ver")) return null;
-  const out = { abastecer_hoje: 0, comprar_hoje: 0, preparos_hoje: 0, dispensacoes: 0 };
+  const out = { abastecer_hoje: 0, comprar_hoje: 0, preparos_hoje: 0, dispensacoes: 0, rascunhos: 0 };
+  const data = hoje();
+  if (pode(u, "cardapio"))
+    out.rascunhos = (await one<{ n: number }>(
+      "SELECT COUNT(*)::int n FROM nut_cardapios WHERE status = 'rascunho' AND data BETWEEN $1::date AND ($1::date + 7)", [data],
+    ))?.n ?? 0;
   if (pode(u, "producao")) {
-    const op = await operacaoDoDia(u, hoje());
+    const op = await operacaoDoDia(u, data);
     out.abastecer_hoje = op.abastecimento.filter((a) => a.transferir > 0).length;
     out.comprar_hoje = op.abastecimento.filter((a) => a.comprar > 0).length;
     out.preparos_hoje = op.refeicoes.filter((r) => !r.producao).length;

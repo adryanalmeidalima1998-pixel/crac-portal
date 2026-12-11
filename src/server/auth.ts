@@ -45,7 +45,7 @@ export const pode = (u: Pick<Usuario, "perfil">, area: Area, nivel: Nivel = "ler
 export const podeEditar = (u: Usuario) => pode(u, "financeiro", "editar");
 export const veFinanceiro = (u: Usuario) => pode(u, "financeiro");
 
-/** Primeira página de todos os perfis: a tela de módulos. */
+/** O início usa a mesma rota e renderiza a área de trabalho do perfil autenticado. */
 export function inicioDe(_u: Usuario) {
   return "/";
 }

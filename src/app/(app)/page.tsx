@@ -1,74 +1,137 @@
 import Link from "next/link";
+import { ArrowRight, Bell, CalendarDays, ChevronRight } from "lucide-react";
 import { ICONES } from "@/components/icones";
-import { modulosDo } from "@/lib/modulos";
-import { exigirLogin } from "@/server/auth";
-import { minhasPendencias } from "@/server/pendencias";
+import { ddmm } from "@/lib/futebol/microciclo";
+import { inicioPorPerfil } from "@/lib/inicio";
+import { hojeBR } from "@/lib/periodo";
+import { exigirLogin, PERFIS } from "@/server/auth";
+import { agendaDoInicio } from "@/server/inicio";
+import { minhasPendencias, type Pendencia } from "@/server/pendencias";
+import styles from "./inicio.module.css";
 
 export const metadata = { title: "Início" };
 
-/** Tela inicial: módulos que o perfil acessa e as pendências dele. */
+const NIVEL = {
+  alerta: { ordem: 0, label: "Ação" },
+  atencao: { ordem: 1, label: "Atenção" },
+  info: { ordem: 2, label: "Informativo" },
+} satisfies Record<Pendencia["nivel"], { ordem: number; label: string }>;
+
+function ListaAlertas({ alertas }: { alertas: Pendencia[] }) {
+  return (
+    <ul className={styles.lista}>
+      {alertas.map((p) => (
+        <li key={p.id}>
+          <Link href={p.href} className={styles.alerta}>
+            <span className={styles.alertaTexto}>
+              <span className={styles.metadados}>
+                <span className={styles[`nivel_${p.nivel}`]}>{NIVEL[p.nivel].label}</span>
+                <span>{p.modulo}</span>
+              </span>
+              <strong>{p.titulo}</strong>
+              <span className={styles.detalhe}>{p.detalhe}</span>
+            </span>
+            <ChevronRight aria-hidden size={18} />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default async function Inicio() {
   const u = await exigirLogin();
-  const modulos = modulosDo(u.perfil);
-  const pendencias = await minhasPendencias(u);
-  const porModulo = new Map<string, number>();
-  for (const p of pendencias) if (p.nivel !== "atencao") porModulo.set(p.modulo, (porModulo.get(p.modulo) ?? 0) + p.qtd);
-  const primeiro = u.nome.split(" ")[0];
+  const [pendencias, agenda] = await Promise.all([minhasPendencias(u), agendaDoInicio(u)]);
+  const { titulo, atalhos, areasDeAlerta } = inicioPorPerfil(u.perfil, agenda !== null);
+  const area = (p: Pendencia) => {
+    const indice = areasDeAlerta.indexOf(p.modulo);
+    return indice < 0 ? areasDeAlerta.length : indice;
+  };
+  const alertas = [...pendencias].sort((a, b) => NIVEL[a.nivel].ordem - NIVEL[b.nivel].ordem || area(a) - area(b));
+  const [principal, ...outros] = atalhos;
+  const primeiro = u.nome.trim().split(/\s+/)[0];
+  const hoje = hojeBR().iso;
+  const data = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" })
+    .format(new Date(hoje + "T15:00:00Z"));
+
   return (
-    <>
-      <div className="page-head">
+    <div className={styles.inicio}>
+      <header className={styles.cabecalho}>
         <div>
-          <h1>Olá, {primeiro}</h1>
-          <p className="page-kicker">Portal de Gestão do CRAC</p>
+          <p className={styles.perfil}>{PERFIS[u.perfil]} <span aria-hidden>·</span> {data}</p>
+          <h1>{titulo}</h1>
+          <p className={styles.saudacao}>Olá, {primeiro}.</p>
         </div>
-      </div>
-
-      {modulos.length === 0 ? (
-        <div className="card">
-          <p>Seu acesso está ativo, mas ainda não há módulos liberados para o seu perfil.</p>
-          <p className="small muted" style={{ marginTop: 6 }}>Quando a sua área estiver pronta, ela aparece aqui.</p>
-        </div>
-      ) : (
-        <section aria-labelledby="t-modulos">
-          <h2 id="t-modulos" className="secao-titulo">Módulos</h2>
-          <div className="modulos">
-            {modulos.map((m) => {
-              const Ico = ICONES[m.icone];
-              const n = porModulo.get(m.nome) ?? 0;
-              return (
-                <Link key={m.id} href={m.inicio} className={`modulo-card ${m.implantacao ? "implantacao" : ""}`}>
-                  <span className="modulo-ico"><Ico aria-hidden /></span>
-                  <span className="modulo-nome">{m.nome}</span>
-                  <span className="modulo-desc">{m.descricao}</span>
-                  <span className="modulo-rodape">
-                    {m.implantacao ? <span className="badge badge-muted">Em implantação</span> : <span className="badge badge-ok">Ativo</span>}
-                    {n > 0 && <span className="badge badge-alerta">{n} pendência{n > 1 ? "s" : ""}</span>}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      <section id="pendencias" aria-labelledby="t-pend" style={{ marginTop: 26 }}>
-        <h2 id="t-pend" className="secao-titulo">Minhas pendências</h2>
-        {pendencias.length === 0 ? (
-          <div className="empty"><strong>Nada pendente</strong><span className="small">Quando algo pedir sua ação, aparece aqui e no sino do cabeçalho.</span></div>
-        ) : (
-          <ul className="pend-lista">
-            {pendencias.map((p) => (
-              <li key={p.id}>
-                <Link href={p.href} className={`pend pend-${p.nivel}`}>
-                  <span className="pend-modulo">{p.modulo}</span>
-                  <strong>{p.titulo}</strong>
-                  <span className="small muted">{p.detalhe}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+        {principal && (
+          <Link href={principal.href} className={styles.principal}>
+            {principal.label}
+            <ArrowRight aria-hidden size={17} />
+          </Link>
         )}
-      </section>
-    </>
+      </header>
+
+      <div className={styles.paineis}>
+        <section id="pendencias" className={styles.painel} aria-labelledby="t-pendencias">
+          <h2 id="t-pendencias"><Bell aria-hidden size={18} /> Alertas e pendências</h2>
+          {alertas.length ? <ListaAlertas alertas={alertas.slice(0, 6)} /> : (
+            <p className={styles.vazio}>Nenhum alerta para o seu acesso no momento.</p>
+          )}
+          {alertas.length > 6 && (
+            <details className={styles.mais}>
+              <summary>Ver mais {alertas.length - 6} {alertas.length === 7 ? "alerta" : "alertas"}</summary>
+              <ListaAlertas alertas={alertas.slice(6)} />
+            </details>
+          )}
+        </section>
+
+        {(outros.length > 0 || agenda) && (
+          <div className={styles.coluna}>
+            {outros.length > 0 && (
+              <section className={styles.painel} aria-labelledby="t-atalhos">
+                <h2 id="t-atalhos">Atalhos do seu acesso</h2>
+                <ul className={styles.atalhos}>
+                  {outros.map((t) => {
+                    const Icone = ICONES[t.icone];
+                    return (
+                      <li key={t.href}>
+                        <Link href={t.href} className={styles.atalho}>
+                          <span className={styles.icone}><Icone aria-hidden size={18} /></span>
+                          <span>{t.label}</span>
+                          <ChevronRight aria-hidden size={16} />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+            {agenda && (
+              <section className={styles.painel} aria-labelledby="t-agenda">
+                <div className={styles.agendaTitulo}>
+                  <h2 id="t-agenda"><CalendarDays aria-hidden size={18} /> Agenda do Profissional</h2>
+                  <Link href="/futebol">Ver calendário</Link>
+                </div>
+                {agenda.length ? (
+                  <ul className={styles.lista}>
+                    {agenda.map((e) => (
+                      <li key={e.href}>
+                        <Link href={e.href} className={styles.evento}>
+                          <time dateTime={e.data}>{e.data === hoje ? "Hoje" : ddmm(e.data)}</time>
+                          <span className={styles.alertaTexto}>
+                            <strong>{e.titulo}</strong>
+                            <small>{[e.tipo, e.hora, e.local].filter(Boolean).join(" · ")}</small>
+                          </span>
+                          <ChevronRight aria-hidden size={18} />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className={styles.vazio}>Nenhum treino ou jogo agendado de hoje até os próximos sete dias.</p>}
+              </section>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

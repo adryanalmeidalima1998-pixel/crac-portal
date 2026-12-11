@@ -1,0 +1,138 @@
+.inicio {
+  display: grid;
+  gap: 20px;
+  color: var(--navy);
+}
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px;
+  padding: clamp(22px, 3.3vw, 42px);
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(120deg, #0b2545 12%, #10466b 72%, #0b6090);
+}
+
+.cabecalho h1 {
+  margin-block: 8px 10px;
+  font-size: clamp(1.8rem, 3.4vw, 3rem);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.perfil, .saudacao { color: #d7ecf8; }
+.perfil { font-size: .8rem; font-weight: 650; }
+.perfil span { margin-inline: 4px; }
+
+.principal {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #fff;
+  color: #0b2545;
+  text-decoration: none;
+  font-weight: 750;
+  font-size: .88rem;
+}
+.principal:hover { background: #e0f3ff; }
+
+.paineis {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.coluna { display: grid; gap: 18px; }
+
+.painel {
+  min-width: 0;
+  padding: clamp(15px, 2vw, 24px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  scroll-margin-top: calc(var(--topbar-h, 58px) + 16px);
+}
+
+.painel h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.04rem;
+  letter-spacing: -.012em;
+}
+
+.painel h2 svg { color: var(--accent-strong); flex: none; }
+.lista, .atalhos { list-style: none; margin: 14px 0 0; padding: 0; }
+.lista li + li { border-top: 1px solid var(--line); }
+.alerta, .evento {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 6px;
+  text-decoration: none;
+}
+.alerta:hover, .evento:hover { background: var(--accent-soft); border-radius: 8px; }
+.alerta > svg, .evento > svg { flex: none; margin-left: auto; color: var(--accent-strong); }
+.alertaTexto { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.alertaTexto strong { font-size: .94rem; }
+.alertaTexto small, .detalhe { color: #525e6d; font-size: .8rem; }
+.detalhe { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.metadados { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .74rem; color: #525e6d; }
+.alerta .metadados span:first-child { padding: 1px 7px; border-radius: 5px; font-weight: 700; }
+.nivel_alerta { background: var(--danger-soft); color: var(--danger); }
+.nivel_atencao { background: var(--warning-soft); color: #805600; }
+.nivel_info { background: var(--accent-soft); color: var(--accent-strong); }
+
+.vazio { color: #525e6d; font-size: .86rem; margin-top: 14px; padding: 13px; background: #f3f7fa; border-radius: 9px; }
+.mais { border-top: 1px solid var(--line); }
+.mais summary { color: var(--accent-strong); cursor: pointer; padding: 12px 6px 0; font-size: .84rem; font-weight: 700; }
+
+.atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.atalhos li { min-width: 0; }
+.atalho {
+  height: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-decoration: none;
+  font-size: .81rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.atalho:hover { border-color: var(--accent); background: #f5fbff; }
+.atalho > svg { color: var(--accent-strong); }
+.icone {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.agendaTitulo { display: flex; gap: 8px 12px; justify-content: space-between; flex-wrap: wrap; align-items: baseline; }
+.agendaTitulo a { color: var(--accent-strong); font-size: .8rem; font-weight: 700; }
+.evento time { flex: none; min-width: 50px; padding: 6px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-strong); text-align: center; font-size: .8rem; font-weight: 800; }
+
+@media (max-width: 1200px) and (min-width: 861px) {
+  .atalhos { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .paineis { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 450px) {
+  .atalhos { grid-template-columns: minmax(0, 1fr); }
+  .principal { width: 100%; }
+}
