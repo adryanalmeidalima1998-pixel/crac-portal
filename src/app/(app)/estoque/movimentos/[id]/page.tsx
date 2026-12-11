@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
 import { EstornoMovimento } from "@/components/estoque-movimento-forms";
 import { data, moeda } from "@/lib/format";
-import { DESTINOS, MOTIVOS_BAIXA, ORIGEM_MOV, TIPO_MOV, entra, podeEstornarMovimento, type Destino, type MotivoBaixa } from "@/lib/estoque/regras";
+import { DESTINOS, MOTIVOS_BAIXA, MOTIVOS_EXTRA, ORIGEM_MOV, TIPO_MOV, entra, podeEstornarMovimento, type Destino, type MotivoBaixa } from "@/lib/estoque/regras";
 import { permite } from "@/lib/permissoes";
 import { exigirArea } from "@/server/auth";
 import { disponivelItemLocal, obterMovimento } from "@/server/estoque";
@@ -53,9 +53,9 @@ export default async function MovimentoPagina({ params, searchParams }: { params
           <ul className="small" style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
             {m.recebimento && <li>Recebimento <strong>{m.recebimento}</strong> do pedido <Link href={`/compras/pedidos/${m.pedido_id}`}>{m.pedido}</Link>{m.documento_fiscal ? ` · ${m.documento_fiscal}` : ""}</li>}
             {m.requisicao_origem && <li>Entrega da requisição <Link href={`/compras/requisicoes/${m.requisicao_origem_id}`}>{m.requisicao_origem}</Link></li>}
-            {m.motivo && <li>Motivo: <strong>{MOTIVOS_BAIXA[m.motivo as MotivoBaixa]}</strong></li>}
+            {m.motivo && <li>Motivo: <strong>{MOTIVOS_BAIXA[m.motivo as MotivoBaixa] ?? MOTIVOS_EXTRA[m.motivo] ?? m.motivo}</strong></li>}
             {m.destino_tipo && (
-              <li>Destino: <strong>{DESTINOS[m.destino_tipo as Destino]}</strong>{" · "}
+              <li>Destino: <strong>{DESTINOS[m.destino_tipo as Destino] ?? "Atleta"}</strong>{" · "}
                 {m.destino_requisicao ? <Link href={`/compras/requisicoes/${m.destino_requisicao_id}`}>{m.destino_requisicao}</Link> : m.destino_centro ?? ""}
                 {m.destino_descricao ? `${m.destino_centro || m.destino_requisicao ? " · " : ""}${m.destino_descricao}` : ""}
               </li>

@@ -30,7 +30,7 @@ export function EntradaAvulsaForm({ itens, locais, chave, hoje, inicial }: { ite
         </label>
         <label>Local<select name="local_id" required defaultValue={inicial?.local_id ?? locais[0]?.id}>{locais.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}</select></label>
         <label>Origem
-          <select name="origem_tipo" required defaultValue="doacao">{Object.entries(ORIGENS_AVULSAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <select name="origem_tipo" required defaultValue="doacao">{Object.entries(ORIGENS_AVULSAS).filter(([k]) => k !== "inventario").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         </label>
       </div>
       <div className="form-row">
@@ -78,7 +78,7 @@ export function BaixaForm({ itens, locais, centros, requisicoes, saldos, chave, 
       </div>
       {it && <p className={`small ${disp > 0 ? "muted" : "neg"}`}>Disponível agora em {locais.find((l) => l.id === localId)?.nome}: <strong>{qbr(disp)} {it.unidade}</strong> (reservas para requisições já descontadas).</p>}
       <div className="form-row">
-        <label>Motivo<select name="motivo" required defaultValue="consumo">{Object.entries(MOTIVOS_BAIXA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label>Motivo<select name="motivo" required defaultValue="consumo">{Object.entries(MOTIVOS_BAIXA).filter(([k]) => k !== "ajuste").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label>Destino
           <select name="destino_tipo" value={destino} onChange={(e) => setDestino(e.target.value as keyof typeof DESTINOS)}>
             {Object.entries(DESTINOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

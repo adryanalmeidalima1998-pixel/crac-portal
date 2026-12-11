@@ -93,6 +93,7 @@ export const MODULOS: Modulo[] = [
         { href: "/compras/requisicoes/nova", label: "Nova requisição", icone: "importar", acao: { recurso: "cmp.requisicoes", acao: "solicitar" } },
       ] },
       { label: "Equipe de Compras", telas: [
+        { href: "/compras/gestao", label: "Painel e cotações", icone: "indicadores", acao: { recurso: "cmp.pedidos", acao: "ver_todas" } },
         { href: "/compras/necessidades", label: "Necessidades de compra", icone: "pagar", acao: { recurso: "cmp.pedidos", acao: "incluir" } },
         { href: "/compras/pedidos", label: "Pedidos de compra", icone: "lancamentos", acao: { recurso: "cmp.pedidos", acao: "ver_todas" } },
         { href: "/compras/pedidos?escopo=aprovar", label: "Pedidos para aprovar", icone: "lancamentos", perfis: ["executivo"] },
@@ -115,7 +116,7 @@ export const MODULOS: Modulo[] = [
         { href: "/estoque/saldos", label: "Saldos por item e local", icone: "planilha", acao: { recurso: "est.estoque", acao: "ver" } },
         { href: "/estoque/movimentos", label: "Movimentações", icone: "importacoes", acao: { recurso: "est.estoque", acao: "ver" } },
         { href: "/estoque/itens", label: "Itens (cadastro)", icone: "cadastros", acao: { recurso: "est.estoque", acao: "ver" } },
-        { href: "#inventario", label: "Inventário", icone: "listas", breve: true },
+        { href: "/estoque/gestao", label: "Inventários, kits e reposição", icone: "listas", acao: { recurso: "est.estoque", acao: "ver" } },
       ] },
     ],
   },
