@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
 import { data } from "@/lib/format";
 import { SITUACOES } from "@/lib/saude/disponibilidade";
-import { exigirArea } from "@/server/auth";
+import { exigirArea, pode } from "@/server/auth";
 import { disponibilidade, podeSaude } from "@/server/saude/disponibilidade";
 import { equipesFis } from "@/server/fisiologia/comum";
 
@@ -24,13 +24,12 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
   const cont = { indisponivel: 0, restrito: 0, disponivel: 0 };
   for (const l of lista) cont[l.situacao]++;
   const grupos = [...new Set(lista.map((l) => l.equipe ?? "Sem equipe"))];
-  const clinico = podeSaude(u, "clinico");
   return (
     <>
       <PageHead titulo="Disponibilidade" kicker="Situação esportiva dos atletas, sem dados clínicos">
         <a className="btn btn-ghost" href={`/api/saude/disponibilidade?formato=csv${equipe ? `&equipe=${equipe}` : ""}`}>Exportar CSV</a>
         {podeSaude(u, "tratamentos") && <Link className="btn btn-ghost" href={`/saude/tratamentos${equipe ? `?equipe=${equipe}` : ""}`}>Tratamentos do DM</Link>}
-        {clinico && <Link className="btn btn-ghost" href="/dm">Departamento médico</Link>}
+        {pode(u, "dm") && <Link className="btn btn-ghost" href="/dm">Departamento médico</Link>}
       </PageHead>
       <div className="toolbar">
         <Link className="chip" aria-current={!equipe ? "true" : undefined} href="/saude/disponibilidade">Todas</Link>

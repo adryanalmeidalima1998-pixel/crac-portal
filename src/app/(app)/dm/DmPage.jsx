@@ -380,7 +380,7 @@ function ForcaPicker({ value_esq, value_dir, basal, absolutaApres, onSave, onClo
 }
 
 // ─── ABA STATUS RECUPERAÇÃO ────────────────────────────────────────────────────
-function TabStatusRecuperacao({ players, getPhotoUrl }) {
+function TabStatusRecuperacao({ players, getPhotoUrl, podeEditar }) {
   const [rows,         setRows]         = useState([])
   const [loading,      setLoading]      = useState(true)
   const [partidas,     setPartidas]     = useState([])
@@ -456,6 +456,7 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
   const rowsPartida = rows.filter(r => r.partida === partidaSel)
 
   async function upsert(row, patch) {
+    if (!podeEditar) return
     await fetch('/api/status-recuperacao', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -476,6 +477,7 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
   }
 
   async function handleNovaPartida() {
+    if (!podeEditar) return
     if (!novaPartida.trim() || !novaData || jogadoresSel.length === 0) return
     setSaving(true)
     await fetch('/api/status-recuperacao', {
@@ -498,6 +500,7 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
   }
 
   async function handleDeletePartida() {
+    if (!podeEditar) return
     await fetch(`/api/status-recuperacao?partida=${encodeURIComponent(confirmDel)}`, { method: 'DELETE' })
     setConfirmDel(null)
     if (partidaSel === confirmDel) setPartidaSel('')
@@ -514,17 +517,19 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
   }
 
   // Renderiza célula com picker para cada coluna
+  const Valor = podeEditar ? 'button' : 'span'
+
   function CelulaRecuperacao({ row }) {
     const nota = row.recuperacao_nota != null ? Number(row.recuperacao_nota) : null
     const cor  = NOTA_COR(nota)
-    const open = pickerOpen?.rowId === row.id && pickerOpen?.col === 'recuperacao'
+    const open = podeEditar && pickerOpen?.rowId === row.id && pickerOpen?.col === 'recuperacao'
     return (
       <td className="px-4 py-2.5 text-center">
         <div data-picker style={{position:'relative',display:'inline-block'}}>
-          <button onClick={() => setPickerOpen(open ? null : { rowId: row.id, col: 'recuperacao' })}
-            style={{width:52,height:36,borderRadius:10,background:cor?COR_BG[cor]:'#f3f4f6',color:cor?COR_TXT[cor]:'#9ca3af',border:open?'2.5px solid #1f2937':'2px solid transparent',fontSize:nota!=null?16:12,fontWeight:900,cursor:'pointer',boxShadow:cor?'0 1px 4px rgba(0,0,0,0.12)':'none',transition:'all 0.15s',display:'flex',alignItems:'center',justifyContent:'center'}}>
+          <Valor onClick={podeEditar ? () => setPickerOpen(open ? null : { rowId: row.id, col: 'recuperacao' }) : undefined}
+            style={{width:52,height:36,borderRadius:10,background:cor?COR_BG[cor]:'#f3f4f6',color:cor?COR_TXT[cor]:'#9ca3af',border:open?'2.5px solid #1f2937':'2px solid transparent',fontSize:nota!=null?16:12,fontWeight:900,cursor:podeEditar?'pointer':'default',boxShadow:cor?'0 1px 4px rgba(0,0,0,0.12)':'none',transition:'all 0.15s',display:'flex',alignItems:'center',justifyContent:'center'}}>
             {nota != null ? nota : '—'}
-          </button>
+          </Valor>
           {open && <RecuperacaoPicker value={nota} onSave={v => { setPickerOpen(null); upsert(row, { recuperacao_nota: v }) }} onClose={() => setPickerOpen(null)} />}
         </div>
       </td>
@@ -537,14 +542,14 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
     const val  = row.cmj_valor != null ? parseFloat(row.cmj_valor) : null
     const es   = row.cmj_es   != null ? parseFloat(row.cmj_es)   : null
     const cor  = row.cmj || null
-    const open = pickerOpen?.rowId === row.id && pickerOpen?.col === 'cmj'
+    const open = podeEditar && pickerOpen?.rowId === row.id && pickerOpen?.col === 'cmj'
     return (
       <td className="px-4 py-2.5 text-center">
         <div data-picker style={{position:'relative',display:'inline-block'}}>
-          <button onClick={() => setPickerOpen(open ? null : { rowId: row.id, col: 'cmj' })}
-            style={{minWidth:64,height:36,borderRadius:10,padding:'0 8px',background:cor?COR_BG[cor]:'#f3f4f6',color:cor?COR_TXT[cor]:'#9ca3af',border:open?'2.5px solid #1f2937':'2px solid transparent',fontSize:10,fontWeight:900,cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',lineHeight:1.2,boxShadow:cor?'0 1px 4px rgba(0,0,0,0.12)':'none',transition:'all 0.15s'}}>
+          <Valor onClick={podeEditar ? () => setPickerOpen(open ? null : { rowId: row.id, col: 'cmj' }) : undefined}
+            style={{minWidth:64,height:36,borderRadius:10,padding:'0 8px',background:cor?COR_BG[cor]:'#f3f4f6',color:cor?COR_TXT[cor]:'#9ca3af',border:open?'2.5px solid #1f2937':'2px solid transparent',fontSize:10,fontWeight:900,cursor:podeEditar?'pointer':'default',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',lineHeight:1.2,boxShadow:cor?'0 1px 4px rgba(0,0,0,0.12)':'none',transition:'all 0.15s'}}>
             {val != null ? (<><span style={{fontSize:11}}>{val.toFixed(1)} cm</span>{es!=null&&<span style={{fontSize:8,opacity:0.85}}>ES {es>0?'+':''}{es.toFixed(2)}</span>}</>) : '—'}
-          </button>
+          </Valor>
           {open && <CMJPicker value={val} basal={basal} dp={cmjDP} onSave={v => { setPickerOpen(null); upsert(row, { cmj_valor: v }) }} onClose={() => setPickerOpen(null)} />}
         </div>
       </td>
@@ -557,14 +562,14 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
     const val  = row.pcr_valor != null ? parseFloat(row.pcr_valor) : null
     const es   = row.pcr_es   != null ? parseFloat(row.pcr_es)   : null
     const cor  = row.pcr || null
-    const open = pickerOpen?.rowId === row.id && pickerOpen?.col === 'pcr'
+    const open = podeEditar && pickerOpen?.rowId === row.id && pickerOpen?.col === 'pcr'
     return (
       <td className="px-4 py-2.5 text-center">
         <div data-picker style={{position:'relative',display:'inline-block'}}>
-          <button onClick={() => setPickerOpen(open ? null : { rowId: row.id, col: 'pcr' })}
-            style={{minWidth:72,height:36,borderRadius:10,padding:'0 8px',background:cor?COR_BG[cor]:'#f3f4f6',color:cor?COR_TXT[cor]:'#9ca3af',border:open?'2.5px solid #1f2937':'2px solid transparent',fontSize:10,fontWeight:900,cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',lineHeight:1.2,boxShadow:cor?'0 1px 4px rgba(0,0,0,0.12)':'none',transition:'all 0.15s'}}>
+          <Valor onClick={podeEditar ? () => setPickerOpen(open ? null : { rowId: row.id, col: 'pcr' }) : undefined}
+            style={{minWidth:72,height:36,borderRadius:10,padding:'0 8px',background:cor?COR_BG[cor]:'#f3f4f6',color:cor?COR_TXT[cor]:'#9ca3af',border:open?'2.5px solid #1f2937':'2px solid transparent',fontSize:10,fontWeight:900,cursor:podeEditar?'pointer':'default',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',lineHeight:1.2,boxShadow:cor?'0 1px 4px rgba(0,0,0,0.12)':'none',transition:'all 0.15s'}}>
             {val != null ? (<><span style={{fontSize:11}}>{val.toFixed(2)} mg/dL</span>{es!=null&&<span style={{fontSize:8,opacity:0.85}}>ES {es>0?'+':''}{es.toFixed(2)}</span>}</>) : '—'}
-          </button>
+          </Valor>
           {open && <PCRPicker value={val} basal={basal} dp={pcrDP} onSave={v => { setPickerOpen(null); upsert(row, { pcr_valor: v }) }} onClose={() => setPickerOpen(null)} />}
         </div>
       </td>
@@ -582,15 +587,15 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
     const fQue = row.forca_queda_pct != null ? parseFloat(row.forca_queda_pct) : null
     const fAss = row.forca_assimetria != null ? parseFloat(row.forca_assimetria) : null
     const cor  = row.forca || null
-    const open = pickerOpen?.rowId === row.id && pickerOpen?.col === 'forca'
+    const open = podeEditar && pickerOpen?.rowId === row.id && pickerOpen?.col === 'forca'
     const assAlerta = fAss != null && fAss > 15
     return (
       <td className="px-4 py-2.5 text-center">
         <div data-picker style={{position:'relative',display:'inline-block'}}>
-          <button onClick={() => setPickerOpen(open ? null : { rowId: row.id, col: 'forca' })}
-            style={{minWidth:72,height:36,borderRadius:10,padding:'0 8px',background:cor?COR_BG[cor]:'#f3f4f6',color:cor?COR_TXT[cor]:'#9ca3af',border:open?'2.5px solid #1f2937':'2px solid transparent',fontSize:10,fontWeight:900,cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',lineHeight:1.2,boxShadow:cor?'0 1px 4px rgba(0,0,0,0.12)':'none',transition:'all 0.15s',gap:1}}>
+          <Valor onClick={podeEditar ? () => setPickerOpen(open ? null : { rowId: row.id, col: 'forca' }) : undefined}
+            style={{minWidth:72,height:36,borderRadius:10,padding:'0 8px',background:cor?COR_BG[cor]:'#f3f4f6',color:cor?COR_TXT[cor]:'#9ca3af',border:open?'2.5px solid #1f2937':'2px solid transparent',fontSize:10,fontWeight:900,cursor:podeEditar?'pointer':'default',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',lineHeight:1.2,boxShadow:cor?'0 1px 4px rgba(0,0,0,0.12)':'none',transition:'all 0.15s',gap:1}}>
             {fAbs != null ? (<><span style={{fontSize:11}}>{fAbs.toFixed(0)} N</span>{fQue!=null&&<span style={{fontSize:8,opacity:0.85}}>{fQue>0?'-':'+'}{Math.abs(fQue).toFixed(1)}%{assAlerta?' ⚠':''}</span>}</>) : '—'}
-          </button>
+          </Valor>
           {open && <ForcaPicker value_esq={fEsq} value_dir={fDir} basal={basal} absolutaApres={absolutaApres} onSave={(e, d) => { setPickerOpen(null); upsert(row, { forca_esquerda: e, forca_direita: d }) }} onClose={() => setPickerOpen(null)} />}
         </div>
       </td>
@@ -805,7 +810,7 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-3.5 h-3.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
             Gerar PDF
           </button>
-          <button data-escrita onClick={async () => {
+          {podeEditar && <button onClick={async () => {
             if (!confirm('Recalcular cores de todos os registros existentes com a nova lógica?')) return
             const res = await fetch('/api/status-recuperacao', {
               method: 'POST',
@@ -818,11 +823,11 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
           }}
             className="flex items-center gap-1.5 bg-gray-700 hover:bg-gray-900 text-white text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl transition-colors">
             ↻ Recalcular Cores
-          </button>
-          <button data-escrita onClick={() => setShowForm(true)}
+          </button>}
+          {podeEditar && <button onClick={() => setShowForm(true)}
             className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white text-[10px] font-black uppercase tracking-widest px-4 py-2 rounded-xl transition-colors">
             + Nova Partida
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -861,12 +866,12 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
                 {c}
               </span>
             ))}
-            <span className="text-[9px] text-gray-400 ml-1">· Clique na célula para registrar o valor</span>
+            {podeEditar && <span className="text-[9px] text-gray-400 ml-1">· Clique na célula para registrar o valor</span>}
             <div className="ml-auto">
-              <button data-escrita onClick={() => setConfirmDel(partidaSel)}
+              {podeEditar && <button onClick={() => setConfirmDel(partidaSel)}
                 className="text-[9px] text-red-400 hover:text-red-600 font-bold transition-colors">
                 🗑 Excluir partida
-              </button>
+              </button>}
             </div>
           </div>
 
@@ -919,7 +924,7 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
       )}
 
       {/* Modal Nova Partida */}
-      {showForm && (
+      {podeEditar && showForm && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
@@ -971,7 +976,7 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
       )}
 
       {/* Confirmar exclusão */}
-      {confirmDel && (
+      {podeEditar && confirmDel && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full text-center">
             <p className="text-[13px] font-black text-gray-800 mb-2">Excluir partida?</p>
@@ -1110,7 +1115,7 @@ function PlayerSearchInput({ value, onChange, onSelect, players, getPhotoUrl, pl
 }
 
 // ─── CARD DE CASO ─────────────────────────────────────────────────────────────
-function CaseCard({ c, getPhotoUrl, onEdit, onDelete, onPhotoClick }) {
+function CaseCard({ c, getPhotoUrl, onEdit, onDelete, onPhotoClick, podeEditar }) {
   const cfg = STATUS_CFG[c.status] || DEFAULT_STATUS_CFG
   const stageCls = ESTAGIO_COLORS[c.estagio] || 'bg-gray-100 text-gray-600'
   const photoUrl = getPhotoUrl(c.atleta_id)
@@ -1171,13 +1176,13 @@ function CaseCard({ c, getPhotoUrl, onEdit, onDelete, onPhotoClick }) {
         {c.observacoes && <p className="text-[12px] italic text-[var(--gfc-text-2)]">{c.observacoes}</p>}
       </div>
 
-      <div className="mt-auto flex gap-2 border-t border-[#EEF2EF] px-5 py-3">
-        <button data-escrita onClick={() => onEdit(c)} className="flex-1 rounded-lg border border-[var(--gfc-border)] py-1.5 text-[13px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">Editar</button>
+      {podeEditar && <div className="mt-auto flex gap-2 border-t border-[#EEF2EF] px-5 py-3">
+        <button onClick={() => onEdit(c)} className="flex-1 rounded-lg border border-[var(--gfc-border)] py-1.5 text-[13px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">Editar</button>
         {confirming ? null : (
           <button data-escrita onClick={() => setConfirming(true)} aria-label="Dar alta ou remover caso" className="rounded-lg border border-[var(--gfc-border)] px-3 py-1.5 text-[13px] text-[#41524A] hover:border-green-300 hover:text-green-700">Dar alta</button>
         )}
-      </div>
-      {confirming && (
+      </div>}
+      {podeEditar && confirming && (
         <div className="border-t border-[#EEF2EF] bg-[#F6F8F7] px-5 py-3 text-[12.5px]">
           <label className="flex items-center justify-between gap-3">
             <span className="text-[var(--gfc-text-2)]">Data da alta</span>
@@ -1605,7 +1610,7 @@ function RelatorioPrint({ logsDodia, cases, data, periodo, modelo }) {
 }
 
 // ─── LOGS TABLE ───────────────────────────────────────────────────────────────
-function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
+function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading, podeEditar }) {
   const [filterDate, setFilterDate] = useState('')
   const [filterTipo, setFilterTipo] = useState('')
   const [filterPeriodo, setFilterPeriodo] = useState('')
@@ -1700,14 +1705,14 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
             </div>
             {/* Footer */}
             <div className="px-5 pb-4 flex justify-end gap-2">
-              <button data-escrita onClick={() => { onEdit(selectedLog); setSelectedLog(null) }}
+              {podeEditar && <button onClick={() => { onEdit(selectedLog); setSelectedLog(null) }}
                 className="px-4 py-2 rounded-xl text-[9px] font-black uppercase text-sky-600 hover:bg-sky-50 border border-sky-200 transition-colors">
                 Editar registro
-              </button>
-              <button data-escrita onClick={() => { onDelete(selectedLog.id); setSelectedLog(null) }}
+              </button>}
+              {podeEditar && <button onClick={() => { onDelete(selectedLog.id); setSelectedLog(null) }}
                 className="px-4 py-2 rounded-xl text-[9px] font-black uppercase text-red-500 hover:bg-red-50 border border-red-200 transition-colors">
                 Excluir registro
-              </button>
+              </button>}
               <button onClick={() => setSelectedLog(null)}
                 className="px-4 py-2 rounded-xl text-[9px] font-black uppercase bg-gray-800 text-white hover:bg-gray-900 transition-colors">
                 Fechar
@@ -1750,11 +1755,11 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
               ${groupByDate ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400'}`}>
             {groupByDate ? '📅 Por data' : '📋 Lista'}
           </button>
-          <button data-escrita onClick={onNewLog}
+          {podeEditar && <button onClick={onNewLog}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-800 text-white text-[10px] font-black uppercase tracking-widest hover:bg-gray-900 shadow-sm">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4"><path d="M12 5v14M5 12h14"/></svg>
             Novo Registro
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -1786,8 +1791,8 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
           <p className="bc text-xl font-black uppercase text-gray-400">
             {logs.length === 0 ? 'Nenhum registro' : 'Nenhum registro para esses filtros'}
           </p>
-          {logs.length === 0 && (
-            <button data-escrita onClick={onNewLog} className="mt-4 px-5 py-2.5 rounded-xl bg-gray-800 text-white text-[10px] font-black uppercase tracking-widest hover:bg-gray-900">
+          {podeEditar && logs.length === 0 && (
+            <button onClick={onNewLog} className="mt-4 px-5 py-2.5 rounded-xl bg-gray-800 text-white text-[10px] font-black uppercase tracking-widest hover:bg-gray-900">
               + Novo Registro
             </button>
           )}
@@ -1834,7 +1839,7 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
                         <th className="px-4 py-2.5 text-left font-black uppercase tracking-widest text-gray-500">Membro</th>
                         <th className="px-4 py-2.5 text-left font-black uppercase tracking-widest text-gray-500">HD</th>
                         <th className="px-4 py-2.5 text-left font-black uppercase tracking-widest text-gray-500">Tipo de Trabalho</th>
-                        <th className="px-4 py-2.5" />
+                        {podeEditar && <th className="px-4 py-2.5" />}
                       </tr>
                     </thead>
                     <tbody>
@@ -1882,12 +1887,12 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
                                 : <span className="text-gray-400">—</span>
                               }
                             </td>
-                            <td className="px-4 py-2.5">
+                            {podeEditar && <td className="px-4 py-2.5">
                               <div className="flex items-center gap-2">
                                 <button onClick={e => { e.stopPropagation(); onEdit(log) }} className="text-gray-300 hover:text-sky-500 transition-colors text-sm" title="Editar">✎</button>
                                 <button data-escrita onClick={e => { e.stopPropagation(); onDelete(log.id) }} className="text-gray-300 hover:text-red-500 transition-colors text-sm" title="Excluir">✕</button>
                               </div>
-                            </td>
+                            </td>}
                           </tr>
                         )
                       })}
@@ -1913,7 +1918,7 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
                 <th className="px-4 py-2.5 text-left font-black uppercase tracking-widest text-gray-500">Membro</th>
                 <th className="px-4 py-2.5 text-left font-black uppercase tracking-widest text-gray-500">HD</th>
                 <th className="px-4 py-2.5 text-left font-black uppercase tracking-widest text-gray-500">Tipo de Trabalho</th>
-                <th className="px-4 py-2.5" />
+                {podeEditar && <th className="px-4 py-2.5" />}
               </tr>
             </thead>
             <tbody>
@@ -1951,12 +1956,12 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
                     <td className="px-4 py-2.5">
                       {tipoCfg ? <span className={`tipo-badge ${tipoCfg.color}`}>{tipoCfg.icon} {log.tipo_trabalho}</span> : <span className="text-gray-400">—</span>}
                     </td>
-                    <td className="px-4 py-2.5">
+                    {podeEditar && <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
                         <button onClick={e => { e.stopPropagation(); onEdit(log) }} className="text-gray-300 hover:text-sky-500 transition-colors text-sm" title="Editar">✎</button>
                         <button data-escrita onClick={e => { e.stopPropagation(); onDelete(log.id) }} className="text-gray-300 hover:text-red-500 transition-colors text-sm" title="Excluir">✕</button>
                       </div>
-                    </td>
+                    </td>}
                   </tr>
                 )
               })}
@@ -2272,7 +2277,7 @@ function TabGraficos({ logs, cases }) {
 
 
 // ─── PÁGINA PRINCIPAL ─────────────────────────────────────────────────────────
-export default function DmPage({ podeEditar = true }) {
+export default function DmPage({ podeEditar }) {
   const [tab,          setTab]          = useState(0)
   const [cases,        setCases]        = useState([])
   const [logs,         setLogs]         = useState([])
@@ -2325,6 +2330,7 @@ export default function DmPage({ podeEditar = true }) {
 
   // ── SALVAR CASO ────────────────────────────────────────────────────────────
   async function saveCase() {
+    if (!podeEditar) return
     if (!caseForm.jogador.trim()) return
     setSaving(true)
     try {
@@ -2342,6 +2348,7 @@ export default function DmPage({ podeEditar = true }) {
 
   // ── SALVAR LOG ─────────────────────────────────────────────────────────────
   async function saveLog() {
+    if (!podeEditar) return
     if (!logForm.jogador?.trim()) return
     setSaving(true)
     try {
@@ -2358,6 +2365,7 @@ export default function DmPage({ podeEditar = true }) {
   }
 
   function editLog(l) {
+    if (!podeEditar) return
     setLogForm({
       data: l.data ? l.data.substring(0,10) : '',
       jogador: l.jogador||'', atleta_id: l.atleta_id||null, posicao: l.posicao||'', pe_dominante: l.pe_dominante||'',
@@ -2371,6 +2379,7 @@ export default function DmPage({ podeEditar = true }) {
   }
 
   async function deleteCase(id, opts = {}) {
+    if (!podeEditar) return
     try {
       const q = new URLSearchParams({ type: 'case', ...(opts.modo ? { modo: opts.modo } : {}), ...(opts.alta ? { alta: opts.alta } : {}) })
       const res = await fetch(`/api/dm/${id}?${q}`,{method:'DELETE'})
@@ -2381,6 +2390,7 @@ export default function DmPage({ podeEditar = true }) {
   }
 
   async function deleteLog(id) {
+    if (!podeEditar) return
     try {
       const res = await fetch(`/api/dm/${id}?type=log`,{method:'DELETE'})
       const data = await res.json()
@@ -2390,6 +2400,7 @@ export default function DmPage({ podeEditar = true }) {
   }
 
   function editCase(c) {
+    if (!podeEditar) return
     setCaseForm({
       jogador: c.jogador||'', atleta_id: c.atleta_id||null, disponibilidade: c.disponibilidade||'', parte_corporal: c.parte_corporal||'', tipo_lesao: c.tipo_lesao||'',
       diagnostico: c.diagnostico||'', hd_texto: c.hd_texto||'', estagio: c.estagio||'',
@@ -2429,7 +2440,7 @@ export default function DmPage({ podeEditar = true }) {
     <div className={podeEditar ? 'gfc' : 'gfc gfc-consulta'}>
       <style>{STYLE}</style>
       <Page wide className="dm-font">
-        <PageHeader title="Departamento médico"
+        <PageHeader title="Departamento médico" subtitle={podeEditar ? undefined : "Somente consulta"}
           actions={podeEditar ? <Button icon="mais" onClick={() => { setCaseForm(emptyCase()); setEditId(null); setShowCaseForm(true) }}>Novo caso</Button> : null}>
           <div className="dm-resumo grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Stat icon="dm" label="Total no DM" value={cases.length} tone="slate" />
@@ -2480,7 +2491,7 @@ export default function DmPage({ podeEditar = true }) {
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                           {group.map(c => (
                             <CaseCard key={c.id} c={c} getPhotoUrl={getPhotoUrl}
-                              onEdit={editCase} onDelete={deleteCase}
+                              onEdit={editCase} onDelete={deleteCase} podeEditar={podeEditar}
                               onPhotoClick={podeEditar && atletasPorId.has(c.atleta_id) ? setPhotoModal : undefined} />
                           ))}
                         </div>
@@ -2496,6 +2507,7 @@ export default function DmPage({ podeEditar = true }) {
           {tab===2 && (
             <LogsTable
               logs={logs}
+              podeEditar={podeEditar}
               getPhotoUrl={getPhotoUrl}
               onDelete={deleteLog}
               onEdit={editLog}
@@ -2606,16 +2618,16 @@ export default function DmPage({ podeEditar = true }) {
 
           {/* ── STATUS RECUPERAÇÃO ── */}
           {tab===1 && (
-            <TabHistorico getPhotoUrl={getPhotoUrl} players={players} />
+            <TabHistorico getPhotoUrl={getPhotoUrl} players={players} podeEditar={podeEditar} />
           )}
 
           {tab===5 && (
-            <TabStatusRecuperacao players={players} getPhotoUrl={getPhotoUrl} />
+            <TabStatusRecuperacao players={players} getPhotoUrl={getPhotoUrl} podeEditar={podeEditar} />
           )}
       </Page>
 
       {/* ── MODAL CASO ── */}
-      {showCaseForm && (
+      {podeEditar && showCaseForm && (
         <ModalForm title={editId ? 'Editar Caso DM' : 'Novo Caso DM'} onClose={() => { setShowCaseForm(false); setEditId(null) }} onSave={saveCase} saving={saving}>
           <FormGrid>
             <SectionDivider label="Identificação" />
@@ -2710,7 +2722,7 @@ export default function DmPage({ podeEditar = true }) {
       )}
 
       {/* ── MODAL LOG ── */}
-      {showLogForm && (
+      {podeEditar && showLogForm && (
         <LogFormModal
           logForm={logForm}
           setLogForm={setLogForm}
@@ -2724,11 +2736,11 @@ export default function DmPage({ podeEditar = true }) {
       )}
 
       {/* ── MODAL FOTO ── */}
-      <PhotoSelectorModal
+      {podeEditar && <PhotoSelectorModal
         atleta={atletasPorId.get(photoModal)}
         aoVincular={(id, foto_id) => setPlayers(lista => lista.map(p => p.id === id ? { ...p, foto_id } : p))}
         onClose={() => setPhotoModal(null)}
-      />
+      />}
     </div>
   )
 }
