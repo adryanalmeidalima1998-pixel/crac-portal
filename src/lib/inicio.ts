@@ -1,0 +1,95 @@
+import { modulosDo } from "./modulos";
+import type { Perfil } from "./permissoes";
+
+type Inicio = {
+  titulo: string;
+  alertas: string[];
+  atalhos: string[];
+};
+
+const INICIO: Record<Perfil, Inicio> = {
+  admin: {
+    titulo: "Administração do portal",
+    alertas: ["Configurações", "Compras", "Estoque"],
+    atalhos: ["/usuarios", "/configuracoes/permissoes", "/configuracoes/auditoria", "/configuracoes", "/configuracoes/entidades", "/configuracoes/alcadas"],
+  },
+  presidencia: {
+    titulo: "Visão da presidência",
+    alertas: ["Compras", "Jurídico", "Financeiro", "Estoque", "Configurações"],
+    atalhos: ["/financeiro", "/compras/requisicoes", "/compras/pedidos", "/juridico/minutas", "/futebol/montagem", "/comercial", "/financeiro/orcamento"],
+  },
+  financeiro: {
+    titulo: "Tesouraria e controle financeiro",
+    alertas: ["Financeiro", "Jurídico", "Compras"],
+    atalhos: ["/financeiro/contas-a-pagar", "/financeiro/contas-a-receber", "/fluxo-de-caixa", "/financeiro/conciliacao", "/financeiro/orcamento", "/lancamentos"],
+  },
+  executivo: {
+    titulo: "Gestão do futebol",
+    alertas: ["Futebol", "Saúde", "Compras", "Jurídico"],
+    atalhos: ["/futebol/profissional", "/futebol", "/saude/disponibilidade", "/futebol/montagem", "/scouting/monitoramento", "/compras/requisicoes", "/juridico/contratos?tipo=imagem_atleta"],
+  },
+  comissao: {
+    titulo: "Programação da comissão técnica",
+    alertas: ["Futebol", "Saúde", "Fisiologia", "Compras"],
+    atalhos: ["/futebol", "/futebol/treinos", "/saude/disponibilidade", "/fisiologia/bem-estar", "/futebol/exercicios", "/futebol/profissional", "/compras/requisicoes"],
+  },
+  saude: {
+    titulo: "Atendimento e recuperação",
+    alertas: ["Saúde", "Nutrição", "Fisiologia", "Compras"],
+    atalhos: ["/dm", "/saude/disponibilidade", "/dm/materiais", "/fisiologia/bem-estar", "/nutricao/suplementacao", "/compras/requisicoes/nova"],
+  },
+  fisiologia: {
+    titulo: "Monitoramento da preparação física",
+    alertas: ["Fisiologia", "Saúde", "Compras"],
+    atalhos: ["/fisiologia/bem-estar", "/fisiologia", "/fisiologia/importar", "/fisiologia/semanal", "/saude/disponibilidade", "/fisiologia/maturacao"],
+  },
+  compras: {
+    titulo: "Requisições, cotações e fornecedores",
+    alertas: ["Compras", "Estoque"],
+    atalhos: ["/compras/necessidades", "/compras/gestao", "/compras/pedidos", "/compras/pedidos/novo", "/financeiro/parceiros?papel=fornecedor", "/estoque/gestao"],
+  },
+  almoxarifado: {
+    titulo: "Operação do almoxarifado",
+    alertas: ["Estoque", "Compras"],
+    atalhos: ["/estoque/entrada", "/estoque/gestao", "/estoque/baixa", "/estoque/transferencia", "/estoque/entregas", "/estoque/saldos", "/estoque/movimentos"],
+  },
+  juridico: {
+    titulo: "Minutas e contratos",
+    alertas: ["Jurídico", "Patrimônio", "Comercial"],
+    atalhos: ["/juridico/minutas", "/juridico/minutas/nova", "/juridico/contratos", "/juridico/contratos?vencendo=1", "/juridico/modelos"],
+  },
+  administrativo: {
+    titulo: "Imóveis e serviços do clube",
+    alertas: ["Patrimônio", "Jurídico", "Compras"],
+    atalhos: ["/patrimonio/manutencoes", "/patrimonio/imoveis", "/patrimonio/documentos", "/patrimonio/locacoes", "/patrimonio/manutencoes/nova", "/compras/requisicoes/nova"],
+  },
+  comercial: {
+    titulo: "Patrocínios e relacionamento",
+    alertas: ["Comercial", "Jurídico"],
+    atalhos: ["/comercial/funil", "/comercial/oportunidades/nova", "/comercial", "/juridico/contratos?tipo=patrocinio", "/juridico/minutas/nova", "/comercial/importar"],
+  },
+  nutricao: {
+    titulo: "Nutrição dos atletas",
+    alertas: ["Nutrição", "Compras"],
+    atalhos: ["/nutricao/cardapios", "/nutricao/atletas", "/nutricao/suplementacao", "/nutricao/fichas", "/nutricao/cozinha", "/compras/requisicoes/nova"],
+  },
+  cozinha: {
+    titulo: "Produção e abastecimento do refeitório",
+    alertas: ["Nutrição", "Compras"],
+    atalhos: ["/nutricao/cozinha", "/nutricao/cardapios", "/compras/requisicoes/nova", "/compras/requisicoes"],
+  },
+};
+
+/** A seleção editorial usa as mesmas permissões das telas do menu. */
+export function inicioPorPerfil(perfil: Perfil, temProfissional: boolean) {
+  const config = INICIO[perfil];
+  const telas = new Map(modulosDo(perfil).filter((m) => !m.implantacao).flatMap((m) =>
+    m.grupos.flatMap((g) => g.telas.filter((t) => !t.breve).map((t) => [t.href, t] as const)),
+  ));
+  const atalhos = config.atalhos.flatMap((href) => {
+    const tela = telas.get(href);
+    if (!tela || (!temProfissional && (href === "/futebol" || href === "/futebol/profissional"))) return [];
+    return [href === "/financeiro" ? { ...tela, label: "Painel financeiro" } : tela];
+  });
+  return { titulo: config.titulo, areasDeAlerta: config.alertas, atalhos };
+}

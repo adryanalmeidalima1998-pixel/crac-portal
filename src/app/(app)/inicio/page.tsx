@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Endereço antigo: o início agora é a tela de módulos. */
+/** Endereço antigo da página inicial. */
 export default function Inicio() {
   redirect("/");
 }

@@ -251,25 +251,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 /* Tela inicial */
 .secao-titulo { font-size: 0.78rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--navy); margin-bottom: 12px; }
-.modulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-.modulo-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; background: #fff; border: 1px solid var(--line); border-radius: 14px;
-  text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; position: relative; overflow: hidden; }
-.modulo-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--accent); }
-.modulo-card:hover { border-color: var(--accent); box-shadow: 0 10px 26px rgba(11,37,69,0.1); transform: translateY(-1px); }
-.modulo-card.implantacao::before { background: #c9d2db; }
-.modulo-ico { width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-strong); display: inline-flex; align-items: center; justify-content: center; }
-.modulo-ico svg { width: 20px; height: 20px; }
-.modulo-nome { font-weight: 900; font-size: 1rem; color: var(--navy); }
-.modulo-desc { font-size: 0.8rem; color: var(--muted); flex: 1; }
-.modulo-rodape { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-.pend-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.pend { display: grid; grid-template-columns: 140px 1fr; column-gap: 12px; row-gap: 2px; padding: 12px 14px; background: #fff; border: 1px solid var(--line);
-  border-left: 4px solid var(--accent); border-radius: 10px; text-decoration: none; }
-.pend .pend-modulo { grid-row: span 2; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); align-self: center; }
-.pend-alerta { border-left-color: var(--danger); }
-.pend-atencao { border-left-color: var(--warning); }
-.pend:hover { background: #fafcfe; }
-
 /* Módulo em implantação */
 .plano-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .plano-lista li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px dashed #cdd6df; border-radius: 10px; background: #fbfcfd; }
@@ -300,8 +281,6 @@ details.acao[open] > summary { margin-bottom: 10px; }
   .erp .sidebar.aberto { transform: none; }
   .erp .nav { flex-direction: column; flex-wrap: nowrap; }
   .erp .nav-label { display: block; }
-  .pend { grid-template-columns: 1fr; }
-  .pend .pend-modulo { grid-row: auto; }
 }
 @media print { .topbar, .erp .sidebar { display: none !important; } .erp-body { display: block; } }
 .badge-info { color: var(--accent-strong); background: var(--accent-soft); }
