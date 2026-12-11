@@ -94,7 +94,7 @@ function EditorRegistro({ inicial, players, onClose, onSave, onDelete, salvando 
   )
 }
 
-export default function TabHistorico({ getPhotoUrl, players }) {
+export default function TabHistorico({ getPhotoUrl, players, podeEditar }) {
   const [temporada, setTemporada] = useState('2027')
   const [dados, setDados] = useState({ registros: [], abertos: [] })
   const [carregando, setCarregando] = useState(true)
@@ -117,6 +117,7 @@ export default function TabHistorico({ getPhotoUrl, players }) {
   useEffect(() => { carregar(temporada) }, [temporada]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function salvar(f) {
+    if (!podeEditar) return
     setSalvando(true)
     try {
       const r = await fetch('/api/dm/historico', { method: f.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...f, temporada }) })
@@ -127,10 +128,12 @@ export default function TabHistorico({ getPhotoUrl, players }) {
     finally { setSalvando(false) }
   }
   async function apagar(id) {
+    if (!podeEditar) return
     const r = await fetch(`/api/dm/historico?temporada=${temporada}&id=${id}`, { method: 'DELETE' })
     if (r.ok) { setEditando(null); carregar() } else alert('Não foi possível apagar o registro.')
   }
   async function refazer() {
+    if (!podeEditar) return
     if (!window.confirm('Montar de novo a 2026 pelos atendimentos do DM e pelo dossiê? Os registros que você editou ou lançou à mão ficam como estão.')) return
     setCarregando(true)
     await fetch('/api/dm/historico', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ temporada: '2026', acao: 'reconstruir' }) })
@@ -179,7 +182,7 @@ export default function TabHistorico({ getPhotoUrl, players }) {
           ))}
         </div>
         <span className="flex-1" />
-        <Button data-escrita icon="mais" onClick={() => setEditando({ ...vazio() })}>Adicionar registro</Button>
+        {podeEditar && <Button icon="mais" onClick={() => setEditando({ ...vazio() })}>Adicionar registro</Button>}
       </div>
 
       {!carregando && !erro && (
@@ -249,7 +252,7 @@ export default function TabHistorico({ getPhotoUrl, players }) {
                       <p className="text-[13px] tabular-nums"><strong className="text-[16px] text-[#0A1912]">{r.dias_fora ?? '?'}</strong> <span className="text-[var(--gfc-text-2)]">dias</span></p>
                       <div className="flex items-center gap-3 sm:justify-end">
                         <span className="text-[11px] text-[#8A988F]">{ORIGEM[r.origem] || ''}</span>
-                        <button data-escrita onClick={() => setEditando(r)} className="rounded-lg border border-[var(--gfc-border)] px-2.5 py-1 text-[12.5px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">Editar</button>
+                        {podeEditar && <button onClick={() => setEditando(r)} className="rounded-lg border border-[var(--gfc-border)] px-2.5 py-1 text-[12.5px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">Editar</button>}
                       </div>
                     </li>
                   )
@@ -261,10 +264,10 @@ export default function TabHistorico({ getPhotoUrl, players }) {
       )}
 
       {temporada === '2026' && !carregando && dados.registros.some(r => r.origem === 'registros') && (
-        <p className="text-[12px] text-[var(--gfc-text-2)]">Na 2026 os casos foram montados pelos atendimentos diários do DM (a partir de abril). Os períodos podem ser mais curtos que o afastamento real: corrija as datas em Editar.</p>
+        <p className="text-[12px] text-[var(--gfc-text-2)]">Na 2026 os casos foram montados pelos atendimentos diários do DM (a partir de abril). Os períodos podem ser mais curtos que o afastamento real.{podeEditar && " Corrija as datas em Editar."}</p>
       )}
 
-      {editando && <EditorRegistro inicial={editando} players={players} salvando={salvando} onClose={() => setEditando(null)} onSave={salvar} onDelete={apagar} />}
+      {podeEditar && editando && <EditorRegistro inicial={editando} players={players} salvando={salvando} onClose={() => setEditando(null)} onSave={salvar} onDelete={apagar} />}
     </div>
   )
 }

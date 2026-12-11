@@ -10,7 +10,7 @@ const entradas: Record<Perfil, string | null> = {
   admin: "/dm",
   presidencia: "/saude/disponibilidade",
   financeiro: null,
-  executivo: "/saude/disponibilidade",
+  executivo: "/dm",
   saude: "/dm",
   comissao: "/saude/disponibilidade",
   administrativo: null,

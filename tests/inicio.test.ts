@@ -37,15 +37,15 @@ describe("Início por perfil", () => {
     expect(atalhos).not.toContain("/futebol/profissional");
   });
 
-  it("prioriza elenco, scouting, disponibilidade e custos na home do executivo", () => {
+  it("prioriza elenco, scouting, DM e custos na home do executivo", () => {
     const inicio = inicioPorPerfil("executivo", true);
     expect(inicio.atalhos.slice(0, 4).map((t) => [t.href, t.label])).toEqual([
       ["/futebol/profissional", "Elenco profissional"],
       ["/scouting", "Central de scouting"],
-      ["/saude/disponibilidade", "DM e disponibilidade"],
+      ["/dm", "Departamento médico"],
       ["/futebol/montagem", "Custos do elenco por posição"],
     ]);
-    expect(inicio.atalhos.some((t) => t.href === "/dm")).toBe(false);
+    expect(inicio.atalhos.some((t) => t.href === "/saude/disponibilidade")).toBe(true);
   });
 
   it("separa o trabalho da cozinha do acompanhamento individual da nutrição", () => {

@@ -1,29 +1,8 @@
 import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
 import { NextResponse } from 'next/server'
 
-// ── Absoluta da Apresentação = (E+D)/2 no primeiro dia da temporada ──────────
-// FIXO para sempre. Roda no GET toda vez para garantir consistência.
-
-
-// No CRAC a força da apresentação é lançada pela própria tela (sem lista fixa de atletas).
-const SEED_APRESENTACAO = []
-
-async function syncApresentacao() {
-  // Sempre faz upsert do absoluta_apresentacao — é fixo e nunca deve mudar por lógica de jogo
-  // Usa ON CONFLICT para não sobrescrever basal (campo separado)
-  for (const { jogador, absoluta } of SEED_APRESENTACAO) {
-    await sql`
-      INSERT INTO forca_basal (jogador, absoluta_apresentacao)
-      VALUES (${jogador}, ${absoluta})
-      ON CONFLICT (jogador) DO UPDATE
-        SET absoluta_apresentacao = ${absoluta}
-    `
-  }
-}
-
 async function GET_() {
   try {
-    await syncApresentacao()
     const result = await sql`SELECT * FROM forca_basal ORDER BY jogador ASC`
     return NextResponse.json({ basals: result.rows })
   } catch (e) {
