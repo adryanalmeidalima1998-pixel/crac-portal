@@ -4,19 +4,19 @@ import Link from 'next/link'
 import Icon from './Icon'
 
 export function Page({ children, wide = false, className = '' }) {
-  return <div className={`mx-auto w-full ${wide ? 'max-w-[1600px]' : 'max-w-[1400px]'} space-y-6 px-4 py-6 md:px-8 md:py-8 ${className}`}>{children}</div>
+  return <div className={`gfc-page mx-auto w-full ${wide ? 'max-w-[1600px]' : 'max-w-[1400px]'} space-y-6 px-4 py-6 md:px-8 md:py-8 ${className}`}>{children}</div>
 }
 
 /** Cabeçalho da página: título, linha de apoio opcional e ações à direita. */
 export function PageHeader({ title, subtitle, actions, children }) {
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="gfc-page-heading space-y-4">
+      <div className="gfc-page-heading-row flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-[32px] font-bold leading-[1.05] text-[#0A1912] md:text-[36px]">{title}</h1>
           {subtitle && <p className="mt-1 text-sm text-[var(--gfc-text-2)]">{subtitle}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="gfc-page-actions flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {children}
     </div>
@@ -48,7 +48,7 @@ const TONES = {
 
 export function Stat({ icon, label, value, unit, hint, tone = 'green' }) {
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-[var(--gfc-border)] bg-white px-5 py-4 shadow-[var(--shadow-box)]">
+    <div className="gfc-stat flex items-center gap-4 rounded-xl border border-[var(--gfc-border)] bg-white px-5 py-4 shadow-[var(--shadow-box)]">
       {icon && (
         <span className={`grid h-11 w-11 flex-shrink-0 place-items-center rounded-xl ${TONES[tone] || TONES.green}`}>
           <Icon name={icon} size={21} />
@@ -72,11 +72,11 @@ export function Badge({ children, tone = 'slate' }) {
 /** Abas em controle segmentado. items: [{ id, label, count? }] */
 export function Tabs({ items, value, onChange, className = '' }) {
   return (
-    <div className={`gfc-scroll-x flex max-w-full gap-1 overflow-x-auto rounded-xl border border-[var(--gfc-border)] bg-white p-1 shadow-[var(--shadow-box)] ${className}`}>
+    <div className={`gfc-tabs gfc-scroll-x flex max-w-full gap-1 overflow-x-auto rounded-xl border border-[var(--gfc-border)] bg-white p-1 shadow-[var(--shadow-box)] ${className}`}>
       {items.map(item => {
         const active = item.id === value
         return (
-          <button key={item.id} type="button" onClick={() => onChange(item.id)}
+          <button key={item.id} type="button" aria-pressed={active} onClick={() => onChange(item.id)}
             className={`flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors
               ${active ? 'bg-[#0A1912] text-white' : 'text-[#41524A] hover:bg-[#EEF2EF] hover:text-[#0A1912]'}`}>
             {item.label}

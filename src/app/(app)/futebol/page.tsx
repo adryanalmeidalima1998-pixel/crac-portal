@@ -39,7 +39,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
           const sd = ses.filter((s) => s.data === d);
           const jd = jogos.filter((j) => j.data === d);
           return (
-            <section key={d} className={`semana-dia ${d === h ? "hoje" : ""}`} aria-label={`${nome} ${ddmm(d)}`}>
+            <section key={d} className={`semana-dia ${d === h ? "hoje" : ""} ${!sd.length && !jd.length ? "semana-dia-vazio" : ""}`} aria-label={`${nome} ${ddmm(d)}`}>
               <header><span>{nome.slice(0, 3)} {ddmm(d)}</span>{md[d] && <span className="md">{md[d]}</span>}</header>
               {jd.map((j) => (
                 <Link key={j.id} href={`/futebol/jogos/${j.id}`} className="evento jogo">
@@ -58,7 +58,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
                   </Link>
                 );
               })}
-              {prog && <div className="toolbar" style={{ marginTop: "auto" }}>
+              {prog && <div className="toolbar semana-dia-acoes" style={{ marginTop: "auto" }}>
                 <Link className="small" href={`/futebol/sessoes/nova?equipe=${equipe.id}&data=${d}`}>+ sessão</Link>
                 <Link className="small" href={`/futebol/jogos/novo?equipe=${equipe.id}&data=${d}`}>+ jogo</Link>
               </div>}

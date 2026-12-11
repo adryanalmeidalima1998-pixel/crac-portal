@@ -2431,7 +2431,7 @@ export default function DmPage({ podeEditar = true }) {
       <Page wide className="dm-font">
         <PageHeader title="Departamento médico"
           actions={podeEditar ? <Button icon="mais" onClick={() => { setCaseForm(emptyCase()); setEditId(null); setShowCaseForm(true) }}>Novo caso</Button> : null}>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="dm-resumo grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Stat icon="dm" label="Total no DM" value={cases.length} tone="slate" />
             <Stat icon="alerta" label="Tratamento" value={statusCount['Tratamento'] || 0} tone="red" />
             <Stat icon="atualizar" label="Recovery" value={statusCount['Recovery'] || 0} tone="amber" />
