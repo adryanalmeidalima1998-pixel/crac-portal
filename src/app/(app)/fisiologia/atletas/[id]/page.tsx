@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HistoricoBemEstar } from "@/components/bem-estar-crac";
@@ -49,6 +50,7 @@ export default async function AtletaFis({ params }: { params: Promise<{ id: stri
   return (
     <>
       <PageHead titulo={a.nome} kicker={[a.posicao, a.equipe].filter(Boolean).join(" · ")}>
+        <AtletaLink id={id} className="btn btn-ghost">Ficha do atleta</AtletaLink>
         {d && <span className={`disp disp-${d.situacao}`}>{SITUACOES[d.situacao]}{d.previsao_retorno ? `, retorno previsto ${data(d.previsao_retorno)}` : ""}</span>}
       </PageHead>
       <div className="card stack"><div className="card-head"><h2>Carga semanal (GPS)</h2></div>

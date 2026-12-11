@@ -26,6 +26,8 @@
 html, body { margin: 0; padding: 0; }
 body { font-family: var(--font); color: var(--ink); background: var(--canvas); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
+.atleta-link { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.atleta-link:hover { color: var(--accent); }
 h1, h2, h3 { margin: 0; line-height: 1.25; }
 p { margin: 0; }
 .num { font-variant-numeric: tabular-nums; }

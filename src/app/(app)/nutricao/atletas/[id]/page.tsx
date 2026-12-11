@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -27,7 +28,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
   const base = { atleta_id: String(a.id) };
   return (
     <>
-      <PageHead titulo={a.nome} kicker={`${a.posicao ?? "sem posição"} · acompanhamento nutricional (dados individuais)`}><Link className="btn btn-ghost" href="/nutricao/atletas">Voltar</Link></PageHead>
+      <PageHead titulo={a.nome} kicker={`${a.posicao ?? "sem posição"} · acompanhamento nutricional (dados individuais)`}><AtletaLink id={a.id} className="btn btn-ghost">Ficha do atleta</AtletaLink><Link className="btn btn-ghost" href="/nutricao/atletas">Voltar</Link></PageHead>
       {sp.ok && OK[sp.ok] && <p className="alert alert-success" role="status" style={{ marginBottom: 14 }}>{OK[sp.ok]}</p>}
       <div className="grid grid-2" style={{ marginBottom: 14 }}>
         <div className="card stack">

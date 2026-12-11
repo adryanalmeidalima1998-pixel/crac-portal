@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
+import { AtletaLink } from "@/components/atleta-link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
 import { AcaoContrato, AnexarContrato } from "@/components/contrato-acoes";
@@ -57,7 +58,8 @@ export default async function Contrato({ params, searchParams }: { params: Promi
         </div>
         <p style={{ marginBottom: 12 }}>{k.objeto}</p>
         <dl className="titulo-cab">
-          <div><dt>Partes</dt><dd>{k.partes.map((p) => <div key={p.ordem}>{p.papel}: {p.nome}{p.representante ? ` (${p.representante})` : ""}</div>)}</dd></div>
+          <div><dt>Partes</dt><dd>{k.partes.map((p) => <div key={p.ordem}>{p.papel}: <AtletaLink id={k.atleta?.parceiro_id === p.parceiro_id ? k.atleta.id : null}>{p.nome}</AtletaLink>{p.representante ? ` (${p.representante})` : ""}</div>)}</dd></div>
+          {k.atleta && !k.partes.some(p => p.parceiro_id === k.atleta?.parceiro_id) && <div><dt>Atleta vinculado</dt><dd><AtletaLink id={k.atleta.id}>{k.atleta.nome}</AtletaLink></dd></div>}
           <div><dt>Vigência</dt><dd>{data(k.vigencia_inicio)} a {k.vigencia_fim ? data(k.vigencia_fim) : "indeterminado"}</dd></div>
           {k.data_efeito && <div><dt>Data de efeito</dt><dd>{data(k.data_efeito)}</dd></div>}
           <div><dt>Valor</dt><dd>{moeda(k.valor_total)}{k.parcelas_qtd ? ` em ${k.parcelas_qtd}x ${PERIODICIDADE[k.intervalo_meses]}` : ""}</dd></div>

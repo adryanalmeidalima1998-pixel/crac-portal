@@ -9,6 +9,7 @@ import { POSICOES_ELENCO, posicaoElenco } from '@/lib/futebol/posicoes'
 import Icon from '@/gfc/Icon'
 import { Page, PageHeader, Tabs, Button, EmptyState } from '@/gfc/kit'
 import { urlFotoAtleta } from '@/lib/futebol/fotos'
+import { AtletaLink } from '@/components/atleta-link'
 import { PhotoSelectorModal } from '@/gfc/photos/PhotoSelectorModal'
 
 const STYLE = `
@@ -272,19 +273,19 @@ function PlayerCard({ player, onPhotoClick, onEdit, onDelete, enrich }) {
 
   return (
     <div className={`group/card flex flex-col rounded-xl border border-[var(--gfc-border)] bg-white shadow-[var(--shadow-box)] transition-shadow hover:shadow-[var(--shadow-hover)] ${player.ativo === false ? 'opacity-60' : ''}`}>
-      <div className="flex items-center gap-3 p-4">
-        <button type="button" data-picker className="relative flex-shrink-0" onClick={() => onPhotoClick(player.id)} title="Alterar foto">
+      <AtletaLink id={player.id} className="flex items-center gap-3 rounded-t-xl p-4 !no-underline hover:bg-[#F5F8FA]">
+        <span className="relative flex-shrink-0">
           <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-full bg-[#EEF2EF] ring-1 ring-[var(--gfc-border)]">
             {photoUrl
-              ? <img src={photoUrl} alt={player.nome} className="h-full w-full object-cover object-top" onError={e=>{e.target.style.display='none'}}/>
-              : <span className="text-sm font-semibold text-[#41524A]">{initials}</span>}
+              ? <img src={photoUrl} alt="" className="h-full w-full object-cover object-top" onError={e=>{e.target.style.display='none'}}/>
+              : <span aria-hidden="true" className="text-sm font-semibold text-[#41524A]">{initials}</span>}
           </span>
           {player.numero != null && (
             <span className="absolute -bottom-1 -right-1 grid h-6 min-w-6 place-items-center rounded-full bg-[#0A1912] px-1 text-[11px] font-bold text-white ring-2 ring-white">{player.numero}</span>
           )}
-        </button>
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="block truncate text-[15px] font-semibold leading-tight text-[#0A1912]">
+          <p className="block truncate text-[15px] font-semibold leading-tight text-[#0A1912] underline decoration-[var(--accent)] underline-offset-4">
             {enrich?.nationalityFlag && <span className="mr-1">{enrich.nationalityFlag}</span>}{player.nome}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -292,7 +293,7 @@ function PlayerCard({ player, onPhotoClick, onEdit, onDelete, enrich }) {
             {idade !== null && <span className="text-[12px] text-[var(--gfc-text-2)]">{idade} anos</span>}
           </div>
         </div>
-      </div>
+      </AtletaLink>
 
       <dl className="mx-4 grid grid-cols-3 divide-x divide-[var(--gfc-border)] rounded-lg bg-[#F6F8F7] py-2 text-center">
         <div><dt className="text-[11px] text-[var(--gfc-text-2)]">Altura</dt><dd className="text-[13px] font-semibold tabular-nums text-[#15211B]">{altura ? `${altura.toFixed(2)} m` : '—'}</dd></div>
@@ -313,10 +314,10 @@ function PlayerCard({ player, onPhotoClick, onEdit, onDelete, enrich }) {
       </div>
 
       <div className="mt-auto flex gap-2 p-4 pt-3">
-        <Link href={`/futebol/atletas/${player.id}`}
-          className="flex-1 rounded-lg bg-green-700 px-2 py-1.5 text-center text-[13px] font-semibold text-white no-underline hover:bg-green-800">
-          Ver atleta
-        </Link>
+        <button type="button" data-picker data-escrita title="Alterar foto" onClick={() => onPhotoClick(player.id)}
+          className="flex-1 rounded-lg border border-[var(--gfc-border)] bg-white py-1.5 text-[13px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">
+          Alterar foto
+        </button>
         <button data-escrita onClick={() => onEdit(player)}
           className="flex-1 rounded-lg border border-[var(--gfc-border)] bg-white py-1.5 text-[13px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">
           Editar

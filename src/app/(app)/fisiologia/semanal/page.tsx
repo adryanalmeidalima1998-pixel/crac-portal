@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -47,7 +48,7 @@ export default async function Semanal({ searchParams }: { searchParams: Promise<
             <thead><tr><th>Atleta</th><th>Posição</th><th className="num">Sessões</th>{METRICAS.map((m) => <th key={m.chave} className="num">{m.rotulo}{m.unidade ? ` (${m.unidade})` : ""}</th>)}</tr></thead>
             <tbody>{r.atletas.map((a) => (
               <tr key={a.atleta_id} data-atleta={a.atleta_id}>
-                <td><Link href={`/fisiologia/atletas/${a.atleta_id}`}>{a.nome}</Link></td><td className="small">{a.posicao ?? ""}</td><td className="num">{a.sessoes}</td>
+                <td><AtletaLink id={a.atleta_id}>{a.nome}</AtletaLink></td><td className="small">{a.posicao ?? ""}</td><td className="num">{a.sessoes}</td>
                 {METRICAS.map((m) => <td key={m.chave} className="num" data-metrica={m.chave}>{a[m.chave].toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</td>)}
               </tr>
             ))}</tbody>

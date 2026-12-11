@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -20,7 +21,7 @@ export default async function Atletas() {
           <thead><tr><th>Atleta</th><th>Posição</th><th>Última avaliação</th><th className="num">Peso</th><th className="num">% gordura</th><th>Plano ativo</th><th>Alertas</th></tr></thead>
           <tbody>{l.map((a) => (
             <tr key={a.id} style={a.ativo ? undefined : { opacity: 0.55 }}>
-              <td><Link href={`/nutricao/atletas/${a.id}`}>{a.nome}</Link></td><td>{a.posicao ?? "-"}</td><td>{a.ultima_avaliacao ? data(a.ultima_avaliacao) : "-"}</td>
+              <td><AtletaLink id={a.id}>{a.nome}</AtletaLink></td><td>{a.posicao ?? "-"}</td><td><Link href={`/nutricao/atletas/${a.id}`}>{a.ultima_avaliacao ? data(a.ultima_avaliacao) : "Acompanhamento"}</Link></td>
               <td className="num">{a.peso != null ? `${a.peso.toLocaleString("pt-BR")} kg` : "-"}</td><td className="num">{a.gordura != null ? `${a.gordura.toLocaleString("pt-BR")}%` : "-"}</td>
               <td>{a.plano ? OBJETIVOS[a.plano] : <span className="small muted">sem plano</span>}</td>
               <td>{a.hidratacao_alerta && <span className="badge badge-alerta">perda de peso &gt; 2% (7 dias)</span>} {a.dispensacoes_pendentes > 0 && <span className="badge badge-atencao">{a.dispensacoes_pendentes} suplemento(s) a entregar</span>}</td>

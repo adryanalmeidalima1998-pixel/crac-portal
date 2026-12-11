@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -33,7 +34,7 @@ export default async function Maturacao() {
           <thead><tr><th>Atleta</th><th>Equipe</th><th>Data</th><th className="num">Idade</th><th className="num">Estatura</th><th className="num">Dist. PVC</th><th className="num">Idade PVC</th><th>Estado</th><th>Timing</th></tr></thead>
           <tbody>{lista.map((a) => (
             <tr key={a.id}>
-              <td><Link href={`/fisiologia/maturacao/${a.id}`}>{a.nome}</Link></td><td className="small">{a.equipe ?? ""}</td><td>{data(a.data)}</td>
+              <td><AtletaLink id={a.atleta_id}>{a.nome}</AtletaLink></td><td className="small">{a.equipe ?? ""}</td><td><Link href={`/fisiologia/maturacao/${a.id}`}>{data(a.data)}</Link></td>
               <td className="num">{a.idade_decimal.toFixed(1)}</td><td className="num">{a.estatura} cm</td><td className="num">{a.offset_pvc > 0 ? "+" : ""}{a.offset_pvc.toFixed(2)}</td>
               <td className="num">{a.idade_pvc.toFixed(2)}</td><td>{a.estado}</td><td>{a.timing}</td>
             </tr>

@@ -8,9 +8,13 @@ import { data, moeda } from "@/lib/format";
 import { hojeBR } from "@/lib/periodo";
 import { STATUS_CONTRATO, type StatusContrato } from "@/lib/juridico/contratos";
 import { MOTIVOS, type Motivo } from "@/lib/futebol/regras";
-import { exigirArea } from "@/server/auth";
+import { idAtletaValido } from "@/lib/futebol/ficha-atleta";
+import { urlFotoAtleta } from "@/lib/futebol/fotos";
+import { permite } from "@/lib/permissoes";
+import { exigirLogin } from "@/server/auth";
 import { query } from "@/server/db";
 import { obterAtleta } from "@/server/futebol/elenco";
+import { identidadeAtleta } from "@/server/futebol/ficha-atleta";
 import { podeSaude } from "@/server/saude/disponibilidade";
 import { bemEstarDoAtleta } from "@/server/fisiologia/bemestar";
 import { atualizarFormularioCrac } from "@/server/fisiologia/formulario-crac";
@@ -18,15 +22,38 @@ import { atualizarFormularioCrac } from "@/server/fisiologia/formulario-crac";
 export const metadata = { title: "Atleta" };
 const OK: Record<string, string> = { mover: "Movimentação registrada: o vínculo anterior foi encerrado e o novo aberto, no mesmo cadastro.", contrato: "Contrato vinculado.", parceiro: "Cadastro de parceiro atualizado." };
 
+function Retrato({ fotoId }: { fotoId: number | null }) {
+  const foto = urlFotoAtleta(fotoId);
+  return foto && <img src={foto} alt="" width={64} height={64} style={{ objectFit: "cover", objectPosition: "top", borderRadius: "50%" }} />;
+}
+
 export default async function Atleta({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
-  const u = await exigirArea("elenco");
+  const u = await exigirLogin();
   const id = Number((await params).id);
-  const a = Number.isInteger(id) ? await obterAtleta(u, id) : null;
-  if (!a) notFound();
+  if (!idAtletaValido(id)) notFound();
+  const a = await obterAtleta(u, id);
+  const veNutricao = permite(u.perfil, "nut.nutricao", "individual");
+  const veEstoque = permite(u.perfil, "est.estoque", "ver");
+  const veFisiologia = podeSaude(u, "fisiologia");
+  if (!a) {
+    const registro = await identidadeAtleta(u, id);
+    if (!registro) notFound();
+    const atual = permite(u.perfil, "fut.futebol", "ver");
+    return (
+      <>
+        <PageHead titulo={registro.nome} kicker={[`Atleta #${id}`, registro.posicao].filter(Boolean).join(" · ")}>
+          {!atual && veFisiologia && <Link className="btn btn-ghost" href={`/fisiologia/atletas/${id}`}>Fisiologia</Link>}
+          {veNutricao && <Link className="btn btn-ghost" href={`/nutricao/atletas/${id}`}>Acompanhamento nutricional</Link>}
+          {veEstoque && <Link className="btn btn-ghost" href={`/estoque/gestao?atleta=${id}`}>Kits e entregas</Link>}
+          {podeSaude(u, "clinico") && <Link className="btn btn-ghost" href={`/saude/tratamentos?atleta=${id}`}>Tratamentos do DM</Link>}
+        </PageHead>
+        {registro.foto_id && <div className="card"><Retrato fotoId={registro.foto_id} /></div>}
+      </>
+    );
+  }
   const sp = await searchParams;
   const h = hojeBR().iso;
   const temporada = await temporadaAtual();
-  const veFisiologia = podeSaude(u, "fisiologia");
   const [parceiros, bem] = await Promise.all([
     a.pode_mover ? query<{ id: string; nome: string }>("SELECT id, nome FROM parceiros WHERE ativo AND 'atleta' = ANY(papeis) ORDER BY nome") : [],
     veFisiologia ? atualizarFormularioCrac(u).then(() => bemEstarDoAtleta(u, a.id)) : [],
@@ -35,11 +62,13 @@ export default async function Atleta({ params, searchParams }: { params: Promise
     <>
       <PageHead titulo={a.nome} kicker={`${a.posicao ?? "sem posição"}${a.numero != null ? ` · camisa ${a.numero}` : ""}${a.idade != null ? ` · ${a.idade} anos` : ""} · ${a.atual ? `${a.atual.equipe} (temporada ${a.atual.temporada})` : "sem equipe"}`}>
         {a.atual && a.ativo && podeSaude(u, "tratamentos") && <Link className="btn btn-ghost" href={`/saude/tratamentos?atleta=${a.id}`}>Tratamentos do DM</Link>}
+        {veNutricao && <Link className="btn btn-ghost" href={`/nutricao/atletas/${id}`}>Acompanhamento nutricional</Link>}
+        {veEstoque && <Link className="btn btn-ghost" href={`/estoque/gestao?atleta=${id}`}>Kits e entregas</Link>}
         <Link className="btn btn-ghost" href={a.atual ? `/futebol/elenco?equipe=${a.atual.equipe_id}` : "/futebol/elenco"}>Voltar</Link>
       </PageHead>
       {sp.ok && OK[sp.ok] && <p className="alert alert-success" role="status" style={{ marginBottom: 14 }}>{OK[sp.ok]}</p>}
       <div className="card" style={{ marginBottom: 14 }}>
-        <div className="card-head"><h2>Cadastro</h2><span className={`badge ${a.ativo ? "badge-ok" : "badge-muted"}`}>{a.ativo ? "Ativo" : "Inativo"}</span></div>
+        <div className="card-head"><div className="toolbar"><Retrato fotoId={a.foto_id} /><h2>Cadastro</h2></div><span className={`badge ${a.ativo ? "badge-ok" : "badge-muted"}`}>{a.ativo ? "Ativo" : "Inativo"}</span></div>
         <dl className="titulo-cab">
           <div><dt>Nascimento</dt><dd>{a.data_nascimento ? data(a.data_nascimento) : "-"}</dd></div>
           <div><dt>Pé dominante</dt><dd>{a.pe_dominante ?? "-"}</dd></div>

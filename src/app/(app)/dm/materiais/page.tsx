@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
+import { AtletaLink } from "@/components/atleta-link";
 import { ConsumoForm, FormFis } from "@/components/fisiologia-forms";
 import { data } from "@/lib/format";
 import { hojeBR } from "@/lib/periodo";
@@ -40,7 +41,7 @@ export default async function Materiais({ searchParams }: { searchParams: Promis
             <thead><tr><th>Número</th><th>Data</th><th>Local</th><th>Itens</th><th>Caso</th><th>Situação</th><th></th></tr></thead>
             <tbody>{lista.map((k) => (
               <tr key={k.id} data-numero={k.numero}>
-                <td><strong>{k.numero}</strong></td><td>{data(k.data)}</td><td className="small">{k.local}</td><td className="small">{k.itens}</td><td className="small">{k.caso ?? ""}</td>
+                <td><strong>{k.numero}</strong></td><td>{data(k.data)}</td><td className="small">{k.local}</td><td className="small">{k.itens}</td><td className="small"><AtletaLink id={k.atleta_id}>{k.caso}</AtletaLink></td>
                 <td><span className={`badge ${STATUS[k.status]}`}>{k.status}</span></td>
                 <td>{k.status === "rascunho" && (
                   <div className="toolbar">

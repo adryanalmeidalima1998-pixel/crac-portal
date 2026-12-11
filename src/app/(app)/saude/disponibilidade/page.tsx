@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -47,7 +48,7 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
             <thead><tr><th>Atleta</th><th>Posição</th><th>Situação</th><th>Previsão de retorno</th><th>Atualizado</th></tr></thead>
             <tbody>{lista.filter((l) => (l.equipe ?? "Sem equipe") === g).sort((a, b) => ["indisponivel", "restrito", "disponivel"].indexOf(a.situacao) - ["indisponivel", "restrito", "disponivel"].indexOf(b.situacao)).map((l) => (
               <tr key={l.atleta_id} data-atleta={l.atleta_id}>
-                <td><Link href={`/fisiologia/atletas/${l.atleta_id}`}>{l.nome}</Link></td>
+                <td><AtletaLink id={l.atleta_id}>{l.nome}</AtletaLink></td>
                 <td className="small">{l.posicao ?? ""}</td>
                 <td><span className={`disp disp-${l.situacao}`}>{SITUACOES[l.situacao]}</span></td>
                 <td>{l.previsao_retorno ? data(l.previsao_retorno) : ""}</td>

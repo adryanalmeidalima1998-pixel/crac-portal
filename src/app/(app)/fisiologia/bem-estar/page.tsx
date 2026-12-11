@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -86,7 +87,7 @@ export default async function BemEstar({ searchParams }: { searchParams: Promise
             <th className="num">PSE</th><th className="num">Minutos</th><th className="num">Carga (UA)</th></tr></thead>
           <tbody>{linhas.map((l) => (
             <tr key={l.atleta_id} data-atleta={l.atleta_id}>
-              <td><Link href={`/fisiologia/atletas/${l.atleta_id}`}>{l.nome}</Link><div className="small muted">{l.equipe ?? ""}</div></td>
+              <td><AtletaLink id={l.atleta_id}>{l.nome}</AtletaLink><div className="small muted">{l.equipe ?? ""}</div></td>
               <td>{l.pre?.faixa ? <span className={`disp faixa-${l.pre.faixa}`}>{FAIXAS[l.pre.faixa]} · {Math.round(l.pre.nota! * 100)}%</span> : <span className="small muted">{l.pre ? "Pré incompleto" : "Sem pré"}</span>}</td>
               {detalhe && <td className="small"><RespostasPre linha={l} /></td>}
               <td className="num">{v(l.pos?.pse)}</td><td className="num">{v(l.pos?.duracao_min)}</td><td className="num">{v(l.pos?.carga)}</td>

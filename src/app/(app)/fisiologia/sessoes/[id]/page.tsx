@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
@@ -41,7 +42,7 @@ export default async function Sessao({ params, searchParams }: { params: Promise
             {goleiros && Object.values(EXTRAS).map((r) => <th key={r} className="num">{r}</th>)}</tr></thead>
           <tbody>{linhas.map((l) => (
             <tr key={l.atleta_id}>
-              <td><Link href={`/fisiologia/atletas/${l.atleta_id}`}>{l.nome}</Link></td><td className="small">{l.posicao ?? ""}</td><td className="num">{l.duracao_min ?? ""}</td>
+              <td><AtletaLink id={l.atleta_id}>{l.nome}</AtletaLink></td><td className="small">{l.posicao ?? ""}</td><td className="num">{l.duracao_min ?? ""}</td>
               {(goleiros ? METRICAS.filter((m) => ["distancia", "aceleracoes", "desaceleracoes"].includes(m.chave)) : METRICAS).map((m) => <td key={m.chave} className="num">{l[m.chave].toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</td>)}
               {goleiros && Object.keys(EXTRAS).map((k) => <td key={k} className="num">{l.extras?.[k]?.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) ?? ""}</td>)}
             </tr>
@@ -52,7 +53,7 @@ export default async function Sessao({ params, searchParams }: { params: Promise
         <div className="grid grid-3">
           {s.destaques.filter((d) => d.top.length).map((d) => (
             <div key={d.chave} className="card"><div className="card-head"><h2>{d.rotulo}</h2></div>
-              <ol className="top-lista">{d.top.map((t) => <li key={t.atleta_id}><span>{t.nome}</span><strong>{formatar(t[d.chave], d.unidade)}</strong></li>)}</ol>
+              <ol className="top-lista">{d.top.map((t) => <li key={t.atleta_id}><AtletaLink id={t.atleta_id}>{t.nome}</AtletaLink><strong>{formatar(t[d.chave], d.unidade)}</strong></li>)}</ol>
             </div>
           ))}
         </div>
