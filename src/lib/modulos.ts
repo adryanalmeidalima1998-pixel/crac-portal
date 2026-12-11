@@ -204,6 +204,7 @@ export const MODULOS: Modulo[] = [
         { href: "/dm", label: "Departamento médico", icone: "dm", area: "dm", exato: true },
         { href: "/dm/materiais", label: "Materiais do DM", icone: "estoque", area: "dm", acao: { recurso: "sau.saude", acao: "materiais" } },
         { href: "/saude/disponibilidade", label: "Disponibilidade", icone: "elenco", area: "fisiologia", acao: { recurso: "sau.saude", acao: "disponibilidade" } },
+        { href: "/saude/tratamentos", label: "Tratamentos do DM", icone: "dm", area: "fisiologia", acao: { recurso: "sau.saude", acao: "tratamentos" } },
       ] },
       { label: "Fisiologia", telas: [
         { href: "/fisiologia", label: "Painel e sessões", icone: "gps", area: "fisiologia", exato: true, acao: { recurso: "sau.saude", acao: "fisiologia" } },

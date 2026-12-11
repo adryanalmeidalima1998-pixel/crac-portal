@@ -10,6 +10,7 @@ import { MOTIVOS, type Motivo } from "@/lib/futebol/regras";
 import { exigirArea } from "@/server/auth";
 import { query } from "@/server/db";
 import { obterAtleta } from "@/server/futebol/elenco";
+import { podeSaude } from "@/server/saude/disponibilidade";
 
 export const metadata = { title: "Atleta" };
 const OK: Record<string, string> = { mover: "Movimentação registrada: o vínculo anterior foi encerrado e o novo aberto, no mesmo cadastro.", contrato: "Contrato vinculado.", parceiro: "Cadastro de parceiro atualizado." };
@@ -26,6 +27,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
   return (
     <>
       <PageHead titulo={a.nome} kicker={`${a.posicao ?? "sem posição"}${a.numero != null ? ` · camisa ${a.numero}` : ""}${a.idade != null ? ` · ${a.idade} anos` : ""} · ${a.atual ? `${a.atual.equipe} (temporada ${a.atual.temporada})` : "sem equipe"}`}>
+        {a.atual && a.ativo && podeSaude(u, "tratamentos") && <Link className="btn btn-ghost" href={`/saude/tratamentos?atleta=${a.id}`}>Tratamentos do DM</Link>}
         <Link className="btn btn-ghost" href={a.atual ? `/futebol/elenco?equipe=${a.atual.equipe_id}` : "/futebol/elenco"}>Voltar</Link>
       </PageHead>
       {sp.ok && OK[sp.ok] && <p className="alert alert-success" role="status" style={{ marginBottom: 14 }}>{OK[sp.ok]}</p>}
