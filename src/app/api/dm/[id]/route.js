@@ -1,7 +1,9 @@
 import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
-import { TEMPORADA_ATUAL, inserirRegistro, registroDoCaso } from '@/server/saude/historico'
+import { inserirRegistro, registroDoCaso } from '@/server/saude/historico'
 import { NextResponse } from 'next/server'
 import { usuarioAtual } from '@/server/auth'
+import { temporadaAtual } from '@/server/configuracao'
+import { hojeBR } from '@/lib/periodo'
 import { transaction } from '@/server/db'
 import { atletaPeloNome, registrarDisponibilidade } from '@/server/saude/disponibilidade'
 
@@ -96,21 +98,30 @@ async function DELETE_(request, context) {
     if (type === 'log') {
       await sql`DELETE FROM dm_logs WHERE id = ${id}`
     } else {
-      // Alta: o caso sai da lista e fica guardado no histórico da temporada.
-      // modo=excluir apaga sem guardar (caso lançado por engano).
-      let registro = null
-      const { rows } = await sql`SELECT * FROM dm_cases WHERE id = ${id}`
-      if (searchParams.get('modo') !== 'excluir') {
-        if (rows[0]) {
-          const alta = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('alta') || '') ? searchParams.get('alta') : new Date().toISOString().slice(0, 10)
-          registro = await inserirRegistro(TEMPORADA_ATUAL, registroDoCaso(rows[0], alta), { origem: 'caso', caso_id: id })
-          if (registro && rows[0].atleta_id) await sql`UPDATE dm_historico SET atleta_id = ${rows[0].atleta_id} WHERE id = ${registro.id}`
-        }
+      const excluir = searchParams.get('modo') === 'excluir'
+      const temporada = String(await temporadaAtual())
+      const alta = searchParams.get('alta') || hojeBR().iso
+      if (!excluir && !/^\d{4}-\d{2}-\d{2}$/.test(alta)) {
+        return NextResponse.json({ error: 'Informe uma data de alta válida.' }, { status: 400 })
       }
-      await sql`DELETE FROM dm_cases WHERE id = ${id}`
       const u = await usuarioAtual()
-      await transaction(c => registrarDisponibilidade(c, u?.id ?? null, rows[0]?.atleta_id ?? null, searchParams.get('modo') === 'excluir' ? 'exclusao' : 'alta'))
-      return NextResponse.json({ ok: true, registro })
+      const resultado = await transaction(async c => {
+        const { rows } = await c.query(
+          `SELECT *, data_lesao::text AS data_lesao, data_entrada::text AS data_entrada
+             FROM dm_cases WHERE id = $1 FOR UPDATE`, [id])
+        const caso = rows[0]
+        if (!caso) return { ok: true, registro: null }
+        if (!excluir && (caso.data_lesao || caso.data_entrada) && alta < (caso.data_lesao || caso.data_entrada)) {
+          return { error: 'A data da alta deve ser igual ou posterior ao início do caso.' }
+        }
+        const registro = excluir ? null : await inserirRegistro(temporada, registroDoCaso(caso, alta), {
+          origem: 'caso', caso_id: id, atleta_id: caso.atleta_id,
+        }, c)
+        await c.query('DELETE FROM dm_cases WHERE id = $1', [id])
+        await registrarDisponibilidade(c, u?.id ?? null, caso.atleta_id ?? null, excluir ? 'exclusao' : 'alta')
+        return { ok: true, registro }
+      })
+      return NextResponse.json(resultado, resultado.error ? { status: 400 } : undefined)
     }
     return NextResponse.json({ ok: true })
   } catch (err) {

@@ -1,13 +1,14 @@
 // Histórico do Departamento Médico por temporada (mesma regra do sistema do Guarani).
 // No portal do CRAC as temporadas ficam na mesma tabela, separadas pela coluna temporada.
 import { sql } from './sql'
+import { listarTemporadas, temporadaAtual } from '@/server/configuracao'
 
-export const TEMPORADA_ATUAL = '2027'
-export const TEMPORADAS = ['2027']
-
-export function temporadaValida(t) {
-  const v = String(t || TEMPORADA_ATUAL)
-  if (!TEMPORADAS.includes(v)) throw new Error('Temporada inválida.')
+export async function temporadaValida(t) {
+  const atual = await temporadaAtual()
+  const v = String(t || atual)
+  if (v !== String(atual) && !(await listarTemporadas()).some(temporada => String(temporada.ano) === v)) {
+    throw new Error('Temporada inválida.')
+  }
   return v
 }
 
@@ -43,16 +44,16 @@ export function limparRegistro(b = {}) {
   return r
 }
 
-export async function inserirRegistro(temporada, r, extra = {}) {
-  const { rows } = await sql.query(
+export async function inserirRegistro(temporada, r, extra = {}, executor = sql) {
+  const { rows } = await executor.query(
     `INSERT INTO dm_historico
       (temporada, jogador, diagnostico, parte_corporal, tipo_lesao, membro, gravidade, cirurgia,
        data_lesao, data_entrada, data_alta, dias_fora, conduta, observacoes, estagio_final,
-       origem, caso_id, atendimentos, editado)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING *`,
+       origem, caso_id, atendimentos, editado, atleta_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
     [temporada, r.jogador, r.diagnostico, r.parte_corporal, r.tipo_lesao, r.membro, r.gravidade, r.cirurgia,
       r.data_lesao, r.data_entrada, r.data_alta, r.dias_fora, r.conduta, r.observacoes, r.estagio_final,
-      extra.origem || 'manual', extra.caso_id || null, extra.atendimentos || null, !!extra.editado])
+      extra.origem || 'manual', extra.caso_id || null, extra.atendimentos || null, !!extra.editado, extra.atleta_id ?? null])
   return rows[0]
 }
 
