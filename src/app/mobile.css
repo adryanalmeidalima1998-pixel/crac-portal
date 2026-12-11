@@ -1,6 +1,6 @@
 .menu-fundo-mobile, .elenco-icone-mobile { display: none; }
 
-@media screen and (max-width: 860px) {
+@media screen and (max-width: 860px), screen and (min-width: 861px) and (max-width: 1100px) and (pointer: coarse) {
   .erp .sidebar { visibility: hidden; }
   .erp .sidebar.aberto { visibility: visible; }
   .erp .sidebar .nav { overscroll-behavior: contain; }
@@ -120,4 +120,47 @@
   .erp .seletor-fotos .seletor-fotos-area { min-height: 112px; overscroll-behavior: contain; }
   .erp .seletor-fotos .seletor-fotos-grade { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 6px; }
   .seletor-fotos-grade button { min-width: 0; overflow-wrap: anywhere; }
+}
+
+
+/* Tablets com entrada primária por toque, nas duas orientações. */
+@media screen and (min-width: 641px) and (max-width: 1600px) and (pointer: coarse) {
+  :root { --topbar-h: 56px; }
+  .erp .main { padding: 18px 16px 34px; }
+  .erp .main > .gfc:not(.cig-scope) { margin: -18px -16px -34px; }
+  .erp .gfc-page { padding: 18px 16px 34px; }
+  .erp .topbar-icon, .erp .topbar .busca-btn, .erp .modsel-btn { min-height: 44px; }
+  .erp .topbar-icon { min-width: 44px; }
+  .erp .topbar .busca-btn { min-width: 44px; }
+  .erp .main .page-head { gap: 10px; margin-bottom: 14px; }
+  .erp .main .page-head h1 { font-size: clamp(1.4rem, 3.5vw, 1.75rem); }
+  .erp .page-head .btn,
+  .erp .gfc-page-actions :is(a, button),
+  .erp .gfc-tabs > button { min-height: 42px; }
+  .erp .card { padding: 14px; }
+  .erp .grid { gap: 10px; }
+  .erp .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .erp .grid-3:has(> .kpi):not(:has(> :not(.kpi))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .erp .grid-4:has(> .kpi):not(:has(> :not(.kpi))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .erp .kpi { overflow-wrap: anywhere; }
+  .erp .table-wrap { overscroll-behavior-x: contain; }
+  .erp .toolbar > :is(input, select, label) { min-width: 0 !important; max-width: 100%; }
+  .erp :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
+  .auth :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: max(16px, 1em); }
+  .erp .semana { grid-template-columns: repeat(3, minmax(0, 1fr)); overflow-x: visible; padding-inline: 2px; }
+  .erp .semana-dia { min-width: 0; min-height: 92px; }
+  .erp .semana-dia .evento { overflow-wrap: anywhere; }
+  .erp .semana-dia-acoes a { min-height: 34px; display: inline-flex; align-items: center; }
+  .auth > .auth-card:not(.pwa-guia) { max-width: 440px; padding: 24px; gap: 15px; }
+  .auth-head img { height: 78px; }
+  .auth form .btn { min-height: 44px; }
+}
+
+@media screen and (min-width: 641px) and (max-width: 767px) and (pointer: coarse) {
+  .erp .semana { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media screen and (min-width: 1000px) and (max-width: 1600px) and (pointer: coarse) {
+  .erp .grid-4:has(> .kpi):not(:has(> :not(.kpi))) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .erp .semana { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

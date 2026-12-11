@@ -157,3 +157,13 @@
   .icone { width: 25px; height: 25px; }
   .icone svg { width: 15px; height: 15px; }
 }
+
+@media screen and (min-width: 768px) and (max-width: 1600px) and (pointer: coarse) {
+  .paineis { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .inicio, .paineis, .coluna { gap: 12px; }
+  .cabecalho { padding: 20px; }
+  .cabecalho h1 { margin-block: 5px; font-size: clamp(1.5rem, 3vw, 2rem); }
+  .painel { padding: 13px; }
+  .atalhos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); }
+  .atalho { min-height: 44px; }
+}
