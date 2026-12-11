@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { PortalInstalavel } from "@/components/instalar-app";
 import "./globals.css";
+import "./mobile.css";
 
 export const metadata: Metadata = {
   title: { default: "CRAC · Portal de Gestão", template: "%s · CRAC" },

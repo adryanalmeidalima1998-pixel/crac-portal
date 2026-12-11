@@ -66,11 +66,11 @@ export function PhotoSelectorModal({
     <>
       <div className="fixed inset-0 bg-black/50 z-40" onClick={ocupado ? undefined : onClose} />
 
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="seletor-fotos fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="seletor-fotos-painel bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
 
           {/* HEADER */}
-          <div className="bg-gradient-to-r from-green-700 to-green-900 p-6 text-white">
+          <div className="seletor-fotos-cabecalho bg-gradient-to-r from-green-700 to-green-900 p-6 text-white">
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-2xl font-black uppercase tracking-wide">Foto do Jogador</h2>
               <button onClick={onClose} disabled={ocupado} aria-label="Fechar seletor de fotos"
@@ -85,7 +85,7 @@ export function PhotoSelectorModal({
           </div>
 
           {/* ENVIAR */}
-          <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
+          <div className="seletor-fotos-envio flex flex-wrap items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
             <EnvioFotos desabilitado={loading || ocupado}
               aoAlterarEnvio={setEnviando} aoIniciar={() => { setSearch(''); setErro('') }}
               aoReceber={novas => setPhotos(anteriores => juntarFotos(novas, anteriores))}
@@ -94,7 +94,7 @@ export function PhotoSelectorModal({
           {erro && <p role="alert" className="px-4 py-2 text-sm text-red-700">{erro}</p>}
 
           {/* SEARCH */}
-          <div className="p-4 border-b border-gray-200 bg-gray-50">
+          <div className="seletor-fotos-busca p-4 border-b border-gray-200 bg-gray-50">
             <input
               type="text"
               placeholder="Buscar foto..."
@@ -106,13 +106,13 @@ export function PhotoSelectorModal({
           </div>
 
           {/* GRID */}
-          <div className="flex-1 overflow-y-auto p-6 bg-white">
+          <div className="seletor-fotos-area flex-1 overflow-y-auto p-6 bg-white">
             {loading ? (
               <div className="flex items-center justify-center py-12">
                 <div className="w-8 h-8 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
               </div>
             ) : (
-              <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-4">
+              <div className="seletor-fotos-grade grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-4">
 
                 {/* SEM FOTO */}
                 <button
@@ -166,7 +166,7 @@ export function PhotoSelectorModal({
           </div>
 
           {/* FOOTER */}
-          <div className="border-t border-gray-200 p-4 bg-gray-50 flex items-center justify-between">
+          <div className="seletor-fotos-rodape border-t border-gray-200 p-4 bg-gray-50 flex items-center justify-between">
             <p className="text-[9px] text-gray-400 uppercase tracking-widest">{photos.length} fotos disponíveis</p>
             <button onClick={onClose} disabled={ocupado}
               className="px-4 py-2 rounded-lg text-gray-700 bg-gray-200 hover:bg-gray-300 font-semibold transition-colors">

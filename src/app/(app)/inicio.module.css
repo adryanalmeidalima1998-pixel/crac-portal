@@ -136,3 +136,24 @@
   .atalhos { grid-template-columns: minmax(0, 1fr); }
   .principal { width: 100%; }
 }
+
+@media screen and (max-width: 640px) {
+  .inicio, .paineis, .coluna { gap: 9px; }
+  .cabecalho { padding: 13px; border-radius: 12px; gap: 8px; }
+  .cabecalho h1 { margin-block: 4px; font-size: clamp(1.25rem, 5.8vw, 1.6rem); }
+  .saudacao { font-size: .83rem; }
+  .principal { width: auto; min-height: 38px; padding: 6px 9px; font-size: .8rem; }
+  .painel { padding: 11px; border-radius: 12px; scroll-margin-top: calc(var(--topbar-total) + 8px); }
+  .painel h2 { font-size: .94rem; }
+  .lista, .atalhos, .vazio { margin-top: 7px; }
+  .alerta, .evento { padding: 7px 3px; gap: 6px; }
+  .alertaTexto { gap: 1px; }
+  .alertaTexto strong { font-size: .86rem; }
+  .detalhe { font-size: .77rem; }
+  .vazio { padding: 8px; font-size: .82rem; }
+  .atalhos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .atalho { grid-template-columns: 25px minmax(0, 1fr); min-height: 40px; padding: 5px; gap: 5px; font-size: .76rem; line-height: 1.2; }
+  .atalho > svg { display: none; }
+  .icone { width: 25px; height: 25px; }
+  .icone svg { width: 15px; height: 15px; }
+}

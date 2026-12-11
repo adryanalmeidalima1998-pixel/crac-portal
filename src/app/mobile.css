@@ -1,0 +1,123 @@
+.menu-fundo-mobile, .elenco-icone-mobile { display: none; }
+
+@media screen and (max-width: 860px) {
+  .erp .sidebar { visibility: hidden; }
+  .erp .sidebar.aberto { visibility: visible; }
+  .erp .sidebar .nav { overscroll-behavior: contain; }
+  .erp .sidebar .nav a, .modsel-menu a { min-block-size: 42px; }
+  .menu-fundo-mobile {
+    display: block;
+    position: fixed;
+    inset: var(--topbar-total) 0 0;
+    z-index: 39;
+    border: 0;
+    background: rgb(11 37 69 / 42%);
+  }
+  .erp .main > .gfc:not(.cig-scope) { margin: -20px -14px -40px; }
+}
+
+@media screen and (max-width: 640px) {
+  :root { --topbar-h: 50px; }
+  .erp .topbar { gap: 5px; }
+  .topbar-brand { flex: none; }
+  .topbar-brand img { width: 25px; height: 32px; }
+  .topbar .modsel { flex: 1; }
+  .topbar .modsel-btn { min-height: 40px; max-width: none; justify-content: space-between; gap: 4px; padding-inline: 6px; font-size: 11px; }
+  .topbar .modsel-btn svg { width: 14px; height: 14px; }
+  .topbar .topbar-icon, .topbar .busca-btn { width: 40px; height: 40px; }
+  .topbar .busca-btn { flex-basis: 40px; }
+  .topbar form .btn { min-height: 40px; padding-inline: 8px; }
+
+  .busca-fundo {
+    padding: calc(env(safe-area-inset-top) + 8px) max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+  }
+  .busca-input { gap: 6px; padding: 8px; }
+  .busca-input input { font-size: 16px; }
+  .busca-lista { max-height: 64dvh; overscroll-behavior: contain; }
+
+  .erp .main { padding: 12px 10px 24px; }
+  .erp .main > .gfc:not(.cig-scope) { margin: -12px -10px -24px; }
+  .erp .page-head { gap: 8px; margin-bottom: 12px; }
+  .erp .page-head h1 { font-size: clamp(1.25rem, 5.4vw, 1.5rem); line-height: 1.1; }
+  .erp .page-kicker { margin-top: 4px; line-height: 1.4; letter-spacing: .09em; }
+  .erp .page-head > .toolbar { gap: 5px; }
+  .erp .page-head .btn { min-height: 38px; padding: 6px 9px; font-size: .68rem; white-space: normal; }
+  .erp .card { padding: 11px; border-radius: 11px; }
+  .erp .card-head { gap: 5px; margin-bottom: 8px; }
+  .erp .grid, .erp .stack { gap: 8px; }
+  .erp :is(.grid-3, .grid-4):has(> .kpi):not(:has(> :not(.kpi))),
+  .erp .painel-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .erp .kpi { overflow-wrap: anywhere; }
+  .erp .kpi-value { font-size: clamp(1.05rem, 4.6vw, 1.25rem); }
+  .erp .kpi-foot { line-height: 1.28; }
+
+  .erp :is(.table-wrap, .overflow-x-auto) { max-width: 100%; overscroll-behavior-x: contain; }
+  .erp .table-wrap > table { font-size: .83rem; }
+  .erp .table-wrap :is(th, td) { padding: 7px 6px; }
+  .erp .toolbar > :is(input, select, label) { min-width: 0 !important; max-width: 100%; }
+  .erp .toolbar label > :is(input, select) { max-width: 100%; }
+  .erp :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: max(16px, 1em); }
+  .erp :is(.form-row, .titulo-cab) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 127px), 1fr)); gap: 8px; }
+  .erp .form-row > label:has(textarea, input[type="file"]) { grid-column: 1 / -1 !important; }
+  .erp .titulo-cab dd { overflow-wrap: anywhere; }
+
+  .erp .semana { gap: 6px; padding-inline: 2px; }
+  .erp .semana-dia-vazio { display: flex; flex-flow: row wrap; align-items: center; justify-content: space-between; }
+  .erp .semana-dia-acoes { gap: 4px; }
+  .erp .semana-dia-acoes a { display: inline-flex; align-items: center; min-height: 34px; padding: 2px 8px; }
+  .erp .semana-dia .evento { padding: 5px 8px; }
+
+  .auth { padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); }
+  .auth > .auth-card { padding: 18px 16px; gap: 14px; border-radius: 13px; }
+  .auth-head { gap: 5px; }
+  .auth-head img { height: 64px; }
+  .auth form.stack { gap: 8px; }
+  .auth form .btn { min-height: 44px; }
+  .auth-instalar { margin-top: 0; }
+  .pwa-modal .pwa-guia { padding: 15px; gap: 11px; }
+  .pwa-modal .pwa-titulo { gap: 8px; }
+  .pwa-modal .pwa-titulo img { width: 36px; height: 36px; }
+  .pwa-modal .pwa-passos { gap: 5px; }
+  .pwa-modal .pwa-passos li { padding: 7px; font-size: .875rem; }
+  .pwa-modal .pwa-dica { padding: 6px 9px; }
+
+  .erp .gfc-page { padding: 12px 10px 24px; }
+  .erp .gfc-page > :not(:last-child) { margin-block-end: 12px; }
+  .erp .gfc-page-heading > :not(:last-child) { margin-block-end: 9px; }
+  .gfc-page-heading .gfc-page-heading-row { gap: 8px; }
+  .gfc-page-heading h1 { font-size: clamp(1.3rem, 5.6vw, 1.6rem); }
+  .gfc-page-heading .gfc-page-actions { gap: 5px; }
+  .gfc-page-actions :is(button, a) { min-height: 38px; padding: 6px 8px; font-size: .74rem; }
+  .gfc-tabs > button { min-height: 36px; padding-inline: 9px; }
+  .erp .dm-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .erp .dm-resumo .gfc-stat { gap: 7px; padding: 8px; }
+  .dm-resumo .gfc-stat > span { width: 29px; height: 29px; }
+  .dm-resumo .gfc-stat svg { width: 16px; height: 16px; }
+  .dm-resumo .gfc-stat p:nth-child(2) { font-size: 1.15rem; }
+
+  .elenco-pagina .elenco-inativos { width: 100%; flex-direction: row; padding-block: 4px; }
+  .elenco-pagina .elenco-grupos > :not(:last-child) { margin-block-end: 12px; }
+  .elenco-pagina .print-card-grid { gap: 7px; }
+  .elenco-pagina .elenco-cartao { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 7px; gap: 5px; }
+  .elenco-cartao .elenco-identidade { align-self: stretch; padding: 3px; gap: 7px; }
+  .elenco-cartao .elenco-retrato { width: 35px; height: 35px; }
+  .elenco-cartao .elenco-nome { white-space: normal; overflow-wrap: anywhere; font-size: .87rem; }
+  .elenco-cartao .elenco-medidas,
+  .elenco-cartao .elenco-dados { grid-column: 1 / -1; margin: 0; padding: 3px 4px; }
+  .elenco-cartao .elenco-dados:empty { display: none; }
+  .elenco-cartao .elenco-medidas dd { font-size: .76rem; }
+  .elenco-cartao .elenco-acoes { grid-column: 2; grid-row: 1; align-self: center; margin: 0; padding: 0; gap: 3px; }
+  .elenco-cartao .elenco-acoes[data-confirmando="true"] { grid-column: 1 / -1; grid-row: auto; justify-content: flex-end; }
+  .elenco-acoes button { min-height: 38px; }
+  .elenco-acoes .elenco-acao-icone { display: grid; flex: none; width: 38px; place-items: center; }
+  .elenco-acoes .elenco-acao-icone > span { display: none; }
+  .elenco-acoes .elenco-icone-mobile { display: block; }
+
+  .erp .seletor-fotos { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+  .erp .seletor-fotos-painel { max-height: min(90dvh, 100%); overflow-y: auto; }
+  .erp .seletor-fotos :is(.seletor-fotos-cabecalho, .seletor-fotos-envio, .seletor-fotos-busca, .seletor-fotos-area, .seletor-fotos-rodape) { padding: 9px; }
+  .seletor-fotos-cabecalho h2 { font-size: 1.05rem; }
+  .erp .seletor-fotos .seletor-fotos-area { min-height: 112px; overscroll-behavior: contain; }
+  .erp .seletor-fotos .seletor-fotos-grade { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 6px; }
+  .seletor-fotos-grade button { min-width: 0; overflow-wrap: anywhere; }
+}

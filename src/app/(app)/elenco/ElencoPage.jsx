@@ -5,6 +5,7 @@ const useSeason = () => TEMPORADA
 const seasonLabel = (s) => s?.label || 'Temporada 2027'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { Pencil } from 'lucide-react'
 import { POSICOES_ELENCO, posicaoElenco } from '@/lib/futebol/posicoes'
 import Icon from '@/gfc/Icon'
 import { Page, PageHeader, Tabs, Button, EmptyState } from '@/gfc/kit'
@@ -272,10 +273,10 @@ function PlayerCard({ player, onPhotoClick, onEdit, onDelete, enrich }) {
   const contratoTone = contratoExp === null ? '' : contratoExp < 90 ? 'text-red-700 bg-red-50' : contratoExp < 180 ? 'text-amber-700 bg-amber-50' : 'text-[#41524A] bg-[#F3F6F4]'
 
   return (
-    <div className={`group/card flex flex-col rounded-xl border border-[var(--gfc-border)] bg-white shadow-[var(--shadow-box)] transition-shadow hover:shadow-[var(--shadow-hover)] ${player.ativo === false ? 'opacity-60' : ''}`}>
-      <AtletaLink id={player.id} className="flex items-center gap-3 rounded-t-xl p-4 !no-underline hover:bg-[#F5F8FA]">
+    <div className={`elenco-cartao group/card flex flex-col rounded-xl border border-[var(--gfc-border)] bg-white shadow-[var(--shadow-box)] transition-shadow hover:shadow-[var(--shadow-hover)] ${player.ativo === false ? 'opacity-60' : ''}`}>
+      <AtletaLink id={player.id} className="elenco-identidade flex items-center gap-3 rounded-t-xl p-4 !no-underline hover:bg-[#F5F8FA]">
         <span className="relative flex-shrink-0">
-          <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-full bg-[#EEF2EF] ring-1 ring-[var(--gfc-border)]">
+          <span className="elenco-retrato grid h-14 w-14 place-items-center overflow-hidden rounded-full bg-[#EEF2EF] ring-1 ring-[var(--gfc-border)]">
             {photoUrl
               ? <img src={photoUrl} alt="" className="h-full w-full object-cover object-top" onError={e=>{e.target.style.display='none'}}/>
               : <span aria-hidden="true" className="text-sm font-semibold text-[#41524A]">{initials}</span>}
@@ -285,7 +286,7 @@ function PlayerCard({ player, onPhotoClick, onEdit, onDelete, enrich }) {
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="block truncate text-[15px] font-semibold leading-tight text-[#0A1912] underline decoration-[var(--accent)] underline-offset-4">
+          <p className="elenco-nome block truncate text-[15px] font-semibold leading-tight text-[#0A1912] underline decoration-[var(--accent)] underline-offset-4">
             {enrich?.nationalityFlag && <span className="mr-1">{enrich.nationalityFlag}</span>}{player.nome}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -295,13 +296,13 @@ function PlayerCard({ player, onPhotoClick, onEdit, onDelete, enrich }) {
         </div>
       </AtletaLink>
 
-      <dl className="mx-4 grid grid-cols-3 divide-x divide-[var(--gfc-border)] rounded-lg bg-[#F6F8F7] py-2 text-center">
+      <dl className="elenco-medidas mx-4 grid grid-cols-3 divide-x divide-[var(--gfc-border)] rounded-lg bg-[#F6F8F7] py-2 text-center">
         <div><dt className="text-[11px] text-[var(--gfc-text-2)]">Altura</dt><dd className="text-[13px] font-semibold tabular-nums text-[#15211B]">{altura ? `${altura.toFixed(2)} m` : '—'}</dd></div>
         <div><dt className="text-[11px] text-[var(--gfc-text-2)]">Peso</dt><dd className="text-[13px] font-semibold tabular-nums text-[#15211B]">{player.peso ? `${Number(player.peso).toFixed(1)} kg` : '—'}</dd></div>
         <div><dt className="text-[11px] text-[var(--gfc-text-2)]">Pé</dt><dd className="text-[13px] font-semibold text-[#15211B]">{pe || '—'}</dd></div>
       </dl>
 
-      <div className="mt-2 space-y-1 px-4 text-[12px]">
+      <div className="elenco-dados mt-2 space-y-1 px-4 text-[12px]">
         {(player.data_nascimento || enrich?.birthDate) && (
           <p className="flex justify-between text-[var(--gfc-text-2)]"><span>Nascimento</span><span className="tabular-nums text-[#15211B]">{fmtDate(player.data_nascimento || enrich?.birthDate)}</span></p>
         )}
@@ -313,14 +314,14 @@ function PlayerCard({ player, onPhotoClick, onEdit, onDelete, enrich }) {
         )}
       </div>
 
-      <div className="mt-auto flex gap-2 p-4 pt-3">
-        <button type="button" data-picker data-escrita title="Alterar foto" onClick={() => onPhotoClick(player.id)}
-          className="flex-1 rounded-lg border border-[var(--gfc-border)] bg-white py-1.5 text-[13px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">
-          Alterar foto
+      <div className="elenco-acoes mt-auto flex gap-2 p-4 pt-3" data-confirmando={confirming || undefined}>
+        <button type="button" data-picker data-escrita title="Alterar foto" aria-label="Alterar foto" onClick={() => onPhotoClick(player.id)}
+          className="elenco-acao-icone flex-1 rounded-lg border border-[var(--gfc-border)] bg-white py-1.5 text-[13px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">
+          <Icon name="foto" size={17} className="elenco-icone-mobile" /><span>Alterar foto</span>
         </button>
-        <button data-escrita onClick={() => onEdit(player)}
-          className="flex-1 rounded-lg border border-[var(--gfc-border)] bg-white py-1.5 text-[13px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">
-          Editar
+        <button data-escrita title="Editar" aria-label="Editar" onClick={() => onEdit(player)}
+          className="elenco-acao-icone flex-1 rounded-lg border border-[var(--gfc-border)] bg-white py-1.5 text-[13px] font-medium text-[#15211B] hover:border-green-300 hover:text-green-700">
+          <Pencil size={16} className="elenco-icone-mobile" aria-hidden /><span>Editar</span>
         </button>
         {confirming ? (
           <>
@@ -690,11 +691,11 @@ export default function ElencoPage({ podeEditar = true }) {
 
       <div className={podeEditar ? "gfc" : "gfc gfc-consulta"}>
         <style>{STYLE}</style>
-        <Page wide>
+        <Page wide className="elenco-pagina">
           <PageHeader title="Elenco"
             subtitle={loading ? seasonLabel(season) : `${seasonLabel(season)} · ${visible.length} atleta${visible.length!==1?'s':''}`}
             actions={<>
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-[13px] text-[var(--gfc-text-2)]">
+              <label className="elenco-inativos flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-[13px] text-[var(--gfc-text-2)]">
                 <input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} className="h-4 w-4"/>
                 Mostrar inativos
               </label>
@@ -733,7 +734,7 @@ export default function ElencoPage({ podeEditar = true }) {
               <Tabs className="no-print w-fit" value={filterPos} onChange={setFilterPos}
                 items={allPos.map(p => ({ id: p, label: p === 'Todos' ? 'Todos' : (POS_LABELS[p] || (p.charAt(0)+p.slice(1).toLowerCase())), count: p==='Todos'?visible.length:(byPos[p]?.length||0) }))} />
 
-              <div className="space-y-7">
+              <div className="elenco-grupos space-y-7">
                 {filtered.map(([pos, posPlayers]) => {
                   const c = posStyle(pos)
                   return (

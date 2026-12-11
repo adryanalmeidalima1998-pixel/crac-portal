@@ -23,7 +23,7 @@ export function Casca({ modulos, usuario, pendencias, sair, children }: {
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setBusca(true); }
-      if (e.key === "Escape") { setBusca(false); setSeletor(false); }
+      if (e.key === "Escape") { setBusca(false); setSeletor(false); setMenuAberto(false); }
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
@@ -32,7 +32,7 @@ export function Casca({ modulos, usuario, pendencias, sair, children }: {
   return (
     <div className="erp">
       <header className="topbar no-print">
-        <button className="topbar-icon only-mobile" onClick={() => setMenuAberto((v) => !v)} aria-label="Abrir menu" aria-expanded={menuAberto}>
+        <button className="topbar-icon only-mobile" onClick={() => { setSeletor(false); setMenuAberto((v) => !v); }} aria-label={menuAberto ? "Fechar menu" : "Abrir menu"} aria-controls="menu-modulo" aria-expanded={menuAberto}>
           {menuAberto ? <X /> : <Menu />}
         </button>
         <Link href="/" className="topbar-brand" aria-label="Início">
@@ -41,7 +41,7 @@ export function Casca({ modulos, usuario, pendencias, sair, children }: {
           <span>CRAC <small>Portal de gestão</small></span>
         </Link>
         <div className="modsel">
-          <button className="modsel-btn" onClick={() => setSeletor((v) => !v)} aria-haspopup="menu" aria-expanded={seletor}>
+          <button className="modsel-btn" onClick={() => { setMenuAberto(false); setSeletor((v) => !v); }} aria-haspopup="menu" aria-expanded={seletor}>
             <span>{atual ? atual.nome : "Início"}</span> <ChevronDown aria-hidden />
           </button>
           {seletor && (
@@ -59,7 +59,7 @@ export function Casca({ modulos, usuario, pendencias, sair, children }: {
             </div>
           )}
         </div>
-        <button className="busca-btn" onClick={() => setBusca(true)} aria-label="Buscar tela, título, parceiro ou atleta">
+        <button className="busca-btn" onClick={() => { setMenuAberto(false); setSeletor(false); setBusca(true); }} aria-label="Buscar tela, título, parceiro ou atleta">
           <Search aria-hidden /> <span>Buscar tela, título, parceiro ou atleta</span> <kbd>Ctrl K</kbd>
         </button>
         <Link href="/#pendencias" className="topbar-icon sino" aria-label={`${pendencias} pendências`}>
@@ -74,7 +74,8 @@ export function Casca({ modulos, usuario, pendencias, sair, children }: {
         <form action={sair}><button className="btn btn-ghost btn-sm">Sair</button></form>
       </header>
       <div className="erp-body">
-        <aside className={`sidebar ${menuAberto ? "aberto" : ""}`} aria-label="Menu do módulo">
+        {menuAberto && <button type="button" className="menu-fundo-mobile no-print" tabIndex={-1} aria-label="Fechar menu lateral" onClick={() => setMenuAberto(false)} />}
+        <aside id="menu-modulo" className={`sidebar ${menuAberto ? "aberto" : ""}`} aria-label="Menu do módulo" onClick={(e) => { if (e.target instanceof Element && e.target.closest("a[href]")) setMenuAberto(false); }}>
           <MenuModulo atual={atual} modulos={modulos} path={path} />
         </aside>
         <main className="main">{children}</main>
