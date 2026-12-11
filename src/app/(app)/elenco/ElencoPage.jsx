@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { POSICOES_ELENCO, posicaoElenco } from '@/lib/futebol/posicoes'
 import Icon from '@/gfc/Icon'
 import { Page, PageHeader, Tabs, Button, EmptyState } from '@/gfc/kit'
-import { usePlayerPhotos } from '@/gfc/hooks/usePlayerPhotos'
+import { urlFotoAtleta } from '@/lib/futebol/fotos'
 import { PhotoSelectorModal } from '@/gfc/photos/PhotoSelectorModal'
 
 const STYLE = `
@@ -251,10 +251,10 @@ function fmtDate(d) {
 }
 
 // ─── PLAYER CARD ──────────────────────────────────────────────────────────────
-function PlayerCard({ player, getPhotoUrl, onPhotoClick, onEdit, onDelete, enrich }) {
+function PlayerCard({ player, onPhotoClick, onEdit, onDelete, enrich }) {
   const c = posStyle(player.posicao)
   const initials = (player.nome || '').split(' ').filter(Boolean).map(n => n[0]).join('').substring(0,2).toUpperCase()
-  const photoUrl = getPhotoUrl(player.nome)
+  const photoUrl = urlFotoAtleta(player.foto_id)
   const [confirming, setConfirming] = useState(false)
 
   const contratoFim = player.contrato_fim ? fmtDate(player.contrato_fim) : null
@@ -273,7 +273,7 @@ function PlayerCard({ player, getPhotoUrl, onPhotoClick, onEdit, onDelete, enric
   return (
     <div className={`group/card flex flex-col rounded-xl border border-[var(--gfc-border)] bg-white shadow-[var(--shadow-box)] transition-shadow hover:shadow-[var(--shadow-hover)] ${player.ativo === false ? 'opacity-60' : ''}`}>
       <div className="flex items-center gap-3 p-4">
-        <button type="button" data-picker className="relative flex-shrink-0" onClick={() => onPhotoClick(player.nome)} title="Alterar foto">
+        <button type="button" data-picker className="relative flex-shrink-0" onClick={() => onPhotoClick(player.id)} title="Alterar foto">
           <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-full bg-[#EEF2EF] ring-1 ring-[var(--gfc-border)]">
             {photoUrl
               ? <img src={photoUrl} alt={player.nome} className="h-full w-full object-cover object-top" onError={e=>{e.target.style.display='none'}}/>
@@ -519,7 +519,7 @@ function posBadge(pos) {
   return match ? match[1] : DEFAULT_BADGE
 }
 
-function PrintView({ posGroups, getPhotoUrl, enrichMap }) {
+function PrintView({ posGroups, enrichMap }) {
   const season = useSeason()
   const today = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' })
   const total = posGroups.reduce((s, [, p]) => s + p.length, 0)
@@ -552,7 +552,7 @@ function PrintView({ posGroups, getPhotoUrl, enrichMap }) {
                 {POS_LABELS[pos] || pos} · {posPlayers.length}
               </div>
               {posPlayers.map(p => {
-                const photoUrl = getPhotoUrl(p.nome)
+                const photoUrl = urlFotoAtleta(p.foto_id)
                 const enrich   = enrichMap[eNorm(p.nome)] ?? null
                 const idade    = calcAge(p.data_nascimento) ?? calcAge(enrich?.birthDate)
                 const badge    = posBadge(p.posicao)
@@ -600,7 +600,6 @@ function PrintView({ posGroups, getPhotoUrl, enrichMap }) {
 // ─── PAGE ─────────────────────────────────────────────────────────────────────
 export default function ElencoPage({ podeEditar = true }) {
   const season = useSeason()
-  const { getPhotoUrl, setPhoto, loaded: photosLoaded } = usePlayerPhotos()
   const [players,      setPlayers]      = useState([])
   const [loading,      setLoading]      = useState(true)
   const [error,        setError]        = useState(null)
@@ -683,19 +682,10 @@ export default function ElencoPage({ podeEditar = true }) {
   const allPos   = ['Todos', ...posGroups.map(([p]) => p)]
   const filtered = filterPos === 'Todos' ? posGroups : posGroups.filter(([p]) => p === filterPos)
 
-  if (!photosLoaded) return (
-    <div className={podeEditar ? "gfc" : "gfc gfc-consulta"}>
-      <style>{STYLE}</style>
-      <div className="dm h-screen flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin"/>
-      </div>
-    </div>
-  )
-
   return (
     <>
       {/* PRINT-ONLY VIEW — fora do AppShell, invisível na tela */}
-      <PrintView posGroups={posGroups} getPhotoUrl={getPhotoUrl} enrichMap={enrichMap} />
+      <PrintView posGroups={posGroups} enrichMap={enrichMap} />
 
       <div className={podeEditar ? "gfc" : "gfc gfc-consulta"}>
         <style>{STYLE}</style>
@@ -757,8 +747,7 @@ export default function ElencoPage({ podeEditar = true }) {
                           <PlayerCard
                             key={p.id}
                             player={p}
-                            getPhotoUrl={getPhotoUrl}
-                            onPhotoClick={name => setPhotoModal(name)}
+                            onPhotoClick={setPhotoModal}
                             onEdit={player => { setEditPlayer(player); setModalOpen(true) }}
                             onDelete={deletePlayer}
                             enrich={enrichMap[eNorm(p.nome)] ?? null}
@@ -782,10 +771,8 @@ export default function ElencoPage({ podeEditar = true }) {
       />
 
       <PhotoSelectorModal
-        isOpen={!!photoModal}
-        playerName={photoModal}
-        currentPhoto={photoModal ? getPhotoUrl(photoModal) : null}
-        onPhotoSelect={url => { if (photoModal) setPhoto(photoModal, url || null) }}
+        atleta={players.find(p => p.id === photoModal)}
+        aoVincular={(id, foto_id) => setPlayers(lista => lista.map(p => p.id === id ? { ...p, foto_id } : p))}
         onClose={() => setPhotoModal(null)}
       />
     </div>

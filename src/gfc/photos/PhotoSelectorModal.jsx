@@ -9,28 +9,53 @@ function norm(s) {
 }
 
 export function PhotoSelectorModal({
-  isOpen,
-  playerName,
-  currentPhoto = null,
-  onPhotoSelect = () => {},
-  onClose = () => {},
+  atleta,
+  aoVincular,
+  onClose,
 }) {
   const [search, setSearch]   = useState('')
   const [photos, setPhotos]   = useState([])
   const [loading, setLoading] = useState(true)
   const [enviando, setEnviando] = useState(false)
+  const [vinculando, setVinculando] = useState(false)
+  const [erro, setErro] = useState('')
+  const ocupado = enviando || vinculando
+  const atletaId = atleta?.id
   useEffect(() => {
-    if (!isOpen) return
+    if (!atletaId) return
     setSearch('')
+    setErro('')
     setLoading(true)
-    fetch('/api/photos')
+    const controle = new AbortController()
+    fetch('/api/photos', { signal: controle.signal })
       .then(r => r.json())
-      .then(d => setPhotos(d.photos || []))
-      .catch(() => setPhotos([]))
-      .finally(() => setLoading(false))
-  }, [isOpen])
+      .then(d => { if (!controle.signal.aborted) setPhotos(d.photos || []) })
+      .catch(() => { if (!controle.signal.aborted) setPhotos([]) })
+      .finally(() => { if (!controle.signal.aborted) setLoading(false) })
+    return () => controle.abort()
+  }, [atletaId])
 
-  if (!isOpen || !playerName) return null
+  if (!atletaId) return null
+
+  async function vincular(fotoId) {
+    setErro('')
+    setVinculando(true)
+    try {
+      const resposta = await fetch('/api/photo-map', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ atleta_id: atletaId, foto_id: fotoId }),
+      })
+      const dados = await resposta.json().catch(() => ({}))
+      if (!resposta.ok || dados.atleta_id !== atletaId) throw new Error(dados.error || 'Não foi possível salvar o vínculo da foto.')
+      aoVincular(dados.atleta_id, dados.foto_id)
+      onClose()
+    } catch (e) {
+      setErro(e.message || 'Não foi possível salvar o vínculo da foto.')
+    } finally {
+      setVinculando(false)
+    }
+  }
 
   const filtered = photos.filter(p =>
     norm(p.canonical_name).includes(norm(search)) ||
@@ -39,7 +64,7 @@ export function PhotoSelectorModal({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-40" onClick={enviando ? undefined : onClose} />
+      <div className="fixed inset-0 bg-black/50 z-40" onClick={ocupado ? undefined : onClose} />
 
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
@@ -48,23 +73,25 @@ export function PhotoSelectorModal({
           <div className="bg-gradient-to-r from-green-700 to-green-900 p-6 text-white">
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-2xl font-black uppercase tracking-wide">Foto do Jogador</h2>
-              <button onClick={onClose} disabled={enviando} aria-label="Fechar seletor de fotos"
+              <button onClick={onClose} disabled={ocupado} aria-label="Fechar seletor de fotos"
                 className="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center transition-colors text-xl font-bold">
                 ✕
               </button>
             </div>
             <p className="text-green-100 text-sm">
-              Selecione a foto para: <strong className="text-white">{playerName}</strong>
+              <strong className="text-white">{atleta.nome}</strong> · Cadastro #{atletaId}
+              {atleta.data_nascimento && ` · Nascimento ${String(atleta.data_nascimento).slice(0, 10).split('-').reverse().join('/')}`}
             </p>
           </div>
 
           {/* ENVIAR */}
           <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
-            <EnvioFotos nomeAtleta={playerName} desabilitado={loading}
-              aoAlterarEnvio={setEnviando} aoIniciar={() => setSearch('')}
+            <EnvioFotos desabilitado={loading || ocupado}
+              aoAlterarEnvio={setEnviando} aoIniciar={() => { setSearch(''); setErro('') }}
               aoReceber={novas => setPhotos(anteriores => juntarFotos(novas, anteriores))}
-              aoSelecionarFoto={foto => { onPhotoSelect(foto.url); onClose() }} />
+              aoSelecionarFoto={vincular} />
           </div>
+          {erro && <p role="alert" className="px-4 py-2 text-sm text-red-700">{erro}</p>}
 
           {/* SEARCH */}
           <div className="p-4 border-b border-gray-200 bg-gray-50">
@@ -89,10 +116,10 @@ export function PhotoSelectorModal({
 
                 {/* SEM FOTO */}
                 <button
-                  onClick={() => { onPhotoSelect(null); onClose() }}
-                  disabled={enviando}
+                  onClick={() => vincular(null)}
+                  disabled={ocupado}
                   className={`flex flex-col items-center gap-2 p-2 rounded-xl border-2 transition-all
-                    ${!currentPhoto ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}>
+                    ${!atleta.foto_id ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}>
                   <div className="w-16 h-16 rounded-lg flex items-center justify-center bg-gray-100">
                     <svg className="w-8 h-8 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                       <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -103,12 +130,12 @@ export function PhotoSelectorModal({
 
                 {/* FOTOS */}
                 {filtered.map(photo => {
-                  const isSelected = currentPhoto === photo.url
+                  const isSelected = atleta.foto_id === photo.id
                   return (
                     <button
                       key={photo.id}
-                      onClick={() => { onPhotoSelect(photo.url); onClose() }}
-                      disabled={enviando}
+                      onClick={() => vincular(photo.id)}
+                      disabled={ocupado}
                       className={`flex flex-col items-center gap-2 p-2 rounded-xl border-2 transition-all hover:shadow-md
                         ${isSelected ? 'border-green-500 bg-green-50 shadow-md' : 'border-gray-200 hover:border-green-300'}`}
                       title={photo.canonical_name}
@@ -141,7 +168,7 @@ export function PhotoSelectorModal({
           {/* FOOTER */}
           <div className="border-t border-gray-200 p-4 bg-gray-50 flex items-center justify-between">
             <p className="text-[9px] text-gray-400 uppercase tracking-widest">{photos.length} fotos disponíveis</p>
-            <button onClick={onClose} disabled={enviando}
+            <button onClick={onClose} disabled={ocupado}
               className="px-4 py-2 rounded-lg text-gray-700 bg-gray-200 hover:bg-gray-300 font-semibold transition-colors">
               Fechar
             </button>
