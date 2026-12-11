@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { hashToken, newSessionToken, verifyPassword } from "@/lib/password";
+import { hashPassword, hashToken, newSessionToken, verifyPassword } from "@/lib/password";
 import { one, query } from "./db";
 
 import type { Perfil } from "@/lib/permissoes";
@@ -99,6 +99,21 @@ export async function sair() {
   const token = jar.get(COOKIE)?.value;
   if (token) await query("DELETE FROM sessoes WHERE token_hash = $1", [hashToken(token)]);
   jar.delete(COOKIE);
+}
+
+export async function trocarSenha(u: Usuario, atual: string, nova: string): Promise<boolean> {
+  const row = await one<{ senha_hash: string }>("SELECT senha_hash FROM usuarios WHERE id = $1 AND ativo", [u.id]);
+  if (!row || !(await verifyPassword(atual, row.senha_hash))) return false;
+  const alterada = await one(
+    `WITH alterada AS (
+       UPDATE usuarios SET senha_hash = $1, trocar_senha = false
+       WHERE id = $2 AND senha_hash = $3 AND ativo RETURNING id
+     )
+     INSERT INTO auditoria (usuario_id, acao, alvo)
+     SELECT id, 'senha.trocada', id::text FROM alterada RETURNING usuario_id`,
+    [await hashPassword(nova), u.id, row.senha_hash],
+  );
+  return !!alterada;
 }
 
 export const usuarioAtual = cache(async (): Promise<Usuario | null> => {

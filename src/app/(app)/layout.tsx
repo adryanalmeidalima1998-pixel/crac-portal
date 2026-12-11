@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { Casca } from "@/components/nav";
 import { modulosDo } from "@/lib/modulos";
 import { exigirLogin, PERFIS } from "@/server/auth";
-import { sairAction } from "@/server/actions/auth";
 import { contarPendencias } from "@/server/pendencias";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -12,7 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const modulos = modulosDo(u.perfil);
   const pendencias = await contarPendencias(u);
   return (
-    <Casca modulos={modulos} usuario={{ nome: u.nome, perfil: PERFIS[u.perfil] }} pendencias={pendencias} sair={sairAction}>
+    <Casca modulos={modulos} usuario={{ nome: u.nome, perfil: PERFIS[u.perfil] }} pendencias={pendencias}>
       {children}
     </Casca>
   );
