@@ -1,12 +1,10 @@
 import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
+import { LIMITE_FOTO_BYTES, TIPOS_FOTO } from '@/lib/futebol/fotos'
 import { fotoDaGaleria, listarFotos } from '@/server/saude/fotos'
 import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
 
 // Fotos dos atletas guardadas no próprio banco (sem serviço externo de arquivos).
-const TIPOS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
-const MAX = 1.5 * 1024 * 1024
-
 async function GET_() {
   try {
     return NextResponse.json({ photos: await listarFotos() })
@@ -24,8 +22,9 @@ async function POST_(request) {
     const galeria = formData.get('modo') === 'galeria'
     const canonicalName = (galeria ? filename.replace(/\.[^.]+$/, '') : String(formData.get('canonical_name') || '')).trim().slice(0, 255)
     if (!canonicalName) return NextResponse.json({ error: 'Nome do atleta é obrigatório.' }, { status: 400 })
-    if (!TIPOS[file.type]) return NextResponse.json({ error: 'Envie a foto em JPG, PNG ou WEBP.' }, { status: 400 })
-    if (file.size > MAX) return NextResponse.json({ error: 'A foto pode ter no máximo 1,5 MB.' }, { status: 400 })
+    if (!TIPOS_FOTO.includes(file.type)) return NextResponse.json({ error: 'Envie a foto em JPG, PNG ou WEBP.' }, { status: 400 })
+    if (!file.size) return NextResponse.json({ error: 'O arquivo está vazio.' }, { status: 400 })
+    if (file.size > LIMITE_FOTO_BYTES) return NextResponse.json({ error: 'A foto excedeu o limite de envio do portal.' }, { status: 413 })
     const dados = Buffer.from(await file.arrayBuffer())
     if (galeria) {
       const primeiro = await sql`
