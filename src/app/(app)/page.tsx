@@ -1,3 +1,4 @@
+import { temOperacao } from "@/lib/futebol/operacao";
 import Link from "next/link";
 import { ICONES } from "@/components/icones";
 import { modulosDo } from "@/lib/modulos";
@@ -20,6 +21,7 @@ export default async function Inicio() {
         <div>
           <h1>Olá, {primeiro}</h1>
           <p className="page-kicker">Portal de Gestão do CRAC</p>
+          {temOperacao(u.perfil) && <Link className="btn btn-ghost" href="/operacoes">Operação das partidas</Link>}
         </div>
       </div>
 

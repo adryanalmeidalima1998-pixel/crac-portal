@@ -16,6 +16,7 @@ export default async function Jogo({ params, searchParams }: { params: Promise<{
   return (
     <>
       <PageHead titulo={`${j.equipe} ${j.mando === "fora" ? "@" : "x"} ${j.adversario}`} kicker={`${data(j.data)}${j.horario ? ` · ${j.horario}` : ""}${j.competicao ? ` · ${j.competicao}` : ""}`}>
+        <Link className="btn" href={`/operacoes/${j.id}`}>Operação da partida</Link>
         <Link className="btn btn-ghost" href={`/futebol?equipe=${j.equipe_id}&inicio=${j.data}`}>Ver na agenda</Link>
       </PageHead>
       {(await searchParams).ok && <p className="alert alert-success" role="status" style={{ marginBottom: 14 }}>Jogo salvo.</p>}
