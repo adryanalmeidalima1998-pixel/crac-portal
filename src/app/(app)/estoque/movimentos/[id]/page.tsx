@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -57,7 +58,7 @@ export default async function MovimentoPagina({ params, searchParams }: { params
             {m.destino_tipo && (
               <li>Destino: <strong>{DESTINOS[m.destino_tipo as Destino] ?? "Atleta"}</strong>{" · "}
                 {m.destino_requisicao ? <Link href={`/compras/requisicoes/${m.destino_requisicao_id}`}>{m.destino_requisicao}</Link> : m.destino_centro ?? ""}
-                {m.destino_descricao ? `${m.destino_centro || m.destino_requisicao ? " · " : ""}${m.destino_descricao}` : ""}
+                {m.destino_descricao && <>{(m.destino_centro || m.destino_requisicao) && " · "}<AtletaLink id={m.atleta_id}>{m.destino_descricao}</AtletaLink></>}
               </li>
             )}
             {m.estorno_de && <li>Estorno de <Link href={`/estoque/movimentos/${m.estorno_de}`}>{m.estorno_de_numero}</Link>: {m.motivo_estorno}</li>}

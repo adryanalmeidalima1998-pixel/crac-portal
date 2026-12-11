@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
@@ -21,6 +22,7 @@ export default async function Relatorio({ params, searchParams }: { params: Prom
   return (
     <>
       <PageHead titulo={`Maturação: ${a.nome}`} kicker={`${a.equipe ?? ""} · avaliação de ${data(a.data)}`}>
+        <AtletaLink id={a.atleta_id} className="btn btn-ghost">Ficha do atleta</AtletaLink>
         <Link className="btn btn-ghost" href="/fisiologia/maturacao">Voltar</Link>
       </PageHead>
       {sp.ok && <p className="alert alert-success">Avaliação salva.</p>}

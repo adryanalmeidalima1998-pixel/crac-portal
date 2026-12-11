@@ -79,8 +79,8 @@ export const SLOTS = FIELD_SLOTS;
 export async function obterAtleta(u: Usuario, id: number) {
   if (!podeFut(u, "ver") || !Number.isInteger(id)) return null;
   const s = await one<{ id: number; nome: string; posicao: string | null; numero: number | null; altura: number | null; peso: number | null; pe_dominante: string | null;
-    data_nascimento: string | null; contrato_inicio: string | null; contrato_fim: string | null; ativo: boolean; parceiro_id: string | null; parceiro: string | null }>(
-    `SELECT s.id, s.nome, s.posicao, s.numero, s.altura::float altura, s.peso::float peso, s.pe_dominante, to_char(s.data_nascimento,'YYYY-MM-DD') data_nascimento,
+    data_nascimento: string | null; contrato_inicio: string | null; contrato_fim: string | null; ativo: boolean; parceiro_id: string | null; parceiro: string | null; foto_id: number | null }>(
+    `SELECT s.id, s.nome, s.posicao, s.numero, s.foto_id, s.altura::float altura, s.peso::float peso, s.pe_dominante, to_char(s.data_nascimento,'YYYY-MM-DD') data_nascimento,
             to_char(s.contrato_inicio,'YYYY-MM-DD') contrato_inicio, to_char(s.contrato_fim,'YYYY-MM-DD') contrato_fim, COALESCE(s.ativo, true) ativo, s.parceiro_id,
             COALESCE(p.nome_fantasia, p.nome) parceiro
      FROM squad s LEFT JOIN parceiros p ON p.id = s.parceiro_id WHERE s.id = $1`, [id]);

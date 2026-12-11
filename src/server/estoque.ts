@@ -401,7 +401,7 @@ export type Movimento = {
   id: string; numero: string; tipo: TipoMov; origem_tipo: OrigemMov; item_id: string; item: string; codigo: string; unidade: string; local_id: string; local: string;
   quantidade: number; data_movimento: string; custo_unitario: number | null; lote: string | null; validade: string | null; documento_ref: string | null;
   motivo: string | null; destino_tipo: string | null; destino_centro: string | null; destino_requisicao_id: string | null; destino_requisicao: string | null;
-  destino_descricao: string | null; observacao: string | null; usuario: string | null; criado_em: string;
+  destino_descricao: string | null; atleta_id: number | null; observacao: string | null; usuario: string | null; criado_em: string;
   estorno_de: string | null; estorno_de_numero: string | null; motivo_estorno: string | null; estornado_por_id: string | null; estornado_por_numero: string | null;
   recebimento_id: string | null; recebimento: string | null; pedido_id: string | null; pedido: string | null; documento_fiscal: string | null;
   requisicao_origem_id: string | null; requisicao_origem: string | null;
@@ -410,7 +410,7 @@ export type Movimento = {
 const SQL_MOV = `
   SELECT m.id, m.numero, m.tipo, m.origem_tipo, m.item_id, i.descricao item, i.codigo, i.unidade, m.local_id, l.nome local, m.quantidade::float quantidade,
          to_char(m.data_movimento, 'YYYY-MM-DD') data_movimento, m.custo_unitario::float custo_unitario, m.lote, to_char(m.validade, 'YYYY-MM-DD') validade, m.documento_ref,
-         m.motivo, m.destino_tipo, cc.nome destino_centro, m.destino_requisicao_id, dr.numero destino_requisicao, m.destino_descricao, m.observacao, u.nome usuario,
+         m.motivo, m.destino_tipo, cc.nome destino_centro, m.destino_requisicao_id, dr.numero destino_requisicao, m.destino_descricao, m.atleta_id, m.observacao, u.nome usuario,
          to_char(m.criado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') criado_em,
          m.estorno_de, eo.numero estorno_de_numero, m.motivo_estorno, ep.id estornado_por_id, ep.numero estornado_por_numero,
          rc.id recebimento_id, rc.numero recebimento, pd.id pedido_id, pd.numero pedido,

@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -41,7 +42,7 @@ export default async function Suplementacao({ searchParams }: { searchParams: Pr
         <div className="card-head"><h2>Entregas a confirmar</h2><span className="card-note">{pend.length} pendente(s)</span></div>
         {pend.length ? <table><thead><tr><th>Dispensação</th><th>Atleta</th><th>Suplemento</th><th className="num">Qtd.</th><th>Posologia</th><th /></tr></thead>
           <tbody>{pend.map((d) => (
-            <tr key={d.id}><td>{d.numero}<div className="small muted">{d.criado_em}</div></td><td><Link href={`/nutricao/atletas/${d.atleta_id}`}>{d.atleta}</Link></td><td>{d.item}</td><td className="num">{n1(d.quantidade)} {d.unidade}</td><td className="small">{d.posologia ?? ""}</td>
+            <tr key={d.id}><td>{d.numero}<div className="small muted">{d.criado_em}</div></td><td><AtletaLink id={d.atleta_id}>{d.atleta}</AtletaLink></td><td>{d.item}</td><td className="num">{n1(d.quantidade)} {d.unidade}</td><td className="small">{d.posologia ?? ""}</td>
               <td><FormAcao tipo="suplemento" campos={{ acao: "entregar", id: d.id }} chave inline rotulo="Confirmar entrega">
                 <input name="recebido_por" required minLength={2} maxLength={120} defaultValue={d.atleta} aria-label="Recebido por" style={{ width: 150 }} /></FormAcao>
                 <details><summary className="small">Cancelar</summary><FormAcao tipo="suplemento" campos={{ acao: "cancelar", id: d.id }} inline perigo rotulo="Cancelar">

@@ -25,6 +25,8 @@ export type Parceiro = {
   email: string | null; telefone: string | null; cidade: string | null; uf: string | null; observacoes: string | null; ativo: boolean; titulos: number;
 };
 
+const ATLETA_DO_PARCEIRO = `(SELECT min(s.id) FROM squad s WHERE s.parceiro_id = p.id HAVING count(*) = 1) atleta_id`;
+
 export async function listarParceiros(u: Usuario, f: { q?: string | null; papel?: string | null; inativos?: boolean } = {}) {
   exigirCadastro(u, "cad.parceiros", "ver");
   const p: unknown[] = [];
@@ -32,9 +34,9 @@ export async function listarParceiros(u: Usuario, f: { q?: string | null; papel?
   if (!f.inativos) w.push("p.ativo");
   if (f.q?.trim()) { p.push(`%${f.q.trim().replace(/[%_\\]/g, (c) => "\\" + c)}%`); w.push(`(p.nome ILIKE $${p.length} OR p.nome_fantasia ILIKE $${p.length} OR p.documento LIKE $${p.length})`); }
   if (f.papel && PAPEIS.some((x) => x.id === f.papel)) { p.push(f.papel); w.push(`$${p.length} = ANY(p.papeis)`); }
-  return query<Parceiro>(
+  return query<Parceiro & { atleta_id: number | null }>(
     `SELECT p.id, p.tipo_pessoa, p.nome, p.nome_fantasia, p.documento, p.papeis, p.email, p.telefone, p.cidade, p.uf, p.observacoes, p.ativo,
-            (SELECT COUNT(*) FROM fin_titulos t WHERE t.parceiro_id = p.id)::int titulos
+            (SELECT COUNT(*) FROM fin_titulos t WHERE t.parceiro_id = p.id)::int titulos, ${ATLETA_DO_PARCEIRO}
      FROM parceiros p ${w.length ? "WHERE " + w.join(" AND ") : ""} ORDER BY lower(p.nome) LIMIT 1000`,
     p,
   );
@@ -43,9 +45,9 @@ export async function listarParceiros(u: Usuario, f: { q?: string | null; papel?
 export async function obterParceiro(u: Usuario, id: string) {
   exigirCadastro(u, "cad.parceiros", "ver");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  return one<Parceiro>(
+  return one<Parceiro & { atleta_id: number | null }>(
     `SELECT p.id, p.tipo_pessoa, p.nome, p.nome_fantasia, p.documento, p.papeis, p.email, p.telefone, p.cidade, p.uf, p.observacoes, p.ativo,
-            (SELECT COUNT(*) FROM fin_titulos t WHERE t.parceiro_id = p.id)::int titulos FROM parceiros p WHERE p.id = $1`,
+            (SELECT COUNT(*) FROM fin_titulos t WHERE t.parceiro_id = p.id)::int titulos, ${ATLETA_DO_PARCEIRO} FROM parceiros p WHERE p.id = $1`,
     [id],
   );
 }

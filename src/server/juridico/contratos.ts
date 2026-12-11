@@ -568,7 +568,7 @@ export async function obterContrato(u: Usuario, id: string) {
      WHERE k.id = $1 AND k.entidade_id = ANY($2::uuid[])`, [id, ents]);
   if (!k) return null;
   if (!(veTodos(u) || k.criado_por === u.id || elaboraTipo(u.perfil, k.modulo))) return null;
-  const [partes, versoes, anexos, hist, filhos, parcelas] = await Promise.all([
+  const [partes, versoes, anexos, hist, filhos, parcelas, atleta] = await Promise.all([
     query<{ ordem: number; parceiro_id: string; nome: string; documento: string | null; papel: string; representante: string | null }>(
       `SELECT jp.ordem, jp.parceiro_id, COALESCE(pa.nome_fantasia, pa.nome) nome, pa.documento, jp.papel, jp.representante
        FROM jur_partes jp JOIN parceiros pa ON pa.id = jp.parceiro_id WHERE jp.contrato_id = $1 ORDER BY jp.ordem`, [id]),
@@ -590,6 +590,9 @@ export async function obterContrato(u: Usuario, id: string) {
                 COALESCE((SELECT SUM(b.valor) FROM fin_baixas b WHERE b.parcela_id = p.id AND b.estornada_em IS NULL), 0)::float baixado
          FROM fin_parcelas p LEFT JOIN jur_contratos ko ON ko.id = p.origem_contrato_id WHERE p.titulo_id = $1 ORDER BY p.vencimento, p.numero`, [k.titulo_id])
       : Promise.resolve([]),
+    one<{ id: number; nome: string; parceiro_id: string | null }>(
+      `SELECT s.id, s.nome, s.parceiro_id FROM fut_contratos_atleta f JOIN squad s ON s.id = f.atleta_id WHERE f.contrato_id = $1`,
+      [k.contrato_pai_id ?? id]),
   ]);
   const acoes: AcaoContrato[] = ["editar", "enviar_revisao", "devolver", "revisar", "aprovar", "assinar", "cancelar"];
   const elabora = elaboraTipo(u.perfil, k.modulo);
@@ -598,7 +601,7 @@ export async function obterContrato(u: Usuario, id: string) {
   const h = hoje();
   const cond = k.especie === "contrato" ? condicaoAtendida(k.condicao_ativacao, k.status, k.vigencia_inicio, h, true) : { ok: false, motivo: null };
   return {
-    ...k, situacao: situacaoVigencia(k.status, k.vigencia_inicio, k.vigencia_fim, h), partes, versoes, anexos, historico: hist, filhos, parcelas, pode, motivo_bloqueio: motivo,
+    ...k, situacao: situacaoVigencia(k.status, k.vigencia_inicio, k.vigencia_fim, h), partes, versoes, anexos, historico: hist, filhos, parcelas, atleta, pode, motivo_bloqueio: motivo,
     pode_ativar: k.especie === "contrato" && k.financeiro !== "nenhum" && permite(u.perfil, "jur.contratos", "ativar") && cond.ok,
     pode_aditivo: k.especie === "contrato" && (k.status === "assinado" || k.status === "vigente") && elabora,
     pode_anexar: k.status !== "cancelado",

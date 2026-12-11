@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -77,7 +78,7 @@ export default async function Tratamentos({ searchParams }: { searchParams: Prom
                 return (
                   <article key={c.id} className="card stack">
                     <div className="card-head" style={{ marginBottom: 0 }}>
-                      <h3>{a.nome}</h3>
+                      <h3><AtletaLink id={a.id}>{a.nome}</AtletaLink></h3>
                       <span className="badge badge-info">{c.status || "Tratamento"}</span>
                     </div>
                     <dl className="titulo-cab">
@@ -105,7 +106,7 @@ export default async function Tratamentos({ searchParams }: { searchParams: Prom
               <tbody>{visao.atendimentos.map((l) => (
                 <tr key={l.id}>
                   <td>{l.data ? data(l.data) : "Sem data"}</td>
-                  <td>{porId.get(l.atleta_id)?.nome}<div className="small muted">{porId.get(l.atleta_id)?.equipe}</div></td>
+                  <td><AtletaLink id={l.atleta_id}>{porId.get(l.atleta_id)?.nome}</AtletaLink><div className="small muted">{porId.get(l.atleta_id)?.equipe}</div></td>
                   <td>{l.tipo_trabalho || "A classificar"}</td>
                   <td>{l.periodo || "—"}</td>
                   <td>{l.pre_pos || "—"}</td>

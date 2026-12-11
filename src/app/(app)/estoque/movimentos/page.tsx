@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -53,7 +54,7 @@ export default async function Movimentos({ searchParams }: { searchParams: Promi
                     {m.recebimento && ` · ${m.recebimento} (${m.pedido})`}
                     {m.requisicao_origem && ` · ${m.requisicao_origem}`}
                     {m.estorno_de_numero && ` de ${m.estorno_de_numero}`}
-                    {m.destino_tipo && <div className="muted">{DESTINOS[m.destino_tipo as Destino] ?? "Atleta"}: {m.destino_centro ?? m.destino_requisicao ?? m.destino_descricao}</div>}
+                    {m.destino_tipo && <div className="muted">{DESTINOS[m.destino_tipo as Destino] ?? "Atleta"}: {m.destino_centro ?? m.destino_requisicao ?? <AtletaLink id={m.atleta_id}>{m.destino_descricao}</AtletaLink>}</div>}
                   </td>
                   <td className="small">{m.usuario ?? "-"}</td>
                 </tr>

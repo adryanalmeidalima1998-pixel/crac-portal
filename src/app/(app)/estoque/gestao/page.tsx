@@ -1,3 +1,4 @@
+import { AtletaLink } from "@/components/atleta-link";
 import { exigirArea } from "@/server/auth";
 import * as a from "@/server/almoxarifado";
 import { operarEstoque } from "@/server/actions/almoxarifado";
@@ -266,7 +267,7 @@ export default async function Page({
         ]}
         linhas={hist.map((h) => [
           h.data_entrega,
-          h.atleta,
+          <AtletaLink id={h.atleta_id}>{h.atleta}</AtletaLink>,
           h.descricao,
           h.uso,
           h.quantidade,

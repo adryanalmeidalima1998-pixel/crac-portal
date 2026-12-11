@@ -1,4 +1,5 @@
 'use client'
+import { AtletaLink } from "@/components/atleta-link";
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Page, PageHeader, Tabs, Button, Stat, EmptyState } from '@/gfc/kit'
 import { urlFotoAtleta } from '@/lib/futebol/fotos'
@@ -902,7 +903,7 @@ function TabStatusRecuperacao({ players, getPhotoUrl }) {
                             <span className="text-[8px] font-black text-white">{initials}</span>
                           </div>
                         )}
-                        <span className="text-[11px] font-black text-gray-800 bc uppercase">{row.jogador}</span>
+                        <span className="text-[11px] font-black text-gray-800 bc uppercase"><AtletaLink id={row.atleta_id}>{row.jogador}</AtletaLink></span>
                       </div>
                     </td>
                     <CelulaRecuperacao row={row} />
@@ -1135,7 +1136,7 @@ function CaseCard({ c, getPhotoUrl, onEdit, onDelete, onPhotoClick }) {
           </span>
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold text-[#0A1912]">{c.jogador}</p>
+          <p className="truncate text-[15px] font-semibold text-[#0A1912]"><AtletaLink id={c.atleta_id}>{c.jogador}</AtletaLink></p>
           <div className="mt-1 flex flex-wrap gap-1">
             <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${tone}`}>{c.status}</span>
             {c.membro && <span className="rounded-md bg-[#EEF2EF] px-1.5 py-0.5 text-[11px] font-medium text-[#41524A]">{c.membro}</span>}
@@ -1306,7 +1307,7 @@ function LogFormModal({ logForm, setLogForm, players, getPhotoUrl, onClose, onSa
                   </div>
               }
               <div className="flex-1">
-                <p className="bc font-black text-gray-900 text-sm uppercase">{logForm.jogador}</p>
+                <p className="bc font-black text-gray-900 text-sm uppercase"><AtletaLink id={logForm.atleta_id}>{logForm.jogador}</AtletaLink></p>
                 <div className="flex gap-3 mt-0.5">
                   {logForm.posicao && <span className="text-[9px] text-gray-500">⚽ {logForm.posicao}</span>}
                   {logForm.pe_dominante && <span className="text-[9px] text-gray-500">👟 Pé {logForm.pe_dominante}</span>}
@@ -1528,7 +1529,7 @@ function RelatorioPrint({ logsDodia, cases, data, periodo, modelo }) {
                     const alt = i % 2 === 1
                     return (
                       <tr key={l.id} className={alt ? 'rel-row-alt' : ''}>
-                        <td style={alt ? S.tdBoldAlt : S.tdBold}>{l.jogador || '—'}</td>
+                        <td style={alt ? S.tdBoldAlt : S.tdBold}><AtletaLink id={l.atleta_id}>{l.jogador || '—'}</AtletaLink></td>
                         <td style={alt ? S.tdAlt : S.td}>{l.local_queixa || '—'}</td>
                         <td style={alt ? S.tdAlt : S.td}>{l.membro_afetado || '—'}</td>
                         <td style={alt ? S.tdAlt : S.td}>{l.hd || '—'}</td>
@@ -1553,7 +1554,7 @@ function RelatorioPrint({ logsDodia, cases, data, periodo, modelo }) {
             <p style={S.resumoTit}>RESUMO DOS ATENDIMENTOS:</p>
             {resumoAtletas.map(c => (
               <div key={c.id}>
-                <p style={S.resNome} className="rel-resumo-nome">{c.jogador}</p>
+                <p style={S.resNome} className="rel-resumo-nome"><AtletaLink id={c.atleta_id}>{c.jogador}</AtletaLink></p>
                 <p style={S.resLinha} className="rel-resumo-linha">
                   <strong>HD:</strong> {buildHD(c)}.
                 </p>
@@ -1650,7 +1651,7 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
                     </div>
                 }
                 <div>
-                  <p className="font-black text-white text-sm">{selectedLog.jogador||'—'}</p>
+                  <p className="font-black text-white text-sm"><AtletaLink id={selectedLog.atleta_id}>{selectedLog.jogador||'—'}</AtletaLink></p>
                   <p className="text-[9px] text-gray-400">{selectedLog.posicao||''}{selectedLog.pe_dominante ? ` · Pé ${selectedLog.pe_dominante}` : ''}</p>
                 </div>
               </div>
@@ -1855,7 +1856,7 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
                                     </div>
                                 }
                                 <div>
-                                  <p className="font-bold text-gray-800 whitespace-nowrap">{log.jogador||'—'}</p>
+                                  <p className="font-bold text-gray-800 whitespace-nowrap"><AtletaLink id={log.atleta_id} onClick={e => e.stopPropagation()}>{log.jogador||'—'}</AtletaLink></p>
                                   <div className="flex items-center gap-1">
                                     {log.pe_dominante && <p className="text-[8px] text-gray-400">Pé {log.pe_dominante}</p>}
                                     {hasObs && <span className="text-[7px] bg-amber-100 text-amber-600 font-black px-1 py-0.5 rounded">OBS</span>}
@@ -1932,7 +1933,7 @@ function LogsTable({ logs, getPhotoUrl, onDelete, onEdit, onNewLog, loading }) {
                           : <div className="w-7 h-7 rounded-full bg-red-600 flex items-center justify-center flex-shrink-0"><span className="bc text-[9px] font-black text-white">{initials}</span></div>
                         }
                         <div>
-                          <span className="font-bold text-gray-800 whitespace-nowrap block">{log.jogador||'—'}</span>
+                          <span className="font-bold text-gray-800 whitespace-nowrap block"><AtletaLink id={log.atleta_id} onClick={e => e.stopPropagation()}>{log.jogador||'—'}</AtletaLink></span>
                           {hasObs && <span className="text-[7px] bg-amber-100 text-amber-600 font-black px-1 py-0.5 rounded">OBS</span>}
                         </div>
                       </div>
@@ -2031,7 +2032,9 @@ function TabGraficos({ logs, cases }) {
 
   const byQueixa = Object.entries(agrupar(l => (l.local_queixa || '').trim() || null)).sort((a, b) => soma(b[1]) - soma(a[1])).slice(0, 12)
   const byPosicao = Object.entries(agrupar(l => (l.posicao || '').trim() || null)).sort((a, b) => soma(b[1]) - soma(a[1]))
-  const byAtleta = Object.entries(agrupar(l => (l.jogador || '').trim() || null)).sort((a, b) => soma(b[1]) - soma(a[1]))
+  const chaveAtleta = l => l.atleta_id ? `atleta:${l.atleta_id}` : `nome:${l.jogador.trim()}`
+  const atletasNoRelatorio = new Map(logsFiltered.filter(l => l.jogador?.trim()).map(l => [chaveAtleta(l), l]))
+  const byAtleta = Object.entries(agrupar(l => l.jogador?.trim() ? chaveAtleta(l) : null)).sort((a, b) => soma(b[1]) - soma(a[1]))
 
   const tipoCount = {}
   logsFiltered.forEach(l => { const t = tipoOf(l); tipoCount[t] = (tipoCount[t] || 0) + 1 })
@@ -2064,15 +2067,17 @@ function TabGraficos({ logs, cases }) {
   }
 
   // Barras horizontais empilhadas
-  function Barras({ dados, labelWidth = 150 }) {
+  function Barras({ dados, labelWidth = 150, atletas }) {
     const max = Math.max(...dados.map(([, d]) => soma(d)), 1)
     return (
       <div className="space-y-2">
-        {dados.map(([nome, d]) => {
+        {dados.map(([chave, d]) => {
           const total = soma(d)
+          const atleta = atletas?.get(chave)
+          const nome = atleta?.jogador || chave
           return (
-            <div key={nome} className="flex items-center gap-3">
-              <span className="truncate text-right text-[13px] text-[#15211B]" style={{ width: labelWidth, flexShrink: 0 }} title={nome}>{nome}</span>
+            <div key={chave} className="flex items-center gap-3">
+              <span className="truncate text-right text-[13px] text-[#15211B]" style={{ width: labelWidth, flexShrink: 0 }} title={nome}><AtletaLink id={atleta?.atleta_id}>{nome}</AtletaLink></span>
               <div className="flex h-6 flex-1 overflow-hidden rounded-md bg-[#F1F4F2]">
                 <div className="flex h-full" style={{ width: `${(total / max) * 100}%` }}>
                   {tiposPresentes.map(t => d[t] ? (
@@ -2255,7 +2260,7 @@ function TabGraficos({ logs, cases }) {
 
             {byAtleta.length > 0 && (
               <Painel titulo="Atendimentos por atleta" detalhe={<Legenda />}>
-                <Barras dados={byAtleta} labelWidth={180} />
+                <Barras dados={byAtleta} labelWidth={180} atletas={atletasNoRelatorio} />
               </Painel>
             )}
           </>

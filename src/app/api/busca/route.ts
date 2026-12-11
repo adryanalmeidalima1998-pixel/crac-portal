@@ -4,6 +4,7 @@ import { usuarioAtual } from "@/server/auth";
 import { query } from "@/server/db";
 import { idsEntidades } from "@/server/entidades";
 import { minhasEquipes } from "@/server/futebol/elenco";
+import { hrefFichaAtleta } from "@/lib/futebol/ficha-atleta";
 import { listarRequisicoes } from "@/server/compras/requisicoes";
 import { listarPedidos } from "@/server/compras/pedidos";
 import { listarContratos } from "@/server/juridico/contratos";
@@ -42,15 +43,17 @@ export async function GET(req: Request) {
       );
       for (const p of r) out.push({ tipo: "Parceiro", titulo: p.nome, detalhe: p.cidade ?? undefined, href: `/financeiro/parceiros/${p.id}` });
     })());
-  // Elenco: só os atletas das equipes que o usuário vê (a comissão técnica vê as suas), com o mesmo link da lista.
-  if (podeArea(u.perfil, "elenco") && permite(u.perfil, "fut.futebol", "ver"))
+  const futebol = permite(u.perfil, "fut.futebol", "ver");
+  const setorComElenco = permite(u.perfil, "sau.saude", "fisiologia") || permite(u.perfil, "nut.nutricao", "individual") || permite(u.perfil, "est.estoque", "ver");
+  if (futebol || setorComElenco)
     tarefas.push((async () => {
-      const eqs = (await minhasEquipes(u)).map((e) => e.id);
-      if (!eqs.length) return;
-      const r = await query<{ id: number; nome: string; posicao: string | null; equipe: string }>(
-        `SELECT s.id, s.nome, s.posicao, e.nome equipe FROM squad s JOIN fut_vinculos v ON v.atleta_id = s.id AND v.fim IS NULL JOIN fut_equipes e ON e.id = v.equipe_id
-         WHERE v.equipe_id = ANY($1::uuid[]) AND s.nome ILIKE $2 ORDER BY s.nome LIMIT 5`, [eqs, like]).catch(() => []);
-      for (const a of r) out.push({ tipo: "Atleta", titulo: a.nome, detalhe: [a.posicao, a.equipe].filter(Boolean).join(" · "), href: `/futebol/atletas/${a.id}` });
+      const eqs = futebol ? (await minhasEquipes(u)).map((e) => e.id) : null;
+      const r = await query<{ id: number; nome: string; posicao: string | null; equipe: string | null }>(
+        `SELECT s.id, s.nome, s.posicao, CASE WHEN $1::uuid[] IS NOT NULL THEN e.nome END equipe
+         FROM squad s LEFT JOIN fut_vinculos v ON v.atleta_id = s.id AND v.fim IS NULL LEFT JOIN fut_equipes e ON e.id = v.equipe_id
+         WHERE (($1::uuid[] IS NULL AND COALESCE(s.ativo, true)) OR v.equipe_id = ANY($1::uuid[])) AND s.nome ILIKE $2
+         ORDER BY s.nome LIMIT 5`, [eqs, like]).catch(() => []);
+      for (const a of r) out.push({ tipo: "Atleta", titulo: a.nome, detalhe: [a.posicao, a.equipe].filter(Boolean).join(" · "), href: hrefFichaAtleta(a.id) });
     })());
   // Compras, contratos, comercial e estoque: as mesmas consultas das listas (mesmo escopo, mesmas entidades).
   if (permite(u.perfil, "cmp.requisicoes", "solicitar"))

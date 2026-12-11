@@ -94,8 +94,8 @@ export async function cancelarConsumo(u: Usuario, id: string, motivo: string) {
 
 export async function listarConsumos(u: Usuario) {
   exigir(u);
-  return query<{ id: string; numero: string; data: string; local: string; status: string; caso: string | null; itens: string; criado_por: string | null }>(
-    `SELECT k.id, k.numero, k.data::text data, l.nome local, k.status, CASE WHEN c.id IS NULL THEN NULL ELSE c.jogador || ' · ' || COALESCE(NULLIF(c.hd_texto,''), c.diagnostico, '') END caso,
+  return query<{ id: string; numero: string; data: string; local: string; status: string; atleta_id: number | null; caso: string | null; itens: string; criado_por: string | null }>(
+    `SELECT k.id, k.numero, k.data::text data, l.nome local, k.status, c.atleta_id, CASE WHEN c.id IS NULL THEN NULL ELSE c.jogador || ' · ' || COALESCE(NULLIF(c.hd_texto,''), c.diagnostico, '') END caso,
             (SELECT string_agg(i.descricao || ' (' || trim(to_char(ci.quantidade, 'FM999G990D###')) || ' ' || i.unidade || ')', ', ' ORDER BY i.descricao) FROM dm_consumo_itens ci JOIN est_itens i ON i.id = ci.item_id WHERE ci.consumo_id = k.id) itens,
             us.nome criado_por
      FROM dm_consumos k JOIN est_locais l ON l.id = k.local_id LEFT JOIN dm_cases c ON c.id = k.caso_id LEFT JOIN usuarios us ON us.id = k.criado_por

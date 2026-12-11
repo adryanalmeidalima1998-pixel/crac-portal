@@ -1,4 +1,5 @@
 'use client'
+import { AtletaLink } from "@/components/atleta-link";
 import { useEffect, useMemo, useState } from 'react'
 import { Button, EmptyState } from '@/gfc/kit'
 
@@ -198,7 +199,7 @@ export default function TabHistorico({ getPhotoUrl, players }) {
               <div key={c.id} className="flex items-center gap-2.5 rounded-lg border border-[var(--gfc-border)] bg-white py-2 pl-2 pr-3.5">
                 <Foto nome={c.jogador} url={getPhotoUrl(c.atleta_id)} size={30} />
                 <div className="text-[12.5px] leading-tight">
-                  <p className="font-semibold text-[#0A1912]">{c.jogador}</p>
+                  <p className="font-semibold text-[#0A1912]"><AtletaLink id={c.atleta_id}>{c.jogador}</AtletaLink></p>
                   <p className="text-[var(--gfc-text-2)]">{c.hd_texto || c.diagnostico || 'Sem diagnóstico'}{c.data_lesao ? `, desde ${fmt(c.data_lesao)}` : ''}</p>
                 </div>
               </div>
@@ -223,7 +224,7 @@ export default function TabHistorico({ getPhotoUrl, players }) {
               <header className="flex items-center gap-3 border-b border-[#EEF2EF] px-4 py-3">
                 <Foto nome={a.nome} url={getPhotoUrl(a.atletaId)} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-semibold text-[#0A1912]">{a.nome}</p>
+                  <p className="truncate text-[15px] font-semibold text-[#0A1912]"><AtletaLink id={a.atletaId}>{a.nome}</AtletaLink></p>
                   <p className="text-[12.5px] text-[var(--gfc-text-2)]">{a.lista.length} {a.lista.length === 1 ? 'lesão' : 'lesões'}, {a.dias} dias fora</p>
                 </div>
               </header>

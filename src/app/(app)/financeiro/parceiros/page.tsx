@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
+import { AtletaLink } from "@/components/atleta-link";
 import { ImportarContrapartes } from "@/components/parceiro-form";
 import { permite } from "@/lib/permissoes";
 import { exigirLogin } from "@/server/auth";
@@ -41,7 +42,10 @@ export default async function Parceiros({ searchParams }: { searchParams: Promis
             <tbody>
               {lista.map((p) => (
                 <tr key={p.id}>
-                  <td className="ellipsis"><Link href={`/financeiro/parceiros/${p.id}`}><strong>{p.nome}</strong></Link>{p.nome_fantasia && <div className="small muted">{p.nome_fantasia}</div>}</td>
+                  <td className="ellipsis">{p.atleta_id ? <>
+                    <AtletaLink id={p.atleta_id}><strong>{p.nome}</strong></AtletaLink>
+                    <div className="small muted"><Link href={`/financeiro/parceiros/${p.id}`}>Cadastro de parceiro</Link></div>
+                  </> : <Link href={`/financeiro/parceiros/${p.id}`}><strong>{p.nome}</strong></Link>}{p.nome_fantasia && <div className="small muted">{p.nome_fantasia}</div>}</td>
                   <td className="num small">{doc(p.documento)}</td>
                   <td className="small">{p.papeis.map((x) => nomePapel[x] ?? x).join(", ")}</td>
                   <td className="small">{[p.cidade, p.uf].filter(Boolean).join("/") || "-"}</td>
