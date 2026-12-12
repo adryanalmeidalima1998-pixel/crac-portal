@@ -34,7 +34,7 @@ const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
   // Fisiologista / preparação física: importa GPS, registra bem-estar e maturação. Não vê o prontuário.
   fisiologia: { fisiologia: "editar", compras: "ler" },
   // Administrativo cuida da CRAC Propriedades: imóveis, bens, manutenção e minutas de locação.
-  administrativo: { patrimonio: "editar", juridico: "ler", compras: "ler" },
+  administrativo: { patrimonio: "editar", juridico: "ler", compras: "ler", rh: "editar" },
   compras: { compras: "editar", estoque: "ler" },
   almoxarifado: { estoque: "editar", compras: "ler" },
   juridico: { juridico: "editar", comercial: "ler", patrimonio: "ler" },

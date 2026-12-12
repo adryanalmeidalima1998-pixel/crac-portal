@@ -19,6 +19,11 @@ import { hojeBR } from "@/lib/periodo";
 import { addDias } from "@/lib/futebol/microciclo";
 import { moeda } from "@/lib/format";
 import { alertasOperacao } from "./operacao-jogos";
+import { podeRH } from "@/lib/rh";
+import { resumoRH } from "./rh";
+import { podeComunicacao } from "@/lib/comunicacao";
+import { temporadaAtual } from "./configuracao";
+import { resumoComunicacao } from "./comunicacao";
 
 export type Pendencia = { id: string; titulo: string; detalhe: string; href: string; nivel: "alerta" | "atencao" | "info"; qtd: number; modulo: string };
 
@@ -205,6 +210,8 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
         href: "/configuracoes" });
   }
   out.push(...await alertasOperacao(u).catch(() => []));
+  if(podeRH(u.perfil)){const r=await resumoRH(u).catch(()=>null);if(r?.docs_vencidos)out.push({id:"rh-doc-vencidos",titulo:"Documentos de RH vencidos",detalhe:"Confira os documentos dos colaboradores ativos.",href:"/rh",modulo:"RH",nivel:"alerta",qtd:r.docs_vencidos});if(r?.docs_vencendo)out.push({id:"rh-doc-vencendo",titulo:"Documentos de RH próximos do vencimento",detalhe:"Providencie renovação.",href:"/rh",modulo:"RH",nivel:"atencao",qtd:r.docs_vencendo});}
+  if(podeComunicacao(u.perfil)){const r=await resumoComunicacao(u,await temporadaAtual()).catch(()=>[]);const n=r.find(x=>x.status==="revisao")?.n??0;if(n)out.push({id:"com-revisao",titulo:"Pautas aguardando revisão",detalhe:"Revise o calendário editorial.",href:"/comercial/comunicacao?status=revisao",modulo:"Comunicação",nivel:"atencao",qtd:n});}
   return out;
 });
 

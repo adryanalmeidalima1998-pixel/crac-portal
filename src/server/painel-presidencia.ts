@@ -15,6 +15,9 @@ import { listarMontagens } from "./futebol/montagem";
 import { disponibilidade } from "./saude/disponibilidade";
 import { agenda } from "./futebol/programacao";
 import { minhasPendencias } from "./pendencias";
+import { resumoRH } from "./rh";
+import { lotacaoUnidades } from "./alojamento";
+import { resumoComunicacao } from "./comunicacao";
 import { agendaDoInicio } from "./inicio";
 import { hojeBR } from "@/lib/periodo";
 import { addDias } from "@/lib/futebol/microciclo";
@@ -39,7 +42,7 @@ export async function dadosPresidencia(u: Usuario, mesInput: unknown) {
   // Folha, montagem e algumas rotinas são cadastros únicos do portal, ainda sem coluna de entidade.
   // Não consolidar esses cadastros globais quando o usuário só pode ver parte das entidades.
   const globais = !!crac && ents.includes(crac) && todas.every((e) => ents.includes(e.id));
-  const [fin, caixa, folha, pendencias, comercial, compras, estoque, propriedades, cardapios, futebol, montagem, programacao, juridico] = await Promise.all([
+  const [fin, caixa, folha, pendencias, comercial, compras, estoque, propriedades, cardapios, futebol, montagem, programacao, juridico, rh, alojamento, comunicacao] = await Promise.all([
     fonte("financeiro", async () => {
       const [movs, orcados] = await Promise.all([movimentos(), query<Orcado>(
         "SELECT centro_custo_id, natureza_id, competencia::text, valor::float valor FROM fin_orcamento WHERE entidade_id=ANY($1::uuid[]) AND competencia BETWEEN $2::date AND $3::date",
@@ -86,6 +89,9 @@ export async function dadosPresidencia(u: Usuario, mesInput: unknown) {
         AND (vigencia_fim IS NULL OR vigencia_fim >= $2::date))::int vigentes,
         COUNT(*) FILTER (WHERE status IN ('rascunho','em_revisao','revisado','aprovado'))::int minutas
        FROM jur_contratos WHERE entidade_id=ANY($1::uuid[])`, [ents, hoje]))[0]),
+    fonte("rh",()=>resumoRH(u,hoje)),
+    fonte("alojamento",()=>lotacaoUnidades(u,hoje)),
+    fonte("comunicacao",()=>resumoComunicacao(u,t.ano)),
   ]);
   const folhaMes = folha?.find((f) => f.competencia === mes);
   return {
@@ -94,7 +100,7 @@ export async function dadosPresidencia(u: Usuario, mesInput: unknown) {
       bruto: Object.entries(folhaMes.porGrupo).filter(([g]) => g !== "Outras despesas").reduce((a, [, v]) => a + v, 0),
       pessoas: folhaMes.pessoas, fechado: folhaMes.fechado,
     } : null,
-    folhaConsultada: folha !== null, pendencias, comercial, compras, estoque, propriedades, cardapios, futebol, montagem, programacao, juridico,
+    folhaConsultada: folha !== null, pendencias, comercial, compras, estoque, propriedades, cardapios, futebol, montagem, programacao, juridico, rh, alojamento, comunicacao,
   };
 }
 
