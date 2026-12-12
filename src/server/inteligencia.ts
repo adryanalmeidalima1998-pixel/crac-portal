@@ -1,20 +1,121 @@
 import "server-only";
 import type { Usuario } from "./auth";
 import { relatorioClube } from "./relatorios-clube";
-import { interpretarPergunta,localizarTela } from "@/lib/inteligencia";
-import { modulosDo } from "@/lib/modulos";
+import { FERRAMENTAS,idValido,type FerramentaId } from "@/lib/assistente/catalogo";
+import { ferramentaAutorizada,interpretar,sugestoesPerfil,telasAutorizadas } from "@/lib/assistente/roteamento";
+import { MODELO_PADRAO } from "@/lib/assistente/modelos";
+import { normalizar,type Modelo } from "@/lib/assistente/modelo";
+import { parametros,nomeBuscado,rotaParam,type Entrada } from "@/lib/assistente/parametros";
+import { hojeBR } from "@/lib/periodo";
+import { data,moeda } from "@/lib/format";
 import type { SecaoClube } from "@/lib/relatorios-clube";
-import { data } from "@/lib/format";
-export type RespostaInteligencia={mensagem:string;secoes:SecaoClube[];atalho?:{href:string;label:string};sugestoes?:string[]};
-export async function consultarInteligencia(u:Usuario,pergunta:string):Promise<RespostaInteligencia>{
- const q=pergunta.trim();if(q.length<3||q.length>400)return {mensagem:"Digite uma pergunta de 3 a 400 caracteres.",secoes:[]};
- const intent=interpretarPergunta(q),telas=modulosDo(u.perfil).flatMap(m=>m.grupos.flatMap(g=>g.telas.filter(t=>!t.breve)));
- const tela=localizarTela(q,telas);
- if(intent.abrir&&tela)return {mensagem:"Encontrei uma tela disponível para seu perfil. Abra pelo atalho abaixo; nenhuma operação será gravada automaticamente.",secoes:[],atalho:{href:tela.href,label:tela.label}};
- if(!intent.secao){return {mensagem:"Ainda não reconheci essa consulta. Posso localizar telas e consultar indicadores cadastrados nos departamentos. Reformule com o assunto desejado.",secoes:[],sugestoes:["Quais são minhas pendências?","Qual a programação da semana?","Gerar relatório consolidado"]};}
- const r=await relatorioClube(u,intent.ano,intent.secao==="todos"?undefined:[intent.secao]);
- if(!r.secoes.length)return {mensagem:"Não há uma fonte autorizada para esse assunto no seu acesso. Consulte as áreas disponíveis no menu.",secoes:[]};
- const anoAviso=intent.ano&&intent.ano!==String(r.ano)?" A temporada solicitada não está cadastrada; usei a temporada vigente.":"";
- const mensagem=intent.secao==="todos"?"Segue o panorama das áreas autorizadas. Verifique as referências, pois alguns indicadores são da posição atual.":r.secoes.some(s=>s.indisponivel)?"A fonte não pôde ser consultada agora. Nenhum valor foi estimado.":"Consulta realizada nas fontes do portal em "+data(r.hoje)+". Os indicadores abaixo refletem os registros existentes.";
- return {mensagem:mensagem+anoAviso,secoes:r.secoes,atalho:intent.secao==="todos"?{href:"/relatorios/consolidado?temporada="+r.ano,label:"Relatório consolidado"}:{href:r.secoes[0].href,label:r.secoes[0].titulo}};
+import { minhasEquipes,atletasVisiveis } from "./futebol/elenco";
+import { agenda } from "./futebol/programacao";
+import { idsEntidades } from "./entidades";
+import { query } from "./db";
+import { listarRequisicoes,eAprovador } from "./compras/requisicoes";
+import { listarPedidos } from "./compras/pedidos";
+import { listarContratos } from "./juridico/contratos";
+import { financeiroExecutivo } from "./finance/executivo";
+import { permite,podeArea } from "@/lib/permissoes";
+import { STATUS as STATUS_REQ } from "@/lib/compras/requisicoes";
+import { STATUS_PEDIDO } from "@/lib/compras/pedidos";
+
+export type CardIA={titulo:string;detalhe?:string;href:string};
+export type RespostaInteligencia={mensagem:string;secoes:SecaoClube[];atalho?:{href:string;label:string};cards?:CardIA[];opcoes?:{id:FerramentaId;texto:string}[];sugestoes?:string[];navegar?:boolean;confirmar?:boolean;intencao?:FerramentaId;resultado?:"reconhecido"|"ambiguo"|"desconhecido"|"bloqueado"|"erro";evento?:string;versao?:string};
+const resp=(mensagem:string,props:Partial<RespostaInteligencia>={}):RespostaInteligencia=>({mensagem,secoes:[],...props});
+const link=(href:string,label:string)=>({href,label});
+const negado=()=>resp("Essa função não está autorizada para o seu acesso.",{resultado:"bloqueado"});
+function lista(titulo:string,registros:CardIA[],href:string,label:string):RespostaInteligencia{
+ return resp(registros.length?`${registros.length} registro(s) encontrado(s) nas fontes disponíveis. Exibindo até 12 resultados.`:"Nenhum registro encontrado no seu acesso para esse filtro.",{cards:registros.slice(0,12),atalho:link(href,label)});
+}
+const esc=(s:string)=>s.replace(/[%_\\]/g,c=>"\\"+c);
+async function executar(u:Usuario,id:FerramentaId,entrada:Entrada):Promise<RespostaInteligencia>{
+ if(!ferramentaAutorizada(u.perfil,id))return negado();
+ const f=FERRAMENTAS[id],q=entrada.pergunta,p=parametros(q,hojeBR().iso,entrada.pagina?.startsWith("/futebol")||entrada.pagina?.startsWith("/fisiologia/semanal")||entrada.pagina?.startsWith("/nutricao/cardapios")?entrada.inicio:undefined);
+ const n=normalizar(q);let rota=f.rota;
+ if(id==="tratamentos"&&podeArea(u.perfil,"dm"))rota="/dm";
+ if(id==="pedidos"&&!permite(u.perfil,"cmp.pedidos","ver_todas")){if(!await eAprovador(u,"pedido"))return negado();rota="/compras/pedidos?escopo=aprovar";}
+ if(id==="nova_requisicao"&&p.requisicao)rota=rotaParam(rota!,{produto:p.requisicao.produto,unidade:p.requisicao.unidade,quantidade:String(p.requisicao.quantidade),finalidade:p.requisicao.finalidade});
+ if(id==="agenda"){
+  const eq=(await minhasEquipes(u)).find(x=>x.codigo==="PRO"&&x.tipo==="profissional");
+  if(!eq)return resp("A equipe profissional não está vinculada ao seu acesso.");
+  const a=await agenda(u,{equipe:eq.id,de:p.semana,ate:p.semanaFim});
+  const cards=[...a.sessoes.filter(x=>x.status!=="cancelada").map(x=>({titulo:`${data(x.data)} · ${x.horario??"Horário a definir"} · ${x.tipo}`,detalhe:x.local??undefined,href:"/futebol/sessoes/"+x.id})),...a.jogos.filter(x=>x.status!=="cancelado").map(x=>({titulo:`${data(x.data)} · ${x.horario??"Horário a definir"} · ${x.adversario}`,detalhe:x.competicao??undefined,href:"/futebol/jogos/"+x.id}))].sort((a,b)=>a.titulo.slice(0,5).split("/").reverse().join("").localeCompare(b.titulo.slice(0,5).split("/").reverse().join("")));
+  return resp(`Programação de ${data(p.semana)} a ${data(p.semanaFim)}: ${a.sessoes.filter(x=>x.status!=="cancelada").length} sessões e ${a.jogos.filter(x=>x.status!=="cancelado").length} jogos. ${cards.length?"":"Não há atividades cadastradas."}`,{cards:cards.slice(0,20),atalho:link(rotaParam("/futebol",{inicio:p.semana}),"Calendário da semana"),navegar:entrada.pagina==="/futebol"||/^(abre|abrir|mostra|mostrar) (a )?(proxima semana|semana anterior)/.test(n)});
+ }
+ if(id==="requisicoes"){
+  const escopo=permite(u.perfil,"cmp.requisicoes","ver_todas")?"todas":"minhas";
+  const status=p.status==="aprovado"?"aprovada":p.status==="recusado"?"recusada":p.status==="cancelado"?"cancelada":p.status;
+  const st=status&&Object.hasOwn(STATUS_REQ,status)?status:undefined;
+  const ps={escopo,status:st,q:p.numero};const rows=await listarRequisicoes(u,{escopo,status:st,q:p.numero});
+  return lista(f.descricao,rows.map(x=>({titulo:x.numero,detalhe:x.area+" · "+(STATUS_REQ[x.status]?.nome??x.status),href:"/compras/requisicoes/"+x.id})),rotaParam(rota!,ps),f.descricao);
+ }
+ if(id==="pedidos"){
+  const escopo=permite(u.perfil,"cmp.pedidos","ver_todas")?"todos":"aprovar";
+  const st=p.status&&Object.hasOwn(STATUS_PEDIDO,p.status)?p.status:undefined;
+  const ps={escopo,status:st,q:p.numero};const rows=await listarPedidos(u,{escopo,status:st,q:p.numero});
+  return lista(f.descricao,rows.map(x=>({titulo:x.numero+" · "+x.fornecedor,detalhe:STATUS_PEDIDO[x.status]?.nome??x.status,href:"/compras/pedidos/"+x.id})),rotaParam(rota!,ps),f.descricao);
+ }
+ if(id==="contratos"||id==="vencimentos"){
+  const ps:Record<string,string|undefined>={q:p.numero,...(id==="vencimentos"?(p.periodoMensal?{vencDe:p.mesDe,vencAte:p.mesAte}:{vencendo:"1"}):{})};
+  const rows=await listarContratos(u,{q:p.numero,vencendo:ps.vencendo==="1",vencDe:ps.vencDe,vencAte:ps.vencAte});
+  return lista(f.descricao,rows.map(x=>({titulo:x.numero+" · "+(x.parte??x.tipo),detalhe:x.vigencia_fim?"Vigência até "+data(x.vigencia_fim):"Sem fim de vigência",href:"/juridico/contratos/"+x.id})),rotaParam(rota!,ps),f.descricao);
+ }
+ if(id==="atleta"||id==="funcionario"){
+  const nome=nomeBuscado(q,id);if(!nome&&!p.numero)return resp(id==="atleta"?"Informe o nome ou o ID do atleta.":"Informe o nome ou a matrícula do colaborador.");
+  const ents=await idsEntidades(u);if(!ents.length)return resp("Nenhum registro no seu acesso.");
+  if(id==="funcionario"){
+   const rows=await query<{id:string;nome:string}>(`SELECT c.id,p.nome FROM rh_colaboradores c JOIN parceiros p ON p.id=c.parceiro_id WHERE c.entidade_id=ANY($1::uuid[]) AND (p.nome ILIKE $2 OR c.matricula=$3) ORDER BY p.nome LIMIT 13`,[ents,nome?"%"+esc(nome)+"%":"",p.numero??nome??""]);
+   return lista(f.descricao,rows.map(x=>({titulo:x.nome,href:"/rh/"+x.id})),"/rh","RH");
+  }
+  const restritos=await atletasVisiveis(u),equipes=permite(u.perfil,"fut.futebol","ver")?(await minhasEquipes(u)).map(x=>x.id):null;
+  const rows=await query<{id:number;nome:string;posicao:string|null}>(`SELECT DISTINCT s.id,s.nome,s.posicao FROM squad s JOIN fut_vinculos v ON v.atleta_id=s.id AND v.fim IS NULL JOIN fut_equipes e ON e.id=v.equipe_id WHERE e.entidade_id=ANY($1::uuid[]) AND ($2::int[] IS NULL OR s.id=ANY($2::int[])) AND ($3::uuid[] IS NULL OR e.id=ANY($3::uuid[])) AND (s.nome ILIKE $4 OR s.id::text=$5) ORDER BY s.nome LIMIT 13`,[ents,restritos,equipes,nome?"%"+esc(nome)+"%":"",p.numero??nome??""]);
+  return resp(rows.length?"Selecione o atleta correto.":"Nenhum atleta encontrado no seu acesso.",{cards:rows.map(x=>({titulo:x.nome,detalhe:x.posicao??undefined,href:"/futebol/atletas/"+x.id}))});
+ }
+ if(id==="financeiro"&&(p.periodoMensal||p.categoriaDespesa)){
+  const r=await financeiroExecutivo(u,{temporada:p.periodoMensal?p.mesDe.slice(0,4):p.ano,mes:p.periodoMensal?p.mesDe.slice(5,7):undefined}),t=r.total;
+  const href=rotaParam("/financeiro/executivo",{temporada:String(r.t.ano),mes:r.mes??undefined});
+  if(p.categoriaDespesa){
+   const grupos=r.gruposNatureza.filter(x=>normalizar(x.nome).includes(p.categoriaDespesa!));
+   if(!grupos.length)return resp("Não encontrei uma natureza financeira com essa categoria no período. Consulte as naturezas existentes no painel.",{atalho:link(href,f.descricao)});
+   return resp("Despesas documentadas nas naturezas financeiras correspondentes; pedidos e previsões não são somados como despesa realizada.",{atalho:link(href,f.descricao),secoes:[{id:"financeiro",titulo:"Despesas por natureza",href,referencia:r.de+" a "+r.ate,indicadores:grupos.map(x=>({nome:x.nome,valor:moeda(x.despesa)}))}]});
+  }
+  return resp("Resultado documental gerencial para o mês solicitado; não é a DRE oficial.",{atalho:link(href,f.descricao),secoes:[{id:"financeiro",titulo:"Financeiro executivo",href,referencia:p.mesDe.slice(0,7),indicadores:[{nome:"Receitas documentadas",valor:r.temDados?moeda(t.receita):"—"},{nome:"Despesas documentadas",valor:r.temDados?moeda(t.despesa):"—"},{nome:"Resultado",valor:r.temDados?moeda(t.receita-t.despesa):"—"},{nome:"Orçamento",valor:t.orcado===null?"—":moeda(t.orcado)}]}]});
+ }
+ if(id==="contas_pagar"||id==="contas_receber"||id==="pagar"){
+  rota=rotaParam(rota!,{q:p.numero,...(p.periodoMensal?{vencDe:p.mesDe,vencAte:p.mesAte}:{}),situacao:/vencid/.test(n)?"vencido":undefined});
+ }
+ if(f.modo==="navegacao"||f.modo==="formulario"||f.modo==="confirmacao"){
+  if(!rota)return negado();
+  if((id==="semanal"||id==="cardapios")&&/semana|\bdata\b/.test(n))rota=rotaParam(rota,{de:p.semana,ate:p.semanaFim});
+  if(id==="relatorios"||id==="orcamento"||id==="operacao")rota=rotaParam(rota,{temporada:p.ano});
+  return resp(f.modo==="confirmacao"?"Posso abrir as obrigações para conferência. Nenhum pagamento será realizado pelo assistente.":f.modo==="formulario"?"Vou abrir o formulário. Confira e complete os campos; nenhum registro foi gravado.":"Vou abrir "+f.descricao.toLowerCase()+".",{atalho:link(rota,f.descricao),navegar:f.modo!=="confirmacao",confirmar:f.modo==="confirmacao"});
+ }
+ if(f.secao){
+  const r=await relatorioClube(u,p.ano,f.secao==="todos"?undefined:[f.secao]);
+  if(!r.secoes.length)return negado();
+  const sec=r.secoes,avisop=p.ano&&p.ano!==String(r.ano)?" A temporada solicitada não está cadastrada; foi consultada a vigente.":"";
+  return resp((sec.some(s=>s.indisponivel)?"Uma fonte não pôde ser consultada. Nenhum valor foi estimado.":"Consulta realizada nos registros autorizados em "+data(r.hoje)+".")+avisop,{resultado:sec.some(s=>s.indisponivel)?"erro":"reconhecido",secoes:sec,atalho:f.secao==="todos"?link("/relatorios/consolidado?temporada="+r.ano,"Relatório consolidado"):link(sec[0].href,sec[0].titulo)});
+ }
+ return resp("Essa ferramenta ainda não tem uma operação cadastrada.",{resultado:"desconhecido"});
+}
+export async function consultarInteligencia(u:Usuario,pergunta:string|Entrada,m:Modelo=MODELO_PADRAO):Promise<RespostaInteligencia>{
+ const e=typeof pergunta==="string"?{pergunta}:pergunta;
+ if(e.pergunta.trim().length<3||e.pergunta.length>400)return resp("Digite uma pergunta de 3 a 400 caracteres.",{resultado:"desconhecido"});
+ const i=interpretar(e,u.perfil,m);
+ // Escolha explícita sempre recebe nova validação de perfil e parâmetros; nunca aceita rota externa.
+ const selecionada=e.escolha&&idValido(e.escolha)?e.escolha:undefined;
+ if(i.motivo==="bloqueado"&&!selecionada)return negado();
+ const id=selecionada??(i.motivo==="reconhecido"?i.id:null);
+ if(id){
+  if(!ferramentaAutorizada(u.perfil,id))return negado();
+  const r=await executar(u,id,e);return {...r,intencao:id,resultado:r.resultado??"reconhecido"};
+ }
+ if(i.motivo==="ambiguo")return resp("Qual destas operações você deseja?",{resultado:"ambiguo",opcoes:i.opcoes.map(id=>({id,texto:FERRAMENTAS[id].descricao}))});
+ // Rótulos exatos de telas já cadastradas são também acessíveis, sem habilitar tela fora do menu.
+ const n=normalizar(e.pergunta).replace(/^(abra|abrir|abre|acessar|ir para|quero abrir)\s+(o |a |os |as )?/,"");
+ const t=telasAutorizadas(u.perfil).filter(t=>normalizar(t.label)===n&&n.length>=4);
+ if(t.length===1)return resp("Vou abrir "+t[0].label+".",{atalho:link(t[0].href,t[0].label),navegar:true,resultado:"reconhecido"});
+ return resp("Não reconheci esse comando com segurança. Reformule a solicitação ou escolha uma das operações disponíveis.",{resultado:"desconhecido",opcoes:sugestoesPerfil(u.perfil)});
 }

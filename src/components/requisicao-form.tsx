@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
 import { salvarRequisicaoAction } from "@/server/actions/compras";
+import type { Prefill } from "@/lib/assistente/parametros";
 import { dividirAtendimento, valorCompra } from "@/lib/compras/requisicoes";
 
 type Op = { id: string; nome: string };
@@ -20,7 +21,8 @@ const br = (v: number, d = 2) => v.toLocaleString("pt-BR", { minimumFractionDigi
 const qbr = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
 
 /** Nova requisição ou ajuste de rascunho/devolvida: vários itens, catálogo ou descrição livre, atendimento pelo almoxarifado. */
-export function RequisicaoForm({ chave, hoje, opcoes, inicial, manutencao }: {
+export function RequisicaoForm({ chave, hoje, opcoes, inicial, manutencao, sugestao }: {
+  sugestao?: Prefill;
   chave: string; hoje: string; inicial: InicialRequisicao | null;
   /** Requisição aberta por uma ordem de manutenção: nasce vinculada a ela. */
   manutencao?: { id: string; numero: string; titulo: string; local: string | null } | null;
@@ -37,7 +39,7 @@ export function RequisicaoForm({ chave, hoje, opcoes, inicial, manutencao }: {
           valor: i.valor_unitario_estimado != null ? br(i.valor_unitario_estimado) : "", centro_custo_id: i.centro_custo_id, justificativa: i.justificativa ?? "",
           data_necessidade: i.data_necessidade ?? "", usar_estoque: i.qtd_estoque > 0, local_atendimento_id: i.local_atendimento_id ?? "",
         }))
-      : [vazia()],
+      : [sugestao?{...vazia(),descricao:sugestao.produto,unidade:sugestao.unidade,quantidade:qbr(sugestao.quantidade)}:vazia()],
   );
   const cat = useMemo(() => new Map(opcoes.catalogo.map((c) => [c.id, c])), [opcoes.catalogo]);
   const muda = (i: number, p: Partial<Linha>) => setLinhas((ls) => ls.map((l, j) => (j === i ? { ...l, ...p } : l)));
@@ -60,6 +62,7 @@ export function RequisicaoForm({ chave, hoje, opcoes, inicial, manutencao }: {
   return (
     <form action={acao} className="stack">
       {estado?.erro && <p className="alert alert-error" role="alert">{estado.erro}</p>}
+      {sugestao && <p className="alert alert-info">Sugestão do Assistente CRAC: confira o item e a quantidade, selecione a área e complete os campos. Nada foi gravado.</p>}
       <input type="hidden" name="id" value={inicial?.id ?? ""} />
       <input type="hidden" name="chave_envio" value={chave} />
       {manutencao && <input type="hidden" name="manutencao_id" value={manutencao.id} />}
@@ -92,7 +95,7 @@ export function RequisicaoForm({ chave, hoje, opcoes, inicial, manutencao }: {
             </select>
           </label>
         </div>
-        <label>Justificativa<textarea name="justificativa" rows={2} required minLength={5} maxLength={2000} defaultValue={inicial?.justificativa ?? (manutencao ? `Manutenção ${manutencao.numero}: ${manutencao.titulo}${manutencao.local ? ` (${manutencao.local})` : ""}.` : "")}
+        <label>Justificativa<textarea name="justificativa" rows={2} required minLength={5} maxLength={2000} defaultValue={inicial?.justificativa ?? (manutencao ? `Manutenção ${manutencao.numero}: ${manutencao.titulo}${manutencao.local ? ` (${manutencao.local})` : ""}.` : sugestao?.finalidade==="proximo_jogo"?"Material para o próximo jogo.":"")}
           placeholder="Para que serve a compra e por que agora" /></label>
       </div>
 

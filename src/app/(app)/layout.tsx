@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { AssistenteGlobal } from "@/components/assistente-crac";
+import { sugestoesPerfil } from "@/lib/assistente/roteamento";
 import { Casca } from "@/components/nav";
 import { modulosDo } from "@/lib/modulos";
 import { exigirLogin, PERFIS } from "@/server/auth";
@@ -13,6 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <Casca modulos={modulos} usuario={{ nome: u.nome, perfil: PERFIS[u.perfil] }} pendencias={pendencias}>
       {children}
+      <AssistenteGlobal sugestoes={sugestoesPerfil(u.perfil)} />
     </Casca>
   );
 }
