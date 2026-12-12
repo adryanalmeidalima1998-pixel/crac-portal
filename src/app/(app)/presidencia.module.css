@@ -132,3 +132,7 @@ a.linha:hover { color: #087ba9; }
   .departamentoLink b { font-size: .75rem; }
 }
 @media (max-width: 365px) { .valor { font-size: 1.06rem; } .resumoOrc, .divisaoCusto { grid-template-columns: 1fr; } }
+.elencoAtalho{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid #c5deed;border-radius:12px;background:#eaf5fc;color:#0b3757;text-decoration:none;min-width:0}
+.elencoAtalho:hover{background:#dcf0fc;border-color:#087dab}.elencoIcon{display:grid;place-items:center;background:#fff;border-radius:10px;width:45px;height:45px;color:#087dab;flex:none}
+.elencoAtalho>span:nth-child(2){display:grid;gap:3px;min-width:0;flex:1}.elencoAtalho strong{font-size:1rem}.elencoAtalho small{font-size:.8rem;color:#486273}.elencoAtalho>svg{flex:none}
+@media(max-width:640px){.elencoAtalho{padding:9px;gap:8px}.elencoIcon{width:36px;height:36px}.elencoAtalho small{font-size:.72rem}.elencoAtalho strong{font-size:.88rem}}

@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { ConfirmButton } from "@/components/confirm-button";
+import { atletasParaFolha } from "@/server/folha/atletas";
 import { LinhaForm } from "@/components/folha-forms";
 import { PageHead } from "@/components/ui";
 import { mesLongo } from "@/lib/format";
@@ -10,7 +11,7 @@ import { buscarLinha } from "@/server/folha/consultas";
 export const metadata = { title: "Editar linha da folha" };
 
 export default async function EditarLinha({ params }: { params: Promise<{ id: string }> }) {
-  await exigirUsuario("editar");
+  const u=await exigirUsuario("editar");
   const l = await buscarLinha((await params).id);
   if (!l) notFound();
   if (l.fechado) redirect(`/folha?mes=${l.competencia}`);
@@ -22,7 +23,7 @@ export default async function EditarLinha({ params }: { params: Promise<{ id: st
           <ConfirmButton mensagem="Excluir esta linha da folha?">Excluir linha</ConfirmButton>
         </form>
       </PageHead>
-      <LinhaForm competencia={l.competencia} inicial={l} />
+      <LinhaForm atletas={await atletasParaFolha(u)} competencia={l.competencia} inicial={l} />
     </>
   );
 }

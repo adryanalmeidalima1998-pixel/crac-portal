@@ -34,7 +34,7 @@ export async function resumoMeses(ano?: number): Promise<MesResumo[]> {
 }
 
 export type ItemFolha = {
-  id: string; grupo: string; linha: number; ordem: number; nome: string | null; funcao: string | null; remuneracao: number | null;
+  id: string; atleta_id?:number|null; grupo: string; linha: number; ordem: number; nome: string | null; funcao: string | null; remuneracao: number | null;
   componentes: Record<string, number>; desconto: number | null; antecipacao: number | null; a_pagar: number | null;
   trct: number | null; multa_fgts: number | null; outros: Record<string, number>; contrato: string | null; observacao: string | null; fora_do_total: boolean;
 };
@@ -49,7 +49,7 @@ export async function detalheMes(competencia: string) {
   if (!m) return null;
   const [itens, entradas] = await Promise.all([
     query<ItemFolha>(
-      `SELECT id, grupo, linha, ordem, nome, funcao, remuneracao::float, componentes, desconto::float, antecipacao::float, a_pagar::float,
+      `SELECT id, atleta_id, grupo, linha, ordem, nome, funcao, remuneracao::float, componentes, desconto::float, antecipacao::float, a_pagar::float,
          trct::float, multa_fgts::float, outros, contrato, observacao, fora_do_total
        FROM folha_itens WHERE mes_id = $1 ORDER BY array_position(ARRAY['Elenco','Prestadores permanentes','Comissão técnica','Outras despesas'], grupo), ordem`,
       [m.id],
@@ -115,7 +115,7 @@ export async function indicadoresFolha(ano: number) {
 export async function buscarLinha(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [r] = await query<ItemFolha & { competencia: string; fechado: boolean }>(
-    `SELECT i.id, i.grupo, i.linha, i.ordem, i.nome, i.funcao, i.remuneracao::float, i.componentes, i.desconto::float, i.antecipacao::float,
+    `SELECT i.id, i.atleta_id, i.grupo, i.linha, i.ordem, i.nome, i.funcao, i.remuneracao::float, i.componentes, i.desconto::float, i.antecipacao::float,
        i.a_pagar::float, i.trct::float, i.multa_fgts::float, i.outros, i.contrato, i.observacao, i.fora_do_total,
        to_char(m.competencia,'YYYY-MM') competencia, m.fechado
      FROM folha_itens i JOIN folha_meses m ON m.id = i.mes_id WHERE i.id = $1`,

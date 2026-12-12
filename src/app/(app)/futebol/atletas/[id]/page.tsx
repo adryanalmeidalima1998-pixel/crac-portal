@@ -1,3 +1,5 @@
+import {FichaAtleta360} from "@/components/ficha-atleta-360";
+import {ficha360} from "@/server/futebol/ficha-360";
 import Link from "next/link";
 import { temporadaAtual } from "@/server/configuracao";
 import { notFound } from "next/navigation";
@@ -13,7 +15,6 @@ import { urlFotoAtleta } from "@/lib/futebol/fotos";
 import { permite } from "@/lib/permissoes";
 import { exigirLogin } from "@/server/auth";
 import { query } from "@/server/db";
-import { obterAtleta } from "@/server/futebol/elenco";
 import { identidadeAtleta } from "@/server/futebol/ficha-atleta";
 import { podeSaude } from "@/server/saude/disponibilidade";
 import { bemEstarDoAtleta } from "@/server/fisiologia/bemestar";
@@ -29,11 +30,13 @@ function Retrato({ fotoId }: { fotoId: number | null }) {
   return foto && <img src={foto} alt="" width={64} height={64} style={{ objectFit: "cover", objectPosition: "top", borderRadius: "50%" }} />;
 }
 
-export default async function Atleta({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
+export default async function Atleta({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; temporada?:string; mes?:string }> }) {
   const u = await exigirLogin();
   const id = Number((await params).id);
   if (!idAtletaValido(id)) notFound();
-  const a = await obterAtleta(u, id);
+  const sp = await searchParams;
+  const ficha=await ficha360(u,id,sp);
+  const a = ficha?.atleta;
   const veNutricao = permite(u.perfil, "nut.nutricao", "individual");
   const veEstoque = permite(u.perfil, "est.estoque", "ver");
   const veFisiologia = podeSaude(u, "fisiologia");
@@ -53,22 +56,21 @@ export default async function Atleta({ params, searchParams }: { params: Promise
       </>
     );
   }
-  const sp = await searchParams;
   const h = hojeBR().iso;
   const temporada = await temporadaAtual();
   const [parceiros, bem, alojamento] = await Promise.all([
     a.pode_mover ? query<{ id: string; nome: string }>("SELECT id, nome FROM parceiros WHERE ativo AND 'atleta' = ANY(papeis) ORDER BY nome") : [],
-    veFisiologia ? atualizarFormularioCrac(u).then(() => bemEstarDoAtleta(u, a.id)) : [],
+    veFisiologia ? atualizarFormularioCrac(u).catch(()=>null).then(() => bemEstarDoAtleta(u, a.id)).catch(()=>[]) : [],
     podeRH(u.perfil)?alojamentoAtleta(u,a.id).catch(()=>null):null,
   ]);
   return (
     <>
-      <PageHead titulo={a.nome} kicker={`${a.posicao ?? "sem posição"}${a.numero != null ? ` · camisa ${a.numero}` : ""}${a.idade != null ? ` · ${a.idade} anos` : ""} · ${a.atual ? `${a.atual.equipe} (temporada ${a.atual.temporada})` : "sem equipe"}`}>
-        {a.atual && a.ativo && podeSaude(u, "tratamentos") && <Link className="btn btn-ghost" href={`/saude/tratamentos?atleta=${a.id}`}>Tratamentos do DM</Link>}
-        {veNutricao && <Link className="btn btn-ghost" href={`/nutricao/atletas/${id}`}>Acompanhamento nutricional</Link>}
-        {veEstoque && <Link className="btn btn-ghost" href={`/estoque/gestao?atleta=${id}`}>Kits e entregas</Link>}
-        <Link className="btn btn-ghost" href={a.atual ? `/futebol/elenco?equipe=${a.atual.equipe_id}` : "/futebol/elenco"}>Voltar</Link>
-      </PageHead>
+      {ficha&&<FichaAtleta360 d={ficha}/>}
+      <div className="toolbar" id="cadastro-atleta" style={{marginBottom:14,scrollMarginTop:90}}>
+        {veNutricao && <Link className="btn btn-ghost" href={"/nutricao/atletas/"+id}>Acompanhamento nutricional</Link>}
+        {veEstoque && <Link className="btn btn-ghost" href={"/estoque/gestao?atleta="+id}>Kits e entregas</Link>}
+        {veFisiologia && <Link className="btn btn-ghost" href={"/fisiologia/atletas/"+id}>Fisiologia completa</Link>}
+      </div>
       {sp.ok && OK[sp.ok] && <p className="alert alert-success" role="status" style={{ marginBottom: 14 }}>{OK[sp.ok]}</p>}
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="card-head"><div className="toolbar"><Retrato fotoId={a.foto_id} /><h2>Cadastro</h2></div><span className={`badge ${a.ativo ? "badge-ok" : "badge-muted"}`}>{a.ativo ? "Ativo" : "Inativo"}</span></div>
@@ -83,7 +85,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
       </div>
 
       {veFisiologia && (
-        <section className="card stack" style={{ marginBottom: 14 }}>
+        <section id="bemestar-atleta" className="card stack" style={{ marginBottom: 14,scrollMarginTop:90 }}>
           <div className="card-head"><h2>Bem-estar e PSE</h2><Link className="small" href={`/fisiologia/atletas/${a.id}`}>Abrir Fisiologia do atleta</Link></div>
           <HistoricoBemEstar linhas={bem} detalhe={podeSaude(u, "bem_estar")} />
         </section>
@@ -127,7 +129,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
           <p className="small muted">Para ser parte do contrato, o atleta precisa estar no cadastro de parceiros (Financeiro &gt; Parceiros, papel Atleta).</p>
         </div>
       )}
-      {podeRH(u.perfil)&&<div className="card" style={{marginBottom:14}}><div className="card-head"><h2>Alojamento</h2><Link href="/rh/alojamento" className="btn btn-ghost btn-sm">Gerenciar alojamento</Link></div>{alojamento===null?<p className="small muted">Consulta indisponível.</p>:alojamento.length?<div className="table-wrap"><table><thead><tr><th>Unidade</th><th>Quarto</th><th>Entrada</th><th>Saída exclusiva</th></tr></thead><tbody>{alojamento.map((x,i)=><tr key={i}><td>{x.unidade}</td><td>{x.quarto}</td><td>{data(x.inicio)}</td><td>{data(x.fim)||"Em aberto"}</td></tr>)}</tbody></table></div>:<p className="small muted">Não há ocupação cadastrada. Isso não indica ausência de auxílio-moradia contratual.</p>}</div>}
+      {podeRH(u.perfil)&&<div id="alojamento-atleta" className="card" style={{marginBottom:14,scrollMarginTop:90}}><div className="card-head"><h2>Alojamento</h2><Link href="/rh/alojamento" className="btn btn-ghost btn-sm">Gerenciar alojamento</Link></div>{alojamento===null?<p className="small muted">Consulta indisponível.</p>:alojamento.length?<div className="table-wrap"><table><thead><tr><th>Unidade</th><th>Quarto</th><th>Entrada</th><th>Saída exclusiva</th></tr></thead><tbody>{alojamento.map((x,i)=><tr key={i}><td>{x.unidade}</td><td>{x.quarto}</td><td>{data(x.inicio)}</td><td>{data(x.fim)||"Em aberto"}</td></tr>)}</tbody></table></div>:<p className="small muted">Não há ocupação cadastrada. Isso não indica ausência de auxílio-moradia contratual.</p>}</div>}
       {a.historico.length > 0 && <div className="card"><div className="card-head"><h2>Histórico</h2></div>
         <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{a.historico.map((x, n) => <li key={n}>{x.quando} · {x.usuario ?? "sistema"} · {MOTIVOS[x.acao as Motivo] ?? x.acao.replace("_", " ")}{x.detalhes.de ? `: ${String(x.detalhes.de)} → ${String(x.detalhes.para)}` : x.detalhes.para ? `: ${String(x.detalhes.para)}` : ""}{x.detalhes.contrato ? ` ${String(x.detalhes.contrato)}` : ""}</li>)}</ul></div>}
     </>

@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import type { LinhaCalculada } from "@/lib/folha/edicao";
 import { transaction } from "../db";
 import type { Usuario } from "../auth";
+import { atletasParaFolha } from "./atletas";
 
 const ym = /^\d{4}-\d{2}$/;
 
@@ -29,33 +30,36 @@ async function tocar(c: PoolClient, mesId: string) {
 }
 
 /** Cria (id nulo) ou altera uma linha da folha do mês. */
-export async function salvarLinha(u: Usuario, competencia: string, id: string | null, l: LinhaCalculada) {
+export async function salvarLinha(u: Usuario, competencia: string, id: string | null, l: LinhaCalculada, atletaId?:number|null) {
+  const atleta=atletaId!=null?(await atletasParaFolha(u)).find(a=>a.id===atletaId):null;
+  if(atletaId!=null&&(!atleta||l.grupo!=="Elenco"))throw new Error("Atleta não autorizado ou linha fora do grupo Elenco.");
   return transaction(async (c) => {
     const mesId = await mesEditavel(c, competencia);
+    if(atletaId!=null&&(await c.query("SELECT 1 FROM folha_itens WHERE mes_id=$1 AND atleta_id=$2 AND NOT fora_do_total AND ($3::uuid IS NULL OR id<>$3)",[mesId,atletaId,id])).rowCount)throw new Error("Este atleta já possui linha vinculada na competência. Edite a linha existente.");
     const valores = [
-      l.grupo, l.nome, l.funcao, l.remuneracao, JSON.stringify(l.componentes), l.desconto, l.antecipacao, l.aPagar,
+      l.grupo, atleta?.nome??l.nome, l.funcao, l.remuneracao, JSON.stringify(l.componentes), l.desconto, l.antecipacao, l.aPagar,
       l.trct, l.multaFgts, l.contrato, l.observacao, u.id,
     ];
     let itemId = id;
     if (id) {
       const r = await c.query(
         `UPDATE folha_itens SET grupo=$1, nome=$2, funcao=$3, remuneracao=$4, componentes=$5, desconto=$6, antecipacao=$7, a_pagar=$8,
-           trct=$9, multa_fgts=$10, contrato=$11, observacao=$12, atualizado_por=$13, atualizado_em=now()
+           trct=$9, multa_fgts=$10, contrato=$11, observacao=$12, atualizado_por=$13, atualizado_em=now(), atleta_id=CASE WHEN $1<>'Elenco' THEN NULL WHEN $16::boolean THEN $17::int ELSE atleta_id END
          WHERE id=$14 AND mes_id=$15`,
-        [...valores, id, mesId],
+        [...valores, id, mesId, atletaId!==undefined, atletaId??null],
       );
       if (!r.rowCount) throw new Error("Linha não encontrada neste mês.");
     } else {
       const { rows } = await c.query<{ id: string }>(
-        `INSERT INTO folha_itens (grupo, nome, funcao, remuneracao, componentes, desconto, antecipacao, a_pagar, trct, multa_fgts, contrato, observacao, atualizado_por, mes_id, linha, ordem)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,0, (SELECT COALESCE(MAX(ordem),0)+1 FROM folha_itens WHERE mes_id=$14))
+        `INSERT INTO folha_itens (grupo, nome, funcao, remuneracao, componentes, desconto, antecipacao, a_pagar, trct, multa_fgts, contrato, observacao, atualizado_por, mes_id, linha, ordem, atleta_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,0, (SELECT COALESCE(MAX(ordem),0)+1 FROM folha_itens WHERE mes_id=$14),$15)
          RETURNING id`,
-        [...valores, mesId],
+        [...valores, mesId, atletaId??null],
       );
       itemId = rows[0].id;
     }
     await tocar(c, mesId);
-    await auditar(c, u, id ? "folha.linha.alterada" : "folha.linha.criada", itemId, { competencia, grupo: l.grupo, funcao: l.funcao, remuneracao: l.remuneracao });
+    await auditar(c, u, id ? "folha.linha.alterada" : "folha.linha.criada", itemId, { competencia, grupo: l.grupo, funcao: l.funcao, remuneracao: l.remuneracao, atleta_id:atletaId??null });
     return itemId!;
   });
 }
@@ -123,9 +127,9 @@ export async function abrirMes(u: Usuario, competencia: string, base: string | n
       const b = await c.query<{ id: string }>("SELECT id FROM folha_meses WHERE competencia=$1::date", [`${base}-01`]);
       if (!b.rows[0]) throw new Error("O mês-base não existe.");
       const r = await c.query(
-        `INSERT INTO folha_itens (mes_id, grupo, linha, ordem, nome, funcao, remuneracao, componentes, a_pagar, contrato, observacao, atualizado_por)
+        `INSERT INTO folha_itens (mes_id, grupo, linha, ordem, nome, funcao, remuneracao, componentes, a_pagar, contrato, observacao, atualizado_por, atleta_id)
          SELECT $1, grupo, 0, ROW_NUMBER() OVER (ORDER BY array_position(ARRAY['Elenco','Prestadores permanentes','Comissão técnica','Outras despesas'], grupo), ordem),
-                nome, funcao, remuneracao, componentes, remuneracao, contrato, observacao, $3
+                nome, funcao, remuneracao, componentes, remuneracao, contrato, observacao, $3, atleta_id
          FROM folha_itens WHERE mes_id=$2 AND (remuneracao IS NOT NULL AND remuneracao > 0)`,
         [novo, b.rows[0].id, u.id],
       );
