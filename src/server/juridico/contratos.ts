@@ -1,3 +1,4 @@
+import { dataValida } from "@/lib/rh";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
@@ -512,7 +513,7 @@ export type LinhaContrato = {
   ativacao_situacao: string; titulo_numero: string | null; proximo_vencimento: string | null; em_aberto: number | null; criado_por: string;
 };
 
-export async function listarContratos(u: Usuario, f: { tipo?: string | null; status?: string | null; especie?: string | null; q?: string | null; vencendo?: boolean; minutas?: boolean }) {
+export async function listarContratos(u: Usuario, f: { tipo?: string | null; status?: string | null; especie?: string | null; q?: string | null; vencendo?: boolean; minutas?: boolean; vencDe?:string; vencAte?:string }) {
   const ents = await idsEntidades(u);
   if (!ents.length) return [];
   const p: unknown[] = [ents];
@@ -522,6 +523,9 @@ export async function listarContratos(u: Usuario, f: { tipo?: string | null; sta
   if (f.status && /^[a-z_]+$/.test(f.status)) add("k.status = ?", f.status);
   if (f.especie && /^[a-z]+$/.test(f.especie)) add("k.especie = ?", f.especie);
   if (f.minutas) w.push("k.status IN ('rascunho','em_revisao','revisado','aprovado')");
+  if(f.vencDe&&dataValida(f.vencDe)&&f.vencAte&&dataValida(f.vencAte)&&f.vencDe<=f.vencAte){
+    w.push("k.status IN ('assinado','vigente')");add("k.vigencia_fim >= ?::date",f.vencDe);add("k.vigencia_fim <= ?::date",f.vencAte);
+  }
   if (f.vencendo) w.push("k.status IN ('assinado','vigente') AND k.vigencia_fim IS NOT NULL AND k.vigencia_fim <= (now() AT TIME ZONE 'America/Sao_Paulo')::date + 60");
   if (f.q?.trim()) add("(k.numero ILIKE ? OR k.objeto ILIKE ? OR EXISTS (SELECT 1 FROM jur_partes jp JOIN parceiros pa ON pa.id = jp.parceiro_id WHERE jp.contrato_id = k.id AND (pa.nome ILIKE ? OR COALESCE(pa.nome_fantasia,'') ILIKE ?)))",
     `%${f.q.trim().replace(/[%_\\]/g, (c) => "\\" + c)}%`);

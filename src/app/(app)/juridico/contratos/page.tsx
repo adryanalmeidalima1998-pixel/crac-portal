@@ -14,7 +14,7 @@ export default async function Contratos({ searchParams }: { searchParams: Promis
   const u = await exigirArea("juridico");
   const sp = await searchParams;
   const [lista, tipos, op] = await Promise.all([
-    listarContratos(u, { tipo: sp.tipo, status: sp.status, especie: sp.especie, q: sp.q, vencendo: sp.vencendo === "1" }), listarTipos(), opcoesContrato(u),
+    listarContratos(u, { tipo: sp.tipo, status: sp.status, especie: sp.especie, q: sp.q, vencendo: sp.vencendo === "1", vencDe:sp.vencDe,vencAte:sp.vencAte }), listarTipos(), opcoesContrato(u),
   ]);
   const tipo = tipos.find((t) => t.codigo === sp.tipo);
   return (
@@ -30,7 +30,7 @@ export default async function Contratos({ searchParams }: { searchParams: Promis
           {(Object.keys(STATUS_CONTRATO) as StatusContrato[]).map((s) => <option key={s} value={s}>{STATUS_CONTRATO[s].nome}</option>)}</select>
         <select name="especie" defaultValue={sp.especie ?? ""} aria-label="Espécie"><option value="">Contratos, aditivos e distratos</option><option value="contrato">Só contratos</option><option value="aditivo">Só aditivos</option><option value="distrato">Só distratos</option></select>
         <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="vencendo" value="1" defaultChecked={sp.vencendo === "1"} /> Vencendo em 60 dias</label>
-        <button className="btn btn-dark btn-sm">Filtrar</button>
+        <label>Vigência final de<input type="date" name="vencDe" defaultValue={sp.vencDe??""}/></label><label>Até<input type="date" name="vencAte" defaultValue={sp.vencAte??""}/></label><button className="btn btn-dark btn-sm">Filtrar</button>
         <Link className="btn btn-ghost btn-sm" href="/juridico/contratos">Limpar</Link>
       </form>
       {lista.length === 0 ? <Vazio titulo="Nenhum contrato encontrado" /> : <ContratosTabela lista={lista} />}
