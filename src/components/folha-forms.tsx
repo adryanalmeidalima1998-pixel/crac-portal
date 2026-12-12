@@ -7,7 +7,7 @@ import { lerValor } from "@/lib/finance/importacao";
 import { mesLongo, moeda } from "@/lib/format";
 
 export type LinhaInicial = {
-  id?: string; grupo: string; funcao?: string | null; nome?: string | null; remuneracao?: number | null;
+  id?: string; atleta_id?:number|null; grupo: string; funcao?: string | null; nome?: string | null; remuneracao?: number | null;
   componentes?: Record<string, number>; desconto?: number | null; antecipacao?: number | null; a_pagar?: number | null;
   trct?: number | null; multa_fgts?: number | null; contrato?: string | null; observacao?: string | null;
 };
@@ -15,9 +15,12 @@ export type LinhaInicial = {
 const br = (v: number | null | undefined) => (v === null || v === undefined ? "" : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
 /** Formulário de uma linha da folha. A remuneração e o "a pagar" são calculados se ficarem em branco. */
-export function LinhaForm({ competencia, inicial }: { competencia: string; inicial: LinhaInicial }) {
+export function LinhaForm({ competencia, inicial,atletas=[] }: { competencia: string; inicial: LinhaInicial;atletas?:{id:number;nome:string;posicao:string|null}[] }) {
   const [estado, acao, pendente] = useActionState(salvarLinhaAction, null);
   const [grupo, setGrupo] = useState(inicial.grupo);
+  const inicialAtleta=atletas.find(a=>a.id===inicial.atleta_id);
+  const [nome,setNome]=useState(inicial.nome??inicialAtleta?.nome??"");
+  const [funcao,setFuncao]=useState(inicial.funcao??inicialAtleta?.posicao??"");
   const [comp, setComp] = useState<Record<string, string>>(
     Object.fromEntries((Object.keys(COMPONENTES) as Componente[]).map((k) => [k, br(inicial.componentes?.[k])])),
   );
@@ -39,10 +42,11 @@ export function LinhaForm({ competencia, inicial }: { competencia: string; inici
         <label>Grupo
           <select name="grupo" value={grupo} onChange={(e) => setGrupo(e.target.value)}>{GRUPOS.map((g) => <option key={g}>{g}</option>)}</select>
         </label>
-        <label>{grupo === "Elenco" ? "Posição" : grupo === "Outras despesas" ? "Tipo de despesa" : "Função"}<input name="funcao" maxLength={200} defaultValue={inicial.funcao ?? ""} /></label>
-        <label>{grupo === "Outras despesas" ? "Fornecedor" : "Nome"}<input name="nome" maxLength={200} defaultValue={inicial.nome ?? ""} /></label>
+        <label>{grupo === "Elenco" ? "Posição" : grupo === "Outras despesas" ? "Tipo de despesa" : "Função"}<input name="funcao" maxLength={200} value={funcao} onChange={e=>setFuncao(e.target.value)} /></label>
+        <label>{grupo === "Outras despesas" ? "Fornecedor" : "Nome"}<input name="nome" maxLength={200} value={nome} onChange={e=>setNome(e.target.value)} /></label>
       </div>
 
+      {grupo==="Elenco"&&<label>Vincular ao cadastro do atleta<select name="atleta_id" defaultValue={inicial.atleta_id??""} onChange={e=>{const a=atletas.find(x=>x.id===Number(e.target.value));if(a){setNome(a.nome);setFuncao(a.posicao??"")}}}><option value="">Sem vínculo (não entra na ficha individual)</option>{atletas.map(a=><option key={a.id} value={a.id}>{a.nome}{a.posicao?" · "+a.posicao:""} · #{a.id}</option>)}</select><small className="muted">Selecione o atleta correto. Nenhum vínculo é feito automaticamente pelo nome.</small></label>}
       <div className="form-row">
         <label>Remuneração (R$)
           <input name="remuneracao" inputMode="decimal" placeholder={somaComp > 0 ? br(somaComp) : "0,00"} value={rem} onChange={(e) => setRem(e.target.value)} />

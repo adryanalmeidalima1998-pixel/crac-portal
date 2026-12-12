@@ -30,6 +30,21 @@ function lista(titulo:string,registros:CardIA[],href:string,label:string):Respos
  return resp(registros.length?`${registros.length} registro(s) encontrado(s) nas fontes disponíveis. Exibindo até 12 resultados.`:"Nenhum registro encontrado no seu acesso para esse filtro.",{cards:registros.slice(0,12),atalho:link(href,label)});
 }
 const esc=(s:string)=>s.replace(/[%_\\]/g,c=>"\\"+c);
+export async function localizarAtletas(u:Usuario,termo:string){
+ if(!ferramentaAutorizada(u.perfil,"atleta")||!termo.trim()||termo.length>80)return [];
+ const ents=await idsEntidades(u);if(!ents.length)return [];
+ const restritos=await atletasVisiveis(u),equipes=permite(u.perfil,"fut.futebol","ver")?(await minhasEquipes(u)).map(x=>x.id):null;
+ const q=normalizar(termo);if(q.length<2)return [];
+ // O elenco é uma dimensão pequena, e a normalização preserva acentos/apelidos sem cruzar entidades.
+ const rows=await query<{id:number;nome:string;posicao:string|null}>(`SELECT DISTINCT s.id,s.nome,s.posicao FROM squad s JOIN fut_vinculos v ON v.atleta_id=s.id AND v.fim IS NULL JOIN fut_equipes e ON e.id=v.equipe_id WHERE e.entidade_id=ANY($1::uuid[]) AND ($2::int[] IS NULL OR s.id=ANY($2::int[])) AND ($3::uuid[] IS NULL OR e.id=ANY($3::uuid[])) AND COALESCE(s.ativo,true) ORDER BY s.nome LIMIT 1000`,[ents,restritos,equipes]);
+ const exact=rows.filter(x=>normalizar(x.nome)===q||String(x.id)===q);
+ return (exact.length?exact:rows.filter(x=>normalizar(x.nome).split(" ").some(w=>w.startsWith(q))||normalizar(x.nome).includes(q))).slice(0,12);
+}
+function termoDireto(q:string){
+ const t=q.trim().replace(/^(?:quero (?:ver|abrir|achar|encontrar|buscar)\s+|(?:abra|abre|abrir|ver|buscar|achar|localizar|encontrar|ficha de)\s+)(?:o |a |do |da )?/iu,"").replace(/[?!.]+$/,"").trim();
+ if(t.length<2||t.length>80||!/^[-'\p{L} ]+$/u.test(t)||t.split(/\s+/).length>5||/\b(elenco|profissional|jogador|atleta|financeiro|contrato|compras|pedido|requisicao|pendencias|agenda|programacao|dm|estoque|nutricao|rh|sistema|senha|prontuario|ajuda|semana|mes|relatorio|abri|busca|qual|quando|como|quero|mostra)\b/.test(normalizar(t)))return null;
+ return t;
+}
 async function executar(u:Usuario,id:FerramentaId,entrada:Entrada):Promise<RespostaInteligencia>{
  if(!ferramentaAutorizada(u.perfil,id))return negado();
  const f=FERRAMENTAS[id],q=entrada.pergunta,p=parametros(q,hojeBR().iso,entrada.pagina?.startsWith("/futebol")||entrada.pagina?.startsWith("/fisiologia/semanal")||entrada.pagina?.startsWith("/nutricao/cardapios")?entrada.inicio:undefined);
@@ -69,9 +84,8 @@ async function executar(u:Usuario,id:FerramentaId,entrada:Entrada):Promise<Respo
    const rows=await query<{id:string;nome:string}>(`SELECT c.id,p.nome FROM rh_colaboradores c JOIN parceiros p ON p.id=c.parceiro_id WHERE c.entidade_id=ANY($1::uuid[]) AND (p.nome ILIKE $2 OR c.matricula=$3) ORDER BY p.nome LIMIT 13`,[ents,nome?"%"+esc(nome)+"%":"",p.numero??nome??""]);
    return lista(f.descricao,rows.map(x=>({titulo:x.nome,href:"/rh/"+x.id})),"/rh","RH");
   }
-  const restritos=await atletasVisiveis(u),equipes=permite(u.perfil,"fut.futebol","ver")?(await minhasEquipes(u)).map(x=>x.id):null;
-  const rows=await query<{id:number;nome:string;posicao:string|null}>(`SELECT DISTINCT s.id,s.nome,s.posicao FROM squad s JOIN fut_vinculos v ON v.atleta_id=s.id AND v.fim IS NULL JOIN fut_equipes e ON e.id=v.equipe_id WHERE e.entidade_id=ANY($1::uuid[]) AND ($2::int[] IS NULL OR s.id=ANY($2::int[])) AND ($3::uuid[] IS NULL OR e.id=ANY($3::uuid[])) AND (s.nome ILIKE $4 OR s.id::text=$5) ORDER BY s.nome LIMIT 13`,[ents,restritos,equipes,nome?"%"+esc(nome)+"%":"",p.numero??nome??""]);
-  return resp(rows.length?"Selecione o atleta correto.":"Nenhum atleta encontrado no seu acesso.",{cards:rows.map(x=>({titulo:x.nome,detalhe:x.posicao??undefined,href:"/futebol/atletas/"+x.id}))});
+  const rows=await localizarAtletas(u,nome??p.numero??"");
+  return resp(rows.length?"Selecione o atleta correto.":"Nenhum atleta encontrado no seu acesso.",{cards:rows.map(x=>({titulo:x.nome,detalhe:x.posicao??undefined,href:"/futebol/atletas/"+x.id})),...(rows.length===1?{atalho:link("/futebol/atletas/"+rows[0].id,"Ficha de "+rows[0].nome)}:{})});
  }
  if(id==="financeiro"&&(p.periodoMensal||p.categoriaDespesa)){
   const r=await financeiroExecutivo(u,{temporada:p.periodoMensal?p.mesDe.slice(0,4):p.ano,mes:p.periodoMensal?p.mesDe.slice(5,7):undefined}),t=r.total;
@@ -103,6 +117,11 @@ async function executar(u:Usuario,id:FerramentaId,entrada:Entrada):Promise<Respo
 export async function consultarInteligencia(u:Usuario,pergunta:string|Entrada,m:Modelo=MODELO_PADRAO):Promise<RespostaInteligencia>{
  const e=typeof pergunta==="string"?{pergunta}:pergunta;
  if(e.pergunta.trim().length<3||e.pergunta.length>400)return resp("Digite uma pergunta de 3 a 400 caracteres.",{resultado:"desconhecido"});
+ const termo=termoDireto(e.pergunta);
+ if(!e.escolha&&termo&&ferramentaAutorizada(u.perfil,"atleta")){
+  const rows=await localizarAtletas(u,termo).catch(()=>[]);
+  if(rows.length){const exato=rows.length===1&&normalizar(rows[0].nome)===normalizar(termo);return resp(exato?"Vou abrir a ficha de "+rows[0].nome+".":"Encontrei estes atletas. Selecione a ficha correta.",{intencao:"atleta",resultado:"reconhecido",cards:rows.map(x=>({titulo:x.nome,detalhe:x.posicao??undefined,href:"/futebol/atletas/"+x.id})),...(rows.length===1?{atalho:link("/futebol/atletas/"+rows[0].id,"Ficha de "+rows[0].nome),navegar:exato}:{} )});}
+ }
  const i=interpretar(e,u.perfil,m);
  // Escolha explícita sempre recebe nova validação de perfil e parâmetros; nunca aceita rota externa.
  const selecionada=e.escolha&&idValido(e.escolha)?e.escolha:undefined;

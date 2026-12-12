@@ -25,7 +25,9 @@ export async function salvarLinhaAction(_: EstadoFolha, f: FormData): Promise<Es
     };
     const r = calcularLinha(entrada);
     if (!r.ok) return { erro: r.erro };
-    await salvarLinha(u, competencia, txt(f, "id") || null, r.linha);
+    const aid=txt(f,"atleta_id");
+    if(aid&&(!/^\d+$/.test(aid)||Number(aid)>2147483647||Number(aid)<1))return {erro:"Atleta inválido."};
+    await salvarLinha(u, competencia, txt(f, "id") || null, r.linha, f.has("atleta_id")?(aid?Number(aid):null):undefined);
     revalidatePath("/", "layout");
     destino = `/folha?mes=${competencia}#${encodeURIComponent(r.linha.grupo)}`;
   } catch (e) {

@@ -1,0 +1,15 @@
+"use client";
+import {useActionState} from "react";
+import {participacaoAction} from "@/server/actions/participacoes";
+import {PARTICIPACOES} from "@/lib/futebol/ficha-360";
+export function FormParticipacao({op,id,children}:{op:"jogo"|"refeicao";id:string;children:React.ReactNode}){
+ const [r,a,p]=useActionState(participacaoAction,null);
+ return <form className="stack" action={a}><input type="hidden" name="op" value={op}/><input type="hidden" name="id" value={id}/>{children}{r?.erro&&<p className="alert alert-error" role="alert">{r.erro}</p>}{r?.ok&&<p className="alert alert-success" role="status">{r.ok}</p>}<button className="btn" disabled={p}>{p?"Salvando...":"Salvar registros"}</button></form>
+}
+export function ParticipantesJogo({jogo,atletas,podeEditar}:{jogo:string;atletas:{id:number;nome:string;posicao:string|null;situacao:keyof typeof PARTICIPACOES|null;minutos:number|null;gols:number|null;assistencias:number|null}[];podeEditar:boolean}){
+ const tabela=<div className="table-wrap"><table><thead><tr><th>Atleta</th><th>Situação</th><th>Minutos</th><th>Gols</th><th>Assistências</th></tr></thead><tbody>{atletas.map(a=><tr key={a.id}><td><a href={"/futebol/atletas/"+a.id}>{a.nome}</a><small className="muted">{a.posicao?" · "+a.posicao:""}</small></td><td>{podeEditar?<select aria-label={"Situação de "+a.nome} name={"situacao_"+a.id} defaultValue={a.situacao??""}><option value="">Não registrado</option>{Object.entries(PARTICIPACOES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>:a.situacao?PARTICIPACOES[a.situacao]:"—"}</td>{(["minutos","gols","assistencias"] as const).map(k=><td key={k}>{podeEditar?<input aria-label={k+" de "+a.nome} type="number" name={k+"_"+a.id} min={0} max={k==="minutos"?180:50} step={1} defaultValue={a[k]??""} style={{width:80}}/>:a[k]??"—"}</td>)}</tr>)}</tbody></table></div>;
+ return <section className="card stack" style={{marginTop:14}}><h2>Participação e minutagem</h2><p className="small muted">Registre os dados da súmula após o jogo. Diferencie não utilizado (0 minutos) de dados não lançados. Gols e assistências desconhecidos ficam em branco.</p>{atletas.length?(podeEditar?<FormParticipacao op="jogo" id={jogo}>{tabela}</FormParticipacao>:tabela):<p className="small muted">Nenhum atleta vinculado à equipe na data da partida.</p>}</section>
+}
+export function PorcoesAtletas({id,atletas,servidas}:{id:string;atletas:{id:number;nome:string;registros:{producao_id:string;porcoes:number}[]}[];servidas:number}){
+ return <details><summary className="btn btn-ghost btn-sm">Registrar porções por atleta</summary><p className="small muted">Registre apenas porções efetivamente servidas. Em branco: sem registro. Zero corrige uma atribuição anterior. Total da produção: {servidas} porções.</p><FormParticipacao op="refeicao" id={id}><div className="grid grid-3">{atletas.map(a=><label key={a.id}>{a.nome}<input type="number" name={"porcoes_"+a.id} aria-label={"Porções de "+a.nome} min={0} max={10} defaultValue={a.registros.find(r=>r.producao_id===id)?.porcoes??""}/></label>)}</div></FormParticipacao></details>
+}

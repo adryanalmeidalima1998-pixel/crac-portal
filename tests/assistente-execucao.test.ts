@@ -13,7 +13,7 @@ vi.mock("@/server/finance/executivo",()=>({financeiroExecutivo:vi.fn()}));
 vi.mock("@/server/auth",()=>({usuarioAtual:vi.fn(),registrar:vi.fn()}));
 import { consultarInteligencia } from "@/server/inteligencia";
 import { relatorioClube } from "@/server/relatorios-clube";
-import { minhasEquipes } from "@/server/futebol/elenco";
+import { minhasEquipes,atletasVisiveis } from "@/server/futebol/elenco";
 import { agenda } from "@/server/futebol/programacao";
 import { listarContratos } from "@/server/juridico/contratos";
 import { listarPedidos } from "@/server/compras/pedidos";
@@ -34,6 +34,17 @@ describe("Execução real via serviços existentes",()=>{
   expect((await consultarInteligencia(u("cozinha"),"Como está a situação financeira do clube?")).resultado).toBe("bloqueado");
   expect((await consultarInteligencia(u("cozinha"),{pergunta:"abrir pedido",escolha:"novo_pedido"})).resultado).toBe("bloqueado");
   expect(relatorioClube).not.toHaveBeenCalled();expect(listarPedidos).not.toHaveBeenCalled();expect(query).not.toHaveBeenCalled();
+ });
+ it("nome exato abre ficha, nomes similares não são unidos, busca usa entidade e equipe autorizadas",async()=>{
+  vi.mocked(minhasEquipes).mockResolvedValue([{id:"pro",codigo:"PRO",tipo:"profissional"}] as never);
+  vi.mocked(atletasVisiveis).mockResolvedValue(null);
+  vi.mocked(query).mockResolvedValue([{id:1,nome:"João Victor",posicao:"Zagueiro"},{id:2,nome:"João Vitor Da Silva",posicao:"Zagueiro"}]);
+  const r=await consultarInteligencia(u("presidencia"),"Joao Victor");
+  expect(r).toMatchObject({navegar:true,intencao:"atleta",atalho:{href:"/futebol/atletas/1"}});
+  const ambos=await consultarInteligencia(u("presidencia"),"João");
+  expect(ambos.cards).toHaveLength(2);expect(ambos.navegar).toBeUndefined();
+  expect(query).toHaveBeenCalledWith(expect.stringContaining("e.entidade_id=ANY"),[["entidade-test"],null,["pro"]]);
+  vi.mocked(query).mockResolvedValue([]);
  });
  it("calendário com semana correta e vínculo real",async()=>{
   vi.mocked(minhasEquipes).mockResolvedValue([{id:"pro",codigo:"PRO",tipo:"profissional"}] as never);

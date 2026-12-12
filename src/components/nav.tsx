@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, ChevronDown, Home, Menu, Search, X } from "lucide-react";
+import { Bell, ChevronDown, Home, Menu, Search, X, Users } from "lucide-react";
 import { ICONES } from "./icones";
 import { LinkInstalarApp } from "./instalar-app";
 import { moduloDaRota, type Modulo } from "@/lib/modulos";
@@ -11,8 +11,8 @@ type Usuario = { nome: string; perfil: string };
 type Resultado = { tipo: string; titulo: string; detalhe?: string; href: string };
 
 /** Casca do portal: cabeçalho (seletor de módulo, busca, pendências) e menu do módulo aberto. */
-export function Casca({ modulos, usuario, pendencias, children }: {
-  modulos: Modulo[]; usuario: Usuario; pendencias: number; children: React.ReactNode;
+export function Casca({ modulos, usuario, pendencias, children, elencoDireto=false }: {
+  modulos: Modulo[]; usuario: Usuario; pendencias: number; children: React.ReactNode; elencoDireto?: boolean;
 }) {
   const path = usePathname();
   const atual = path === "/" ? null : moduloDaRota(modulos, path);
@@ -47,6 +47,7 @@ export function Casca({ modulos, usuario, pendencias, children }: {
           {seletor && (
             <div className="modsel-menu" role="menu">
               <Link href="/" role="menuitem" className={!atual ? "ativo" : undefined}><Home aria-hidden /> Início</Link>
+              {elencoDireto&&<Link href="/futebol/profissional" role="menuitem"><Users aria-hidden/> Elenco profissional</Link>}
               {modulos.map((m) => {
                 const Ico = ICONES[m.icone];
                 return (
@@ -76,7 +77,7 @@ export function Casca({ modulos, usuario, pendencias, children }: {
       <div className="erp-body">
         {menuAberto && <button type="button" className="menu-fundo-mobile no-print" tabIndex={-1} aria-label="Fechar menu lateral" onClick={() => setMenuAberto(false)} />}
         <aside id="menu-modulo" className={`sidebar ${menuAberto ? "aberto" : ""}`} aria-label="Menu do módulo" onClick={(e) => { if (e.target instanceof Element && e.target.closest("a[href]")) setMenuAberto(false); }}>
-          <MenuModulo atual={atual} modulos={modulos} path={path} />
+          <MenuModulo atual={atual} modulos={modulos} path={path} elencoDireto={elencoDireto} />
         </aside>
         <main className="main">{children}</main>
       </div>
@@ -85,11 +86,12 @@ export function Casca({ modulos, usuario, pendencias, children }: {
   );
 }
 
-function MenuModulo({ atual, modulos, path }: { atual: Modulo | null; modulos: Modulo[]; path: string }) {
+function MenuModulo({ atual, modulos, path, elencoDireto }: { atual: Modulo | null; modulos: Modulo[]; path: string; elencoDireto:boolean }) {
   if (!atual)
     return (
       <nav className="nav">
         <div className="nav-label">Módulos</div>
+        {elencoDireto&&<Link href="/futebol/profissional" style={{background:"var(--accent-soft)",color:"var(--accent-strong)"}}><Users aria-hidden/> Elenco profissional</Link>}
         {modulos.map((m) => {
           const Ico = ICONES[m.icone];
           return <Link key={m.id} href={m.inicio}><Ico aria-hidden /> {m.nome}</Link>;

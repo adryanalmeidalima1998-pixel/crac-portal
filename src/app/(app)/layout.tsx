@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const modulos = modulosDo(u.perfil);
   const pendencias = await contarPendencias(u);
   return (
-    <Casca modulos={modulos} usuario={{ nome: u.nome, perfil: PERFIS[u.perfil] }} pendencias={pendencias}>
+    <Casca elencoDireto={u.perfil==="presidencia"} modulos={modulos} usuario={{ nome: u.nome, perfil: PERFIS[u.perfil] }} pendencias={pendencias}>
       {children}
       <AssistenteGlobal sugestoes={sugestoesPerfil(u.perfil)} />
     </Casca>

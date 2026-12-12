@@ -47,7 +47,7 @@ export async function exigirEquipe(u: Usuario, equipeId: string) {
 // ---------------------------------------------------------------- elenco
 
 export type AtletaElenco = {
-  id: number; nome: string; posicao: string | null; numero: number | null; pe_dominante: string | null; data_nascimento: string | null; idade: number | null;
+  id: number; nome: string; posicao: string | null; numero: number | null; foto_id: number | null; altura: number | null; peso: number | null; pe_dominante: string | null; data_nascimento: string | null; idade: number | null;
   ativo: boolean; contrato_fim: string | null; equipe_id: string; temporada: number; desde: string; slot: FieldSlot | null; promovido: boolean; encerrado: boolean;
 };
 
@@ -60,11 +60,11 @@ export async function elenco(u: Usuario, equipeIds: string[], temporada: number 
   // nas equipes pedidas, mesmo que já encerrado (quem subiu da base continua aparecendo na base daquele ano).
   const l = await query<Omit<AtletaElenco, "idade" | "slot">>(
     temporada === null
-      ? `SELECT s.id, s.nome, s.posicao, s.numero, s.pe_dominante, to_char(s.data_nascimento,'YYYY-MM-DD') data_nascimento, COALESCE(s.ativo, true) ativo,
+      ? `SELECT s.id, s.nome, s.posicao, s.numero, s.foto_id, s.altura::float altura, s.peso::float peso, s.pe_dominante, to_char(s.data_nascimento,'YYYY-MM-DD') data_nascimento, COALESCE(s.ativo, true) ativo,
                 to_char(s.contrato_fim,'YYYY-MM-DD') contrato_fim, v.equipe_id, v.temporada, to_char(v.inicio,'YYYY-MM-DD') desde, v.motivo = 'promocao' promovido, false encerrado
          FROM fut_vinculos v JOIN squad s ON s.id = v.atleta_id WHERE v.fim IS NULL AND v.equipe_id = ANY($1::uuid[])
          ORDER BY s.numero NULLS LAST, s.nome`
-      : `SELECT * FROM (SELECT DISTINCT ON (s.id) s.id, s.nome, s.posicao, s.numero, s.pe_dominante, to_char(s.data_nascimento,'YYYY-MM-DD') data_nascimento, COALESCE(s.ativo, true) ativo,
+      : `SELECT * FROM (SELECT DISTINCT ON (s.id) s.id, s.nome, s.posicao, s.numero, s.foto_id, s.altura::float altura, s.peso::float peso, s.pe_dominante, to_char(s.data_nascimento,'YYYY-MM-DD') data_nascimento, COALESCE(s.ativo, true) ativo,
                 to_char(s.contrato_fim,'YYYY-MM-DD') contrato_fim, v.equipe_id, v.temporada, to_char(v.inicio,'YYYY-MM-DD') desde, v.motivo = 'promocao' promovido, v.fim IS NOT NULL encerrado
          FROM fut_vinculos v JOIN squad s ON s.id = v.atleta_id WHERE v.temporada = $2 AND v.equipe_id = ANY($1::uuid[])
          ORDER BY s.id, v.inicio DESC) x ORDER BY numero NULLS LAST, nome`,
@@ -90,22 +90,25 @@ export async function obterAtleta(u: Usuario, id: number) {
      FROM fut_vinculos v JOIN fut_equipes e ON e.id = v.equipe_id LEFT JOIN usuarios us ON us.id = v.criado_por WHERE v.atleta_id = $1 ORDER BY v.inicio DESC, v.criado_em DESC`, [id]);
   const atual = vinculos.find((v) => !v.fim) ?? null;
   const equipes = await minhasEquipes(u);
-  if (!podeFut(u, "ver_todas") && (!atual || !equipes.some((e) => e.id === atual.equipe_id))) return null;
+  const ids = new Set(equipes.map(e=>e.id));
+  if (podeFut(u,"ver_todas") ? !vinculos.some(v=>ids.has(v.equipe_id)) : (!atual || !ids.has(atual.equipe_id))) return null;
+  const vinculosVisiveis=vinculos.filter(v=>ids.has(v.equipe_id));
+  const ents=await idsEntidades(u);
   // Contratos só para quem acessa o Jurídico (a comissão técnica não vê valores de contrato).
   const veContratos = podeArea(u.perfil, "juridico");
   const contratos = veContratos ? await query<{ id: string; numero: string; tipo: string; status: string; vigencia_inicio: string; vigencia_fim: string | null; valor_total: number }>(
     `SELECT k.id, k.numero, t.nome tipo, k.status, to_char(k.vigencia_inicio,'YYYY-MM-DD') vigencia_inicio, to_char(k.vigencia_fim,'YYYY-MM-DD') vigencia_fim, k.valor_total::float valor_total
-     FROM fut_contratos_atleta fc JOIN jur_contratos k ON k.id = fc.contrato_id JOIN jur_tipos t ON t.id = k.tipo_id WHERE fc.atleta_id = $1 ORDER BY k.vigencia_inicio DESC`, [id]) : [];
+     FROM fut_contratos_atleta fc JOIN jur_contratos k ON k.id = fc.contrato_id JOIN jur_tipos t ON t.id = k.tipo_id WHERE fc.atleta_id = $1 AND k.entidade_id=ANY($2::uuid[]) ORDER BY k.vigencia_inicio DESC`, [id,ents]) : [];
   const livres = veContratos && s.parceiro_id ? await query<{ id: string; numero: string; status: string }>(
     `SELECT k.id, k.numero, k.status FROM jur_contratos k JOIN jur_tipos t ON t.id = k.tipo_id
-     WHERE t.modulo = 'futebol' AND k.especie = 'contrato' AND k.status <> 'cancelado'
+     WHERE t.modulo = 'futebol' AND k.especie = 'contrato' AND k.status <> 'cancelado' AND k.entidade_id=ANY($2::uuid[])
        AND EXISTS (SELECT 1 FROM jur_partes jp WHERE jp.contrato_id = k.id AND jp.parceiro_id = $1)
-       AND NOT EXISTS (SELECT 1 FROM fut_contratos_atleta fc WHERE fc.contrato_id = k.id) ORDER BY k.numero`, [s.parceiro_id]) : [];
+       AND NOT EXISTS (SELECT 1 FROM fut_contratos_atleta fc WHERE fc.contrato_id = k.id) ORDER BY k.numero`, [s.parceiro_id,ents]) : [];
   const hist = await query<{ acao: string; detalhes: Record<string, unknown>; usuario: string | null; quando: string }>(
     `SELECT h.acao, h.detalhes, us.nome usuario, to_char(h.criado_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY HH24:MI') quando
      FROM fut_historico h LEFT JOIN usuarios us ON us.id = h.usuario_id WHERE h.alvo_tipo = 'atleta' AND h.alvo_id = $1 ORDER BY h.id DESC LIMIT 50`, [String(id)]);
   return {
-    ...s, idade: idadeEm(s.data_nascimento, hoje()), vinculos, atual, contratos, contratosLivres: livres, historico: hist, ve_contratos: veContratos,
+    ...s, idade: idadeEm(s.data_nascimento, hoje()), vinculos:vinculosVisiveis, atual:atual&&ids.has(atual.equipe_id)?atual:null, contratos, contratosLivres: livres, historico: hist, ve_contratos: veContratos,
     pode_mover: podeFut(u, "cadastrar"), pode_minuta: veContratos && (u.perfil === "executivo" || u.perfil === "admin" || u.perfil === "presidencia" || u.perfil === "juridico"),
     equipes: podeFut(u, "cadastrar") ? equipes : [],
   };

@@ -42,7 +42,7 @@ export function ChatAssistente({sugestoes,visivel=true,aoNavegar}:{sugestoes:Sug
    </div>}</div>)}
    {busy&&<div className={s.carregando} role="status"><LoaderCircle size={18} aria-hidden/> Consultando o portal...</div>}
   </div>
-  <div className={s.rodape}><form className={s.form} onSubmit={e=>{e.preventDefault();void enviar(input)}}><input ref={campo} value={input} onChange={e=>setInput(e.target.value)} aria-label="Mensagem para o Assistente CRAC" placeholder="Digite uma solicitação..." minLength={3} maxLength={400}/><button type="submit" aria-label="Enviar mensagem" disabled={busy||input.trim().length<3}><Send size={18}/></button></form><div className={s.rodapeInfo}><small>Motor próprio · acesso autorizado</small><button type="button" disabled={busy||!msgs.length} onClick={()=>{setMsgs([]);ultimo.current=undefined;campo.current?.focus()}}><RotateCcw size={12} aria-hidden/> Limpar conversa</button></div></div>
+  <div className={s.rodape}><form className={s.form} onSubmit={e=>{e.preventDefault();void enviar(input)}}><input ref={campo} value={input} onChange={e=>setInput(e.target.value)} aria-label="Mensagem para o Assistente CRAC" placeholder="Digite uma solicitação ou nome..." minLength={3} maxLength={400}/><button type="submit" aria-label="Enviar mensagem" disabled={busy||input.trim().length<3}><Send size={18}/></button></form><div className={s.rodapeInfo}><small>Motor próprio · acesso autorizado</small><button type="button" disabled={busy||!msgs.length} onClick={()=>{setMsgs([]);ultimo.current=undefined;campo.current?.focus()}}><RotateCcw size={12} aria-hidden/> Limpar conversa</button></div></div>
  </div>
 }
 

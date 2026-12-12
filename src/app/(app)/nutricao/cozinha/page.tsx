@@ -1,3 +1,5 @@
+import { atletasRefeicoesDia } from "@/server/futebol/participacoes";
+import { PorcoesAtletas } from "@/components/participacao-atletas";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -33,6 +35,7 @@ export default async function Cozinha({ searchParams }: { searchParams: Promise<
   const transf = op.abastecimento.filter((a) => a.transferir > 0);
   const compra = op.abastecimento.filter((a) => a.comprar > 0);
   const veCompras = podeArea(u.perfil, "compras");
+  const atletasPorcoes=op.pode_produzir?await atletasRefeicoesDia(u,dia):[];
   return (
     <>
       <PageHead titulo="Cozinha e Refeitório" kicker={`Operação de ${data(dia)}${dia === h ? " (hoje)" : ""} · ${p.cozinha ?? "cozinha não configurada"}`}>
@@ -87,6 +90,7 @@ export default async function Cozinha({ searchParams }: { searchParams: Promise<
                         <td className={`num ${i.consumo + i.perda > i.previsto ? "neg" : ""}`}>{q(Math.round((i.consumo + i.perda - i.previsto) * 1000) / 1000)}</td><td className="num">{i.custo != null ? moeda(i.custo) : "-"}</td></tr>
                     ))}</tbody>
                   </table></div>
+                  {op.pode_produzir&&atletasPorcoes.length>0&&["profissional","geral"].includes(r.publico)&&<PorcoesAtletas id={r.producao.id} atletas={atletasPorcoes} servidas={r.producao.porcoes_servidas}/>}
                   {op.pode_estornar && <details><summary className="btn btn-sm btn-ghost">Estornar confirmação</summary>
                     <div style={{ marginTop: 8 }}><FormAcao tipo="cozinha" campos={{ acao: "estornar", dia, producao_id: r.producao.id }} chave perigo rotulo="Estornar e devolver o saldo">
                       <input name="motivo" required minLength={5} maxLength={500} placeholder="Motivo do estorno" aria-label="Motivo do estorno" /></FormAcao></div></details>}

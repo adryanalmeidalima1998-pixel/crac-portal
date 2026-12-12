@@ -1,3 +1,4 @@
+import { ElencoProfissional } from "@/components/elenco-profissional";
 import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,7 +23,7 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
   const l = await elenco(u, [equipe.id], temporada === atual ? null : temporada);
   const base = tipo ? `/futebol/${tipo}` : "/futebol/elenco";
   // Etapa 10: a disponibilidade do DM (só situação e previsão) aparece no elenco para o planejamento.
-  const disp = new Map((podeSaude(u, "disponibilidade") ? await disponibilidade(u, { equipe: equipe.id }) : []).map((d) => [d.atleta_id, d]));
+  const disp = new Map((temporada===atual && podeSaude(u, "disponibilidade") ? await disponibilidade(u, { equipe: equipe.id }) : []).map((d) => [d.atleta_id, d]));
   const Disp = ({ id }: { id: number }) => { const d = disp.get(id); return d && d.situacao !== "disponivel" ? <span className={`disp disp-${d.situacao}`} style={{ marginLeft: 4 }} title={d.previsao_retorno ? `Retorno previsto ${data(d.previsao_retorno)}` : undefined}>{SITUACOES[d.situacao]}</span> : null; };
   return (
     <>
@@ -47,7 +48,7 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
       </div>
       {temporada !== atual && <p className="alert alert-info" style={{ marginBottom: 12 }}>Temporada {temporada}: quem esteve nesta equipe naquele ano, inclusive quem já saiu ou subiu (marcado como encerrado).</p>}
       {l.length === 0 ? <Vazio titulo="Nenhum atleta nesta equipe" /> : (
-        <>
+        equipe.tipo==="profissional"?<ElencoProfissional atletas={l} disponibilidade={[...disp.values()]} temporada={temporada} atual={temporada===atual}/>:<>
           <div className="campo-grid" style={{ marginBottom: 14 }}>
             {SLOTS.map((s) => {
               const at = l.filter((a) => a.slot === s.id);

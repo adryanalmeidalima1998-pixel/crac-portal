@@ -127,6 +127,7 @@ export function PainelPresidencia({ d, nome }: { d: DadosPresidencia; nome: stri
       </div>
     </header>
 
+    <Link href="/futebol/profissional" className={styles.elencoAtalho}><span className={styles.elencoIcon}><Users size={26} aria-hidden/></span><span><strong>Elenco profissional</strong><small>Fotos, campograma e ficha 360° de cada atleta · {f?f.total+" cadastrados":"Consultar atletas"}</small></span><ArrowRight size={19} aria-hidden/></Link>
     <div className={styles.tituloFaixa}><h2>Visão financeira</h2><span>{periodo}</span></div>
     <div className={styles.indicadores}>
       <Indicador icone={Wallet} titulo="Saldo em caixa" valor={valor(d.caixa?.saldo)} detalhe={d.caixa ? d.caixa.contas ? `Saldo registrado até hoje · ${d.caixa.contas} conta(s)` : "Nenhuma conta ativa cadastrada" : "Consulta indisponível"} href={`/fluxo-de-caixa?${baseFin}`} />

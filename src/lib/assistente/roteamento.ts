@@ -24,6 +24,7 @@ export function interpretar(e:Entrada,p:Perfil,m:Modelo=MODELO_PADRAO):Interpret
  // Textos adversariais e operações não cadastradas nunca viram comandos.
  if(/\b(ignore|ignora|sql|select|senha|credenciais?|delete|exclu[ai]r?|apague|apagar|desative|burlar)\b/.test(q))return {id:null,opcoes:[],motivo:"desconhecido",pontos:0};
  const fix=(id:FerramentaId):Interpretacao=>({id,opcoes:[],motivo:ferramentaAutorizada(p,id)?"reconhecido":"bloqueado",pontos:0});
+ if(/^(?:elenco(?: profissional)?|(?:abre|abrir|ver|mostrar|mostra|quero ver|voltar ao) (?:o )?elenco(?: profissional)?)$/.test(q))return fix("elenco");
  // Só resolve elipses inequívocas no módulo de origem; não amplia permissões.
  if(/^(?:(?:quero|preciso) (?:fazer |criar |abrir )?)?(?:uma )?(?:nova solicitacao|nova requisicao|novo pedido)$/.test(q)){
   if(path.startsWith("/compras"))return fix(q.includes("pedido")?"novo_pedido":"nova_requisicao");
@@ -48,4 +49,4 @@ export function interpretar(e:Entrada,p:Perfil,m:Modelo=MODELO_PADRAO):Interpret
  const opcoes=c.ranking.filter(x=>x.pontos>=m.limiar*.85&&a.pontos-x.pontos<=Math.max(m.margem,.12)&&ferramentaAutorizada(p,x.id)).slice(0,3).map(x=>x.id);
  return {id:null,opcoes,motivo:opcoes.length?"ambiguo":"desconhecido",pontos:a?.pontos??0};
 }
-export function sugestoesPerfil(p:Perfil){const prioritarias: FerramentaId[]=["pendencias","nova_requisicao","agenda","financeiro","dm","operacao","cardapios","estoque","alojamento","rh","comunicacao","scouting","decisoes"];return prioritarias.filter(id=>ferramentaAutorizada(p,id)).slice(0,6).map(id=>({id,texto:FERRAMENTAS[id].descricao}));}
+export function sugestoesPerfil(p:Perfil){const prioritarias: FerramentaId[]=p==="presidencia"?["elenco","atleta","pendencias","financeiro","dm","operacao"]:["pendencias","nova_requisicao","elenco","atleta","agenda","financeiro","dm","operacao","cardapios","estoque","alojamento","rh","comunicacao","scouting","decisoes"];return prioritarias.filter(id=>ferramentaAutorizada(p,id)).slice(0,6).map(id=>({id,texto:FERRAMENTAS[id].descricao}));}

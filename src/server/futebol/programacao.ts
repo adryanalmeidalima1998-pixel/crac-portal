@@ -116,9 +116,10 @@ export async function salvarJogo(u: Usuario, id: string | null, d: z.infer<typeo
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
         [d.equipe_id, d.data, d.horario, d.adversario, d.mando, d.competicao, d.local, d.status, d.gols_pro, d.gols_contra, d.chave_envio, u.id])).rows[0].id;
     } else {
-      const a = (await c.query<{ equipe_id: string }>("SELECT equipe_id FROM fut_jogos WHERE id = $1 FOR UPDATE", [jid])).rows[0];
+      const a = (await c.query<{ equipe_id: string; data:string }>("SELECT equipe_id,data::text FROM fut_jogos WHERE id = $1 FOR UPDATE", [jid])).rows[0];
       if (!a) throw new ErroFutebol("Jogo não encontrado.");
       await exigirEquipe(u, a.equipe_id);
+      if((a.equipe_id!==d.equipe_id||a.data!==d.data)&&(await c.query("SELECT 1 FROM fut_jogo_atletas WHERE jogo_id=$1 LIMIT 1",[jid])).rowCount)throw new ErroFutebol("O jogo já possui minutagem vinculada. Não altere data ou equipe sem revisar os registros.");
       await c.query(`UPDATE fut_jogos SET equipe_id=$2, data=$3, horario=$4, adversario=$5, mando=$6, competicao=$7, local=$8, status=$9, gols_pro=$10, gols_contra=$11 WHERE id=$1`,
         [jid, d.equipe_id, d.data, d.horario, d.adversario, d.mando, d.competicao, d.local, d.status, d.gols_pro, d.gols_contra]);
     }
