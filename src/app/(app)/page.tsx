@@ -10,6 +10,8 @@ import { minhasPendencias, type Pendencia } from "@/server/pendencias";
 import styles from "./inicio.module.css";
 import { PainelPresidencia } from "./painel-presidencia";
 import { dadosPresidencia } from "@/server/painel-presidencia";
+import { listarOperacoes } from "@/server/operacao-jogos";
+import { PainelOperacaoExecutivo } from "./painel-operacao-executivo";
 
 export const metadata = { title: "Início" };
 
@@ -47,7 +49,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
     const d = await dadosPresidencia(u, (await searchParams).mes);
     return <PainelPresidencia d={d} nome={u.nome.trim().split(/\s+/)[0]} />;
   }
-  const [pendencias, agenda] = await Promise.all([minhasPendencias(u), agendaDoInicio(u)]);
+  const [pendencias, agenda, operacoes] = await Promise.all([minhasPendencias(u), agendaDoInicio(u), u.perfil === "executivo" ? listarOperacoes(u).catch(() => null) : null]);
   const { titulo, atalhos, areasDeAlerta } = inicioPorPerfil(u.perfil, agenda !== null);
   const area = (p: Pendencia) => {
     const indice = areasDeAlerta.indexOf(p.modulo);
@@ -75,6 +77,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
           </Link>
         )}
       </header>
+
+      {u.perfil === "executivo" && <PainelOperacaoExecutivo operacoes={operacoes} hoje={hoje} />}
 
       <div className={styles.paineis}>
         <section id="pendencias" className={styles.painel} aria-labelledby="t-pendencias">

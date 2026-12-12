@@ -8,7 +8,7 @@ import type { Perfil } from "@/lib/permissoes";
 
 const entradas: Record<Perfil, string | null> = {
   admin: "/dm",
-  presidencia: "/saude/disponibilidade",
+  presidencia: "/dm",
   financeiro: null,
   executivo: "/dm",
   saude: "/dm",

@@ -23,7 +23,7 @@ const { dm: _clinico, ...SEM_CLINICO } = TODAS_EDITAR; // eslint-disable-line @t
 
 const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
   admin: { ...TODAS_EDITAR, usuarios: "editar" },
-  presidencia: { ...SEM_CLINICO, fisiologia: "ler" },
+  presidencia: { ...SEM_CLINICO, dm: "ler", fisiologia: "ler" },
   // "compras: ler" dá acesso às requisições (abrir e acompanhar as próprias); o que cada um faz lá dentro
   // é decidido pelas ações abaixo e pelas alçadas de aprovação.
   financeiro: { financeiro: "editar", compras: "ler", juridico: "ler", comercial: "ler", patrimonio: "ler" },
