@@ -74,14 +74,14 @@ describe("permissões e módulos", () => {
   it("cada perfil vê só os seus módulos", () => {
     const ids = (p: Parameters<typeof modulosDo>[0]) => modulosDo(p).map((m) => m.id);
     // Desde a etapa 2, quem pede compras (saúde, financeiro, executivo, comissão) também entra em Compras.
-    expect(ids("saude")).toEqual(["compras", "saude"]);
+    expect(ids("saude")).toEqual(["operacao", "compras", "saude"]);
     // Desde a etapa 5, financeiro (ativa parcelas de contratos) e executivo (contratos de imagem) também entram em Jurídico.
     // Etapa 6: o financeiro consulta o painel comercial (contratado, a receber e recebido dos patrocínios).
     // Etapa 7: o financeiro consulta o Patrimônio (aluguéis e custo das manutenções); o administrativo opera a CRAC Propriedades.
-    expect(ids("financeiro")).toEqual(["financeiro", "compras", "juridico", "comercial", "patrimonio"]);
+    expect(ids("financeiro")).toEqual(["operacao", "financeiro", "compras", "juridico", "comercial", "patrimonio"]);
     // Etapa 17: o executivo de futebol mantém as temporadas (Configurações só com essa tela).
-    expect(ids("executivo")).toEqual(["compras", "juridico", "futebol", "saude", "scouting", "configuracoes"]);
-    expect(ids("administrativo")).toEqual(["compras", "juridico", "patrimonio"]);
+    expect(ids("executivo")).toEqual(["operacao", "compras", "juridico", "futebol", "saude", "scouting", "configuracoes"]);
+    expect(ids("administrativo")).toEqual(["operacao", "compras", "juridico", "patrimonio"]);
     expect(ids("admin")).toContain("configuracoes");
     // Etapa 17: a presidência entra em Configurações pelas operações que decide (alçadas, cadastros, temporadas, auditoria).
     expect(ids("presidencia")).toContain("configuracoes");

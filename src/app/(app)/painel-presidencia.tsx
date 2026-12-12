@@ -134,18 +134,18 @@ export function PainelPresidencia({ d, nome }: { d: DadosPresidencia; nome: stri
       <Indicador icone={ArrowUpRight} titulo="Despesas do mês" valor={valor(d.fin?.despesas)} detalhe={d.fin ? d.fin.despesas === null ? "Sem movimentação realizada" : "Valores pagos até hoje" : "Consulta indisponível"} href={`/financeiro?${periodoFin}`} tom="vermelho" />
       <Indicador icone={ChartColumnIncreasing} titulo="Orçamento disponível" valor={valor(d.fin?.selecao.saldo)} detalhe={d.fin ? d.fin.selecao.orcado === null ? "Orçamento do mês a definir" : "Orçado menos despesas e compromissos" : "Consulta indisponível"} href={`/financeiro/orcamento?${periodoFin}`} tom={d.fin?.selecao.saldo != null && d.fin.selecao.saldo < 0 ? "vermelho" : "azul"} />
       <Indicador icone={Users} titulo="Folha salarial" valor={valor(d.folha?.bruto)} detalhe={d.folha ? `${d.folha.pessoas} pessoas · Bruto · ${d.folha.fechado ? "Fechada" : "Em aberto"}` : d.folhaConsultada ? "Sem folha de pessoal lançada" : "Consulta indisponível"} href={`/financeiro?${periodoFin}`} />
-      <Indicador icone={ClipboardCheck} titulo="Aprovações pendentes" valor={numero(aprov)} detalhe="Decisões identificadas para seu acesso" href="#decisoes" tom={aprov ? "amarelo" : "verde"} />
+      <Indicador icone={ClipboardCheck} titulo="Aprovações pendentes" valor={numero(aprov)} detalhe="Decisões identificadas para seu acesso" href="/aprovacoes" tom={aprov ? "amarelo" : "verde"} />
     </div>
 
     <div className={styles.duo}>
       <Secao titulo="Execução orçamentária" detalhe={`Orçado × comprometido × realizado · ${d.ano}`} href={`/financeiro/orcamento?${baseFin}`} link="Orçamento"><Orcamento d={d} /></Secao>
-      <Secao titulo="Central de decisões" detalhe="Fluxos de aprovação já existentes" id="decisoes">
+      <Secao titulo="Central de decisões" detalhe="Fila consolidada e histórico de decisões" id="decisoes" href="/aprovacoes" link="Abrir central">
         {APROVACOES.map((a) => {
           const p = d.pendencias?.find((p) => p.id === a.id);
-          return <Linha key={a.id} titulo={a.titulo} valor={numero(d.pendencias ? p?.qtd ?? 0 : null)} href={p?.href ?? a.href} alerta={!!p?.qtd} />;
+          return <Linha key={a.id} titulo={a.titulo} valor={numero(d.pendencias ? p?.qtd ?? 0 : null)} href={"/aprovacoes?tipo="+({"req-aprovar":"requisicao","ped-aprovar":"pedido","jur-aprovar":"contrato","est-autorizar":"inventario"} as Record<string,string>)[a.id]} alerta={!!p?.qtd} />;
         })}
         {aprov === 0 && <div className={styles.ok}><CheckCircle2 size={16} aria-hidden /> Nenhuma aprovação identificada neste momento.</div>}
-        <div className={styles.atalhosDecisao}><Link href="/financeiro/contas-a-pagar">Contas a pagar</Link><Link href={`/financeiro/orcamento?${baseFin}`}>Definir orçamento</Link></div>
+        <div className={styles.atalhosDecisao}><Link href="/aprovacoes?aba=configuracao">Definições do clube</Link><Link href="/financeiro/executivo">Gestão financeira executiva</Link><Link href="/operacao">Operação de partidas</Link><Link href="/financeiro/contas-a-pagar">Contas a pagar</Link><Link href={`/financeiro/orcamento?${baseFin}`}>Definir orçamento</Link></div>
       </Secao>
     </div>
 
@@ -166,7 +166,7 @@ export function PainelPresidencia({ d, nome }: { d: DadosPresidencia; nome: stri
           <Linha titulo="Atletas sem data de fim de contrato" valor={numero(f.semContrato)} href="/futebol/profissional" />
           <div className={styles.jogo}><div><small>Próximo jogo · próximos 60 dias</small><b>{f.jogo ? (f.jogo.mando === "fora" ? `${f.jogo.adversario} × CRAC` : `CRAC × ${f.jogo.adversario}`) : "Sem jogo agendado"}</b>
             {f.jogo && <small>{[data(f.jogo.data), f.jogo.horario, f.jogo.competicao].filter(Boolean).join(" · ")}</small>}</div>
-            <Link href={f.jogo ? `/futebol/jogos/${f.jogo.id}` : "/futebol"} className={styles.link}><CalendarDays size={17} aria-hidden /><span>Agenda</span></Link></div>
+            <Link href={f.jogo ? `/operacao/${f.jogo.id}` : "/operacao"} className={styles.link}><CalendarDays size={17} aria-hidden /><span>Operação</span></Link></div>
         </> : <Vazio>Elenco profissional não disponível para consulta.</Vazio>}
       </Secao>
       <Secao titulo="Planejamento de custo do elenco" detalhe="Cenário ativo mais recente · estimativa mensal, não é folha real" href="/futebol/montagem" link="Montagem">

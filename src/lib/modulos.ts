@@ -1,4 +1,6 @@
 import { permite, podeArea, type Acao, type Area, type Perfil, type Recurso } from "./permissoes";
+import { podeCentral } from "./central-decisoes";
+import { podeOperacao } from "./operacao-jogos";
 
 /**
  * Mapa de módulos do portal (tela inicial, seletor do cabeçalho, menu lateral e busca).
@@ -56,6 +58,7 @@ export const MODULOS: Modulo[] = [
     grupos: [
       { label: "Visão geral", telas: [
         { href: "/financeiro", label: "Painel", icone: "painel", exato: true },
+        { href: "/financeiro/executivo", label: "Gestão financeira executiva", icone: "indicadores", acao: { recurso: "fin.gerencial", acao: "ver" } },
         { href: "/indicadores", label: "Indicadores", icone: "indicadores" },
         { href: "/relatorios", label: "Relatórios", icone: "relatorios" },
       ] },
@@ -296,15 +299,18 @@ const telaVisivel = (perfil: Perfil, m: Modulo, t: Tela) =>
 
 /** Módulos e telas que o perfil enxerga (o resto não aparece em lugar nenhum). */
 export function modulosDo(perfil: Perfil): Modulo[] {
+  const extras: Modulo[] = [];
+  if (podeCentral(perfil)) extras.push({id:"aprovacoes",nome:"Central de decisões",descricao:"Aprovações e histórico",area:"financeiro",icone:"pendencias",inicio:"/aprovacoes",rotas:["/aprovacoes"],grupos:[{label:"Governança",telas:[{href:"/aprovacoes",label:"Fila de aprovação",icone:"pendencias",exato:true},{href:"/aprovacoes?aba=configuracao",label:"Definições do clube",icone:"cadastros"},{href:"/aprovacoes?aba=historico",label:"Histórico de decisões",icone:"relatorios"}]}]});
+  if (podeOperacao(perfil)) extras.push({id:"operacao",nome:"Operação de partidas",descricao:"Checklist operacional do profissional",area:"elenco",icone:"agenda",inicio:"/operacao",rotas:["/operacao"],grupos:[{label:"Operação",telas:[{href:"/operacao",label:"Jogos e checklists",icone:"agenda"}]}]});
   // O módulo aparece para quem acessa a área dele ou a área de alguma tela dele (ex.: a cozinha entra em
   // Saúde e Performance só pela Nutrição, sem ver o departamento médico). O início vira a primeira tela visível.
-  return MODULOS.filter((m) => podeArea(perfil, m.area) || (m.entraPelasTelas && m.grupos.some((g) => g.telas.some((t) => (t.area && podeArea(perfil, t.area)) || (t.semArea && telaVisivel(perfil, m, t))))))
+  return [...extras, ...MODULOS.filter((m) => podeArea(perfil, m.area) || (m.entraPelasTelas && m.grupos.some((g) => g.telas.some((t) => (t.area && podeArea(perfil, t.area)) || (t.semArea && telaVisivel(perfil, m, t))))))
     .map((m) => {
       const grupos = m.grupos.map((g) => ({ ...g, telas: g.telas.filter((t) => telaVisivel(perfil, m, t)) })).filter((g) => g.telas.length);
       const inicio = podeArea(perfil, m.area) ? m.inicio : grupos[0]?.telas.find((t) => !t.breve)?.href ?? m.inicio;
       return { ...m, inicio, grupos };
     })
-    .filter((m) => m.grupos.length || podeArea(perfil, m.area));
+    .filter((m) => m.grupos.length || podeArea(perfil, m.area))];
 }
 
 /** Módulo dono de uma rota (prefixo mais longo vence). */

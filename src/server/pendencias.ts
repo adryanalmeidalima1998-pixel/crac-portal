@@ -18,6 +18,7 @@ import { permite, podeArea, veTodasEntidades } from "@/lib/permissoes";
 import { hojeBR } from "@/lib/periodo";
 import { addDias } from "@/lib/futebol/microciclo";
 import { moeda } from "@/lib/format";
+import { alertasOperacao } from "./operacao-jogos";
 
 export type Pendencia = { id: string; titulo: string; detalhe: string; href: string; nivel: "alerta" | "atencao" | "info"; qtd: number; modulo: string };
 
@@ -203,6 +204,7 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
       out.push({ id: `cfg-${p.chave}`, modulo: "Configurações", nivel: "info", qtd: 1, titulo: p.titulo, detalhe: p.descricao,
         href: "/configuracoes" });
   }
+  out.push(...await alertasOperacao(u).catch(() => []));
   return out;
 });
 
