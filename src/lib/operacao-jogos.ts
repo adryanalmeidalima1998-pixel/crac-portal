@@ -2,7 +2,7 @@ import type { Perfil } from "./permissoes";
 export const STATUS_OPERACAO={pendente:"Pendente",em_andamento:"Em andamento",concluido:"Concluído",bloqueado:"Bloqueado",dispensado:"Não se aplica"} as const;
 export type StatusOperacao=keyof typeof STATUS_OPERACAO;
 export const DEPARTAMENTOS={
- logistica:"Transporte e deslocamento",hotel:"Hospedagem e concentração",nutricao:"Alimentação e hidratação",rouparia:"Rouparia e materiais esportivos",saude:"Departamento médico e fisioterapia",supervisao:"Supervisão de futebol",arena:"Operação da Arena",seguranca:"Segurança e atendimento ao público",comercial:"Comercial e marketing",comunicacao:"Comunicação e CRAC TV",financeiro:"Financeiro",posjogo:"Operação pós-jogo"
+ logistica:"Transporte e deslocamento",hotel:"Hospedagem e concentração",nutricao:"Alimentação e hidratação",rouparia:"Rouparia e materiais esportivos",saude:"Departamento médico e fisioterapia",supervisao:"Supervisão de futebol",arena:"Operação da Arena Rifertil",seguranca:"Segurança e atendimento ao público",comercial:"Comercial e marketing",comunicacao:"Comunicação e CRAC TV",financeiro:"Financeiro",posjogo:"Operação pós-jogo"
 } as const;
 export type Departamento=keyof typeof DEPARTAMENTOS;
 const papeis:Record<Departamento,Perfil[]>={logistica:["administrativo","compras"],hotel:["administrativo","compras"],nutricao:["nutricao","cozinha"],rouparia:["almoxarifado"],saude:["saude","fisiologia"],supervisao:["comissao","juridico"],arena:["administrativo"],seguranca:["administrativo"],comercial:["comercial"],comunicacao:["comercial"],financeiro:["financeiro"],posjogo:["comissao","saude","nutricao","cozinha","almoxarifado","administrativo","financeiro","comercial"]};
@@ -53,4 +53,20 @@ export function prazoTarefa(data:string,horario:string|null,offset:number){
 export function resumoOperacao(tarefas:{status:StatusOperacao}[]){
  const total=tarefas.filter(t=>t.status!=="dispensado").length,concluidas=tarefas.filter(t=>t.status==="concluido").length;
  return {total,concluidas,bloqueadas:tarefas.filter(t=>t.status==="bloqueado").length,pct:total?Math.round(concluidas/total*100):tarefas.length?100:0};
+}
+
+/** Próximos compromissos reais: partidas adiadas, canceladas ou encerradas não entram na fila. */
+export function proximosJogosOperacionais<T extends {data:string;horario:string|null;status:string}>(jogos:T[],hoje:string){
+ return jogos.filter(j=>j.data>=hoje&&j.status==="agendado").sort((a,b)=>(a.data+(a.horario??"24:00")).localeCompare(b.data+(b.horario??"24:00")));
+}
+
+/** O progresso usa os registros da partida; antes de abrir, mostra somente o modelo aplicável. */
+export function setoresOperacao(mando:string,aberto:boolean,tarefas:{departamento:Departamento;status:StatusOperacao}[]){
+ const modelo=tarefasParaMando(mando);
+ return (Object.keys(DEPARTAMENTOS) as Departamento[]).flatMap(departamento=>{
+  const previstas=modelo.filter(t=>t.departamento===departamento).length;
+  const registros=tarefas.filter(t=>t.departamento===departamento);
+  if(aberto?!registros.length:!previstas)return [];
+  return [{departamento,previstas,aberto,...resumoOperacao(registros)}];
+ });
 }

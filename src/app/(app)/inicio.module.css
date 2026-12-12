@@ -167,3 +167,33 @@
   .atalhos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); }
   .atalho { min-height: 44px; }
 }
+
+/* A central de operação na home do executivo reutiliza o checklist de cada jogo. */
+.opSubtitulo { font-size: .82rem; color: #525e6d; margin: 5px 0 12px; }
+.opJogo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: var(--accent-soft); border-radius: 12px; padding: 12px; }
+.opJogo > div { display: grid; min-width: 0; gap: 4px; }
+.opJogo strong { font-size: clamp(1.05rem,2vw,1.4rem); overflow-wrap: anywhere; }
+.opJogo small { color: #47596a; font-size: .79rem; }
+.opIndicadores { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+.opIndicadores > div { border: 1px solid var(--line); border-radius: 9px; display: grid; gap: 4px; padding: 10px; }
+.opIndicadores small,.opSetor small { font-size: .75rem; color: #526273; }
+.opIndicadores b { font-size: 1.2rem; }
+.opSetores { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 180px),1fr)); gap: 7px; }
+.opSetor { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 9px; border: 1px solid var(--line); border-radius: 8px; font-size: .81rem; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+.opSetor:hover { background: var(--accent-soft); border-color: var(--accent); }
+.opSetor small.nivel_alerta { color: var(--danger); }
+.opBarra { background: var(--line); border-radius: 4px; height: 4px; overflow: hidden; }
+.opBarra i { display: block; height: 100%; background: var(--accent-strong); }
+.opSeguintes { margin-top: 15px; }
+.opSeguintes h3 { font-size: .85rem; color: #525e6d; }
+.opSeguintes .lista { margin-top: 4px; }
+.agendaTitulo a svg { display:inline; vertical-align:middle; }
+@media(max-width:640px) {
+  .opJogo { padding: 9px; gap: 7px; }
+  .opIndicadores { gap: 5px; margin: 8px 0; }
+  .opIndicadores > div { padding: 6px; }
+  .opIndicadores b { font-size: .98rem; }
+  .opIndicadores small,.opSetor small { font-size: .68rem; }
+  .opSetores { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+  .opSetor { padding: 6px; font-size: .76rem; }
+}

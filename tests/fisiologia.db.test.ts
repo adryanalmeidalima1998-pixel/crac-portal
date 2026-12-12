@@ -69,7 +69,7 @@ describe.skipIf(!URL)("saúde e fisiologia no banco", () => {
 
   it("permissões: executivo consulta o DM e a comissão acompanha a disponibilidade", () => {
     for (const p of ["comissao", "executivo", "presidencia", "fisiologia"] as const) {
-      expect(podeArea(p, "dm", "ler")).toBe(p === "executivo");
+      expect(podeArea(p, "dm", "ler")).toBe(p === "executivo" || p === "presidencia");
       expect(podeArea(p, "dm", "editar")).toBe(false);
       expect(permite(p, "sau.saude", "clinico")).toBe(false);
       expect(permite(p, "sau.saude", "disponibilidade")).toBe(true);

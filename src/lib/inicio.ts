@@ -26,11 +26,12 @@ const INICIO: Record<Perfil, Inicio> = {
   },
   executivo: {
     titulo: "Gestão do futebol",
-    alertas: ["Futebol", "Saúde", "Compras", "Jurídico"],
-    atalhos: ["/futebol/profissional", "/scouting", "/dm", "/futebol/montagem", "/saude/disponibilidade", "/futebol", "/scouting/monitoramento", "/compras/requisicoes", "/juridico/contratos?tipo=imagem_atleta"],
+    alertas: ["Operação de partidas", "Futebol", "Saúde", "Compras", "Jurídico"],
+    atalhos: ["/futebol/profissional", "/scouting", "/dm", "/futebol/montagem", "/operacao", "/saude/disponibilidade", "/futebol", "/scouting/monitoramento", "/compras/requisicoes", "/juridico/contratos?tipo=imagem_atleta"],
     rotulos: {
       "/futebol/profissional": "Elenco profissional",
       "/futebol/montagem": "Custos do elenco por posição",
+      "/operacao": "Operação de partidas e checklist",
     },
   },
   comissao: {
