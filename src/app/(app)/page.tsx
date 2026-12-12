@@ -8,6 +8,8 @@ import { exigirLogin, PERFIS } from "@/server/auth";
 import { agendaDoInicio } from "@/server/inicio";
 import { minhasPendencias, type Pendencia } from "@/server/pendencias";
 import styles from "./inicio.module.css";
+import { PainelPresidencia } from "./painel-presidencia";
+import { dadosPresidencia } from "@/server/painel-presidencia";
 
 export const metadata = { title: "Início" };
 
@@ -39,8 +41,12 @@ function ListaAlertas({ alertas }: { alertas: Pendencia[] }) {
   );
 }
 
-export default async function Inicio() {
+export default async function Inicio({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const u = await exigirLogin();
+  if (u.perfil === "presidencia") {
+    const d = await dadosPresidencia(u, (await searchParams).mes);
+    return <PainelPresidencia d={d} nome={u.nome.trim().split(/\s+/)[0]} />;
+  }
   const [pendencias, agenda] = await Promise.all([minhasPendencias(u), agendaDoInicio(u)]);
   const { titulo, atalhos, areasDeAlerta } = inicioPorPerfil(u.perfil, agenda !== null);
   const area = (p: Pendencia) => {
