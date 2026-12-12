@@ -1,0 +1,65 @@
+import { randomUUID } from "node:crypto";
+import { afterAll,beforeAll,describe,expect,it } from "vitest";
+import type { Usuario } from "@/server/auth";
+const URL=process.env.TEST_DATABASE_URL;
+if(URL)process.env.DATABASE_URL=URL;
+describe.skipIf(!URL)("integração Presidência e operação de partidas (banco descartável)",()=>{
+ let db:typeof import("@/server/db"),central:typeof import("@/server/central-decisoes"),op:typeof import("@/server/operacao-jogos"),finance:typeof import("@/server/finance/executivo");
+ let pres:Usuario,cozinha:Usuario,saude:Usuario,semEnt:Usuario,ent:string,jogo:string,req:string;
+ const suf=randomUUID().slice(0,8);
+ beforeAll(async()=>{
+  if(/neon\.tech|vercel/.test(URL!))throw new Error("Banco de testes não pode ser produção.");
+  db=await import("@/server/db");central=await import("@/server/central-decisoes");op=await import("@/server/operacao-jogos");finance=await import("@/server/finance/executivo");
+  ent=(await db.one<{id:string}>("SELECT id FROM entidades WHERE nome_curto='CRAC'"))!.id;
+  const mk=async(perfil:Usuario["perfil"],vincular=true)=>{const u=(await db.one<Usuario>("INSERT INTO usuarios(email,nome,senha_hash,perfil,trocar_senha) VALUES($1,$2,'x',$3,false) RETURNING id,email,nome,perfil,trocar_senha",[perfil+suf+randomUUID().slice(0,5)+"@t.local",perfil+" teste",perfil]))!;if(vincular)await db.query("INSERT INTO usuario_entidades VALUES($1,$2)",[u.id,ent]);return u;};
+  pres=await mk("presidencia");cozinha=await mk("cozinha");saude=await mk("saude");semEnt=await mk("presidencia",false);
+  jogo=(await db.one<{id:string}>("INSERT INTO fut_jogos(equipe_id,data,horario,adversario,mando,competicao,chave_envio) SELECT id,'2027-01-10','16:00',$1,'fora','Amistoso',$2 FROM fut_equipes WHERE codigo='PRO' RETURNING id",["Clube teste "+suf,randomUUID()]))!.id;
+  const cc=(await db.one<{id:string}>("SELECT id FROM centros_custo LIMIT 1"))!.id;
+  const rq=await import("@/server/compras/requisicoes");
+  req=await rq.criarRequisicao(saude,{entidade_id:ent,area_id:cc,data_necessidade:"2027-01-10",prioridade:"urgente",justificativa:"Compra de teste para partida",itens:[{item_id:null,descricao:"Material de teste",unidade:"un",quantidade:2,valor_unitario_estimado:25,centro_custo_id:cc,justificativa:null,data_necessidade:null,usar_estoque:false,local_atendimento_id:null}],chave_envio:randomUUID()},true);
+ });
+ afterAll(async()=>{await db?.encerrarPool();});
+ it("carrega fila dentro da alçada, aprova no serviço original e registra histórico",async()=>{
+  const f=await central.filaDecisoes(pres);expect(f.falhas).toEqual([]);expect(f.itens.find(x=>x.id===req)?.tipo).toBe("requisicao");
+  expect((await central.filaDecisoes(semEnt)).itens.some(x=>x.id===req)).toBe(false);
+  await expect(central.decidirCentral(cozinha,"requisicao",req,"aprovar","")).rejects.toThrow();
+  await central.decidirCentral(pres,"requisicao",req,"aprovar","Teste de decisão");
+  expect((await db.one<{status:string}>("SELECT status FROM cmp_requisicoes WHERE id=$1",[req]))?.status).toBe("aprovada");
+  expect((await central.historicoCentral(pres)).some(x=>x.id===req&&x.acao==="aprovar")).toBe(true);
+  await expect(central.decidirCentral(pres,"requisicao",req,"aprovar","")).rejects.toThrow();
+ });
+ it("inicia checklist uma vez, restringe áreas e registra atualização",async()=>{
+  await expect(op.abrirOperacao(cozinha,jogo)).rejects.toThrow();
+  await expect(op.abrirOperacao(semEnt,jogo)).rejects.toThrow();
+  await op.abrirOperacao(pres,jogo);await op.abrirOperacao(pres,jogo);
+  const d=(await op.obterOperacao(pres,jogo))!;expect(d.tarefas.length).toBeGreaterThan(30);expect(d.tarefas.some(t=>t.departamento==="arena")).toBe(false);
+  expect(new Set(d.tarefas.map(t=>t.id)).size).toBe(d.tarefas.length);
+  const c=(await op.obterOperacao(cozinha,jogo))!;expect(c.tarefas.every(t=>["nutricao","posjogo"].includes(t.departamento))).toBe(true);
+  const f=d.tarefas.find(t=>t.departamento==="financeiro")!;
+  await expect(op.atualizarTarefa(cozinha,{jogo,tarefa:f.id,status:"concluido",observacao:"",evidencia:""})).rejects.toThrow();
+  const t=c.tarefas.find(t=>t.departamento==="nutricao")!;
+  await op.atualizarTarefa(cozinha,{jogo,tarefa:t.id,status:"concluido",observacao:"Confirmado",evidencia:"protocolo"});
+  expect((await op.obterOperacao(pres,jogo))?.tarefas.find(x=>x.id===t.id)?.status).toBe("concluido");
+  expect((await op.obterOperacao(pres,jogo))?.hist.some(h=>h.status==="concluido")).toBe(true);
+  expect(await op.obterOperacao(semEnt,jogo)).toBeNull();
+  const numero=(await db.one<{numero:string}>("SELECT numero FROM cmp_requisicoes WHERE id=$1",[req]))!.numero;
+  await op.vincularDocumento(pres,jogo,"requisicao",numero);
+  expect((await op.obterOperacao(pres,jogo))?.docs.some(x=>x.documento_id===req)).toBe(true);
+  expect((await op.obterOperacao(cozinha,jogo))?.docs).toHaveLength(0);
+  await op.orcarJogo(pres,jogo,1000,"Estimativa válida de teste");
+  expect((await op.obterOperacao(pres,jogo))?.j.orcamento_estimado).toBe(1000);
+  expect((await op.obterOperacao(cozinha,jogo))?.j.orcamento_estimado).toBeNull();
+  await expect(op.orcarJogo(cozinha,jogo,10,"Teste inválido")).rejects.toThrow();
+  const vinculo=(await op.obterOperacao(pres,jogo))!.docs[0].id;
+  await op.desvincularDocumento(pres,jogo,vinculo);
+  expect((await op.obterOperacao(pres,jogo))?.docs).toHaveLength(0);
+  expect(await db.one("SELECT id FROM cmp_requisicoes WHERE id=$1",[req])).not.toBeNull();
+ });
+ it("consulta financeiro 2027 com o escopo correto e alertas operacionais",async()=>{
+  const d=await finance.financeiroExecutivo(pres,{temporada:"2027"});
+  expect(d.t.ano).toBe(2027);expect(d.entidades.some(e=>e.id===ent)).toBe(true);
+  expect((await finance.financeiroExecutivo(semEnt,{temporada:"2027"})).origens).toHaveLength(0);
+  await expect(finance.financeiroExecutivo(cozinha,{})).rejects.toThrow();
+  await expect(op.alertasOperacao(pres)).resolves.toBeInstanceOf(Array);
+ });
+});

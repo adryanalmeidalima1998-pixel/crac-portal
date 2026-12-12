@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { one, query, transaction } from "./db";
 import type { Usuario } from "./auth";
+import { idsEntidades } from "./entidades";
 import type { PoolClient } from "pg";
 import { proximoNumero } from "./numeracao";
 import { disponivelTravado, ErroEstoque, inserirMovimento, politicaCusto } from "./estoque";
@@ -233,9 +234,10 @@ export async function enviarContagem(u: Usuario, id: string) {
  */
 export async function decidirInventario(u: Usuario, id: string, acao: "autorizar" | "recontar" | "cancelar", motivo: string | null) {
   exigir(u, "autorizar");
+  const ents = await idsEntidades(u);
   return transaction(async (c) => {
     const v = (await c.query<{ numero: string; status: string; local_id: string; enviado_por: string | null }>(
-      "SELECT numero, status, local_id, enviado_por FROM est_inventarios WHERE id = $1 FOR UPDATE", [id])).rows[0];
+      "SELECT v.numero, v.status, v.local_id, v.enviado_por FROM est_inventarios v JOIN est_locais l ON l.id=v.local_id WHERE v.id=$1 AND (l.entidade_id=ANY($2::uuid[]) OR $3::boolean) FOR UPDATE OF v", [id, ents, u.perfil === "admin"])).rows[0];
     if (!v) throw new ErroEstoque("Inventário não encontrado.");
     if (acao === "cancelar") {
       if (!["contagem", "aguardando"].includes(v.status)) throw new ErroEstoque("Inventário já encerrado.");
@@ -267,7 +269,7 @@ export async function decidirInventario(u: Usuario, id: string, acao: "autorizar
       await c.query("UPDATE est_inventario_itens SET movimento_id = $3 WHERE inventario_id = $1 AND item_id = $2", [id, l.item_id, mov.id]);
     }
     await c.query("UPDATE est_inventarios SET status = 'ajustado', decidido_por = $2, decidido_em = now(), motivo_decisao = $3 WHERE id = $1", [id, u.id, motivo?.trim() || null]);
-    await auditar(c, u, "estoque.inventario_autorizar", v.numero, { ajustes: ls.length, valor: ls.reduce((a, l) => a + (diferenca(l).valor ?? 0), 0) });
+    await auditar(c, u, "estoque.inventario_autorizar", v.numero, { motivo: motivo?.trim() || null, ajustes: ls.length, valor: ls.reduce((a, l) => a + (diferenca(l).valor ?? 0), 0) });
     return { status: "ajustado", ajustes: ls.length };
   });
 }

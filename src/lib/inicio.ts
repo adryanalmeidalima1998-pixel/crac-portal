@@ -91,7 +91,8 @@ export function inicioPorPerfil(perfil: Perfil, temProfissional: boolean) {
   const telas = new Map(modulosDo(perfil).filter((m) => !m.implantacao).flatMap((m) =>
     m.grupos.flatMap((g) => g.telas.filter((t) => !t.breve).map((t) => [t.href, t] as const)),
   ));
-  const atalhos = config.atalhos.flatMap((href) => {
+  const extras = ["/operacao", "/financeiro/executivo", "/aprovacoes"].filter(href => telas.has(href));
+  const atalhos = [...new Set([...config.atalhos, ...extras])].flatMap((href) => {
     const tela = telas.get(href);
     if (!tela || (!temProfissional && (href === "/futebol" || href === "/futebol/profissional"))) return [];
     const label = config.rotulos?.[href] ?? (href === "/financeiro" ? "Painel financeiro" : tela.label);

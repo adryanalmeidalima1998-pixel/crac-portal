@@ -31,6 +31,7 @@ describe.skipIf(!url)("Compras e almoxarifado no banco", () => {
     u = await usuario("admin");
     pres = await usuario("presidencia");
     ent = (await row("SELECT id FROM entidades WHERE nome_curto='CRAC'")).id;
+    await query("INSERT INTO usuario_entidades VALUES($1,$2)",[pres.id,ent]);
     pessoa = (
       await row(
         "INSERT INTO parceiros(nome,tipo_pessoa) VALUES($1,'PF') RETURNING id",

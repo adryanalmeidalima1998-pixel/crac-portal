@@ -231,6 +231,9 @@ export async function resolverPendencia(u: Usuario, chave: string, resolucao: st
   if (!permite(u.perfil, "cfg.config", "pendencias")) throw new ErroCadastro("Só o administrador e a presidência registram decisões de configuração.");
   const r = resolucao.trim();
   if (r.length < 5) throw new ErroCadastro("Descreva a decisão tomada.");
-  await query("UPDATE pendencias_configuracao SET resolvida_em = now(), resolvida_por = $2, resolucao = $3 WHERE chave = $1 AND resolvida_em IS NULL", [chave, u.id, r.slice(0, 1000)]);
-  await auditar(u, "configuracao.resolver", chave, { resolucao: r });
+  await transaction(async (c) => {
+    const result = await c.query("UPDATE pendencias_configuracao SET resolvida_em = now(), resolvida_por = $2, resolucao = $3 WHERE chave = $1 AND resolvida_em IS NULL", [chave, u.id, r.slice(0, 1000)]);
+    if (!result.rowCount) throw new ErroCadastro("Esta definição não existe ou já foi resolvida.");
+    await c.query("INSERT INTO auditoria (usuario_id, acao, alvo, detalhes) VALUES ($1, $2, $3, $4)", [u.id, "configuracao.resolver", chave, JSON.stringify({ resolucao: r.slice(0,1000) })]);
+  });
 }
