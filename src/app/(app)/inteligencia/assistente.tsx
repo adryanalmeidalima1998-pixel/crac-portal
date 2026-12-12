@@ -1,0 +1,11 @@
+"use client";
+import { useActionState,useState } from "react";
+import Link from "next/link";
+import { mensagemInteligencia } from "@/server/actions/inteligencia";
+import s from "../executivo.module.css";
+export function Assistente({sugestoes}:{sugestoes:string[]}){
+ const [pergunta,setPergunta]=useState(""),[res,act,pendente]=useActionState(mensagemInteligencia,null);
+ return <div className={s.page}><section className={s.panel}><h2>Como posso ajudar?</h2><p className="small muted">Faça perguntas sobre indicadores, pendências e programação, ou peça para abrir uma tela.</p><div className={s.tabs} style={{margin:"12px 0"}}>{sugestoes.map(q=><button key={q} className="btn btn-ghost btn-sm" type="button" onClick={()=>setPergunta(q)}>{q}</button>)}</div><form action={act} className="stack"><label>Pergunta<textarea name="pergunta" required value={pergunta} onChange={e=>setPergunta(e.target.value)} rows={3} minLength={3} maxLength={400} placeholder="Ex.: Qual a programação desta semana?"/></label><div className="toolbar"><button className="btn" disabled={pendente||pergunta.trim().length<3}>{pendente?"Consultando o portal...":"Consultar"}</button></div></form></section>
+ {res&&<section className={s.panel} aria-live="polite"><div className={s.panelHead}><h2>Resposta do assistente</h2><span className="badge badge-info">Consulta interna</span></div><p>{res.mensagem}</p>{res.atalho&&<Link href={res.atalho.href} className="btn btn-ghost" style={{margin:"12px 0"}}>Abrir {res.atalho.label}</Link>}
+ <div className={s.duo}>{res.secoes.map(x=><article className={s.panel} key={x.id}><div className={s.panelHead}><div><h2>{x.titulo}</h2><small className="muted">{x.referencia}</small></div><Link href={x.href}>Fonte</Link></div><div className={s.rows}>{x.indicadores.map((i,k)=><div key={k} className={s.row}><div><strong>{i.nome}</strong>{i.detalhe&&<small>{i.detalhe}</small>}</div><b>{i.valor}</b></div>)}</div>{x.notas?.map((n,k)=><p key={k} className="small muted" style={{marginTop:8}}>{n}</p>)}</article>)}</div>{res.sugestoes&&<div className={s.tabs}>{res.sugestoes.map(q=><button key={q} className="btn btn-ghost btn-sm" type="button" onClick={()=>setPergunta(q)}>{q}</button>)}</div>}</section>}</div>;
+}

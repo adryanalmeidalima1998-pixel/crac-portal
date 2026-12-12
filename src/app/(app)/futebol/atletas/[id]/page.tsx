@@ -17,6 +17,8 @@ import { obterAtleta } from "@/server/futebol/elenco";
 import { identidadeAtleta } from "@/server/futebol/ficha-atleta";
 import { podeSaude } from "@/server/saude/disponibilidade";
 import { bemEstarDoAtleta } from "@/server/fisiologia/bemestar";
+import { podeRH } from "@/lib/rh";
+import { alojamentoAtleta } from "@/server/alojamento";
 import { atualizarFormularioCrac } from "@/server/fisiologia/formulario-crac";
 
 export const metadata = { title: "Atleta" };
@@ -54,9 +56,10 @@ export default async function Atleta({ params, searchParams }: { params: Promise
   const sp = await searchParams;
   const h = hojeBR().iso;
   const temporada = await temporadaAtual();
-  const [parceiros, bem] = await Promise.all([
+  const [parceiros, bem, alojamento] = await Promise.all([
     a.pode_mover ? query<{ id: string; nome: string }>("SELECT id, nome FROM parceiros WHERE ativo AND 'atleta' = ANY(papeis) ORDER BY nome") : [],
     veFisiologia ? atualizarFormularioCrac(u).then(() => bemEstarDoAtleta(u, a.id)) : [],
+    podeRH(u.perfil)?alojamentoAtleta(u,a.id).catch(()=>null):null,
   ]);
   return (
     <>
@@ -124,6 +127,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
           <p className="small muted">Para ser parte do contrato, o atleta precisa estar no cadastro de parceiros (Financeiro &gt; Parceiros, papel Atleta).</p>
         </div>
       )}
+      {podeRH(u.perfil)&&<div className="card" style={{marginBottom:14}}><div className="card-head"><h2>Alojamento</h2><Link href="/rh/alojamento" className="btn btn-ghost btn-sm">Gerenciar alojamento</Link></div>{alojamento===null?<p className="small muted">Consulta indisponível.</p>:alojamento.length?<div className="table-wrap"><table><thead><tr><th>Unidade</th><th>Quarto</th><th>Entrada</th><th>Saída exclusiva</th></tr></thead><tbody>{alojamento.map((x,i)=><tr key={i}><td>{x.unidade}</td><td>{x.quarto}</td><td>{data(x.inicio)}</td><td>{data(x.fim)||"Em aberto"}</td></tr>)}</tbody></table></div>:<p className="small muted">Não há ocupação cadastrada. Isso não indica ausência de auxílio-moradia contratual.</p>}</div>}
       {a.historico.length > 0 && <div className="card"><div className="card-head"><h2>Histórico</h2></div>
         <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{a.historico.map((x, n) => <li key={n}>{x.quando} · {x.usuario ?? "sistema"} · {MOTIVOS[x.acao as Motivo] ?? x.acao.replace("_", " ")}{x.detalhes.de ? `: ${String(x.detalhes.de)} → ${String(x.detalhes.para)}` : x.detalhes.para ? `: ${String(x.detalhes.para)}` : ""}{x.detalhes.contrato ? ` ${String(x.detalhes.contrato)}` : ""}</li>)}</ul></div>}
     </>

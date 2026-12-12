@@ -1,5 +1,25 @@
-import { ModuloEmImplantacao } from "@/components/modulo-implantacao";
-
-export default function Page() {
-  return <ModuloEmImplantacao id="rh" />;
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { exigirLogin } from "@/server/auth";
+import { dadosRH } from "@/server/rh";
+import { podeRH,dataValida } from "@/lib/rh";
+import { hojeBR } from "@/lib/periodo";
+import { data } from "@/lib/format";
+import { RHForm } from "./form";
+import s from "../executivo.module.css";
+export const metadata={title:"RH e Administrativo"};
+export default async function RH({searchParams}:{searchParams:Promise<{q?:string;ref?:string}>}){
+ const u=await exigirLogin();if(!podeRH(u.perfil))notFound();const sp=await searchParams;
+ const ref=typeof sp.ref==="string"&&dataValida(sp.ref)?sp.ref:hojeBR().iso,q=typeof sp.q==="string"?sp.q.slice(0,160):"";
+ const d=await dadosRH(u,q,ref),r=d.resumo;
+ return <div className={s.page}><header className={s.hero}><div><small>CRAC · Pessoas e estrutura</small><h1>Administrativo e RH</h1><p>Colaboradores, vínculos, documentos, lotação e escala de trabalho.</p></div><Link className="btn btn-ghost" href="/rh/alojamento">Alojamento</Link></header>
+ <div className={s.metrics}>{[["Colaboradores cadastrados",r.colaboradores],["Com vínculo ativo",r.ativos],["Documentos vencidos",r.docs_vencidos],["Vencimento próximo",r.docs_vencendo],["Escalas na data",r.escalas]].map(([l,n])=><div className={s.metric} key={l}><small>{l}</small><strong>{n}</strong></div>)}</div>
+ <section className={s.panel}><details><summary>Configurar antecedência dos alertas de documentos</summary>{d.entidades.map(e=><RHForm op="parametros" botao="Salvar antecedência" key={e.id}><input type="hidden" name="entidade" value={e.id}/><div className={s.filters}><label>{e.nome_curto} · Dias de antecedência<input name="dias" type="number" min={1} max={365} required defaultValue={d.parametros.find(x=>x.entidade_id===e.id)?.dias_alerta??30}/></label></div></RHForm>)}</details></section><section className={s.panel}><h2>Cadastro único de pessoas</h2><p className="small muted">Procure primeiro pelo nome ou CPF no cadastro de parceiros. Se não existir, cadastre uma nova pessoa física no mesmo cadastro. Os documentos pessoais são restritos ao RH autorizado.</p>
+ <form action="/rh" className={s.filters}><label>Nome ou CPF<input name="q" defaultValue={q} placeholder="Buscar pessoa existente" minLength={2}/></label><button className="btn">Buscar</button></form>
+ <RHForm op="colaborador" botao="Cadastrar colaborador"><div className={s.filters}><label>Entidade<select name="entidade" required>{d.entidades.map(e=><option value={e.id} key={e.id}>{e.nome_curto}</option>)}</select></label><label>Parceiro existente<select name="parceiro"><option value="">Nova pessoa</option>{d.parceiros.map(p=><option key={p.id} value={p.id}>{p.nome}{p.documento?" · CPF final "+p.documento:""}</option>)}</select></label><label>Matrícula (opcional)<input name="matricula" maxLength={40}/></label></div>
+ <details><summary>Preencher somente para pessoa nova</summary><div className={s.filters}><label>Nome completo<input name="nome" maxLength={160}/></label><label>CPF<input name="cpf" inputMode="numeric" maxLength={20}/></label></div></details></RHForm></section>
+ <section className={s.panel}><h2>Colaboradores</h2><div className={s.rows}>{d.colaboradores.map(c=><article className={s.row} key={c.id}><div><small>{c.entidade} · {c.matricula?"Matrícula "+c.matricula:"Sem matrícula"}</small><strong>{c.nome}</strong></div><Link className="btn btn-ghost btn-sm" href={"/rh/"+c.id}>Vínculos e documentos</Link></article>)}{!d.colaboradores.length&&<p className={s.empty}>Nenhum colaborador registrado. Cadastre os vínculos da nova temporada.</p>}</div></section>
+ <section className={s.panel}><h2>Escalas de trabalho</h2><p className="small muted">Por colaborador, centro de custo do vínculo e local de trabalho. A janela mostra sete dias.</p><form action="/rh" className={s.filters}><label>Data de referência<input type="date" name="ref" defaultValue={ref}/></label><button className="btn">Consultar semana</button></form>
+ {d.colaboradores.length>0&&d.locais.length>0?<details><summary className="btn btn-ghost btn-sm">Nova escala</summary><RHForm op="escala"><div className={s.filters}><label>Colaborador<select name="colaborador" required>{d.colaboradores.map(c=><option value={c.id} key={c.id}>{c.nome} · {c.entidade}</option>)}</select></label><label>Local<select name="local" required>{d.locais.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label><label>Início<input type="datetime-local" required name="inicio" defaultValue={ref+"T08:00"}/></label><label>Fim<input type="datetime-local" required name="fim" defaultValue={ref+"T17:00"}/></label></div><label>Observação<input name="observacao" maxLength={500}/></label></RHForm></details>:<p className="small muted">Cadastre colaboradores, vínculos e locais no Patrimônio para lançar escalas.</p>}
+ <div className={s.rows} style={{marginTop:12}}>{d.escalas.map(e=><article className={s.row} key={e.id}><div><small>{data(e.inicio)} {e.inicio.slice(11)} até {data(e.fim)} {e.fim.slice(11)}</small><strong>{e.nome}</strong><p>{e.centro??"Sem lotação"} · {e.local} · {e.situacao}</p>{e.observacao&&<p>{e.observacao}</p>}</div>{e.situacao==="planejada"&&<details className={s.rowActions}><summary className="btn btn-ghost btn-sm">Atualizar situação</summary><RHForm op="escala_status"><input type="hidden" name="id" value={e.id}/><label>Situação<select name="situacao"><option value="realizada">Realizada</option><option value="cancelada">Cancelada</option></select></label></RHForm></details>}</article>)}{!d.escalas.length&&<p className={s.empty}>Nenhuma escala na semana.</p>}</div></section></div>;
 }

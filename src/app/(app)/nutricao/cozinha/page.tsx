@@ -7,6 +7,8 @@ import { hojeBR } from "@/lib/periodo";
 import { permite, podeArea } from "@/lib/permissoes";
 import { PUBLICOS, REFEICOES } from "@/lib/nutricao/regras";
 import { exigirArea } from "@/server/auth";
+import { lotacaoUnidades } from "@/server/alojamento";
+import { podeOcupacaoAgregada } from "@/lib/rh";
 import { historicoDoDia, operacaoDoDia } from "@/server/nutricao/cardapios";
 
 export const metadata = { title: "Cozinha e Refeitório" };
@@ -26,7 +28,7 @@ export default async function Cozinha({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const h = hojeBR().iso;
   const dia = sp.data && /^\d{4}-\d{2}-\d{2}$/.test(sp.data) ? sp.data : h;
-  const [op, hist] = await Promise.all([operacaoDoDia(u, dia), historicoDoDia(dia)]);
+  const [op, hist, alojamento] = await Promise.all([operacaoDoDia(u, dia), historicoDoDia(dia), podeOcupacaoAgregada(u.perfil)?lotacaoUnidades(u,dia).catch(()=>null):Promise.resolve(null)]);
   const p = op.parametros;
   const transf = op.abastecimento.filter((a) => a.transferir > 0);
   const compra = op.abastecimento.filter((a) => a.comprar > 0);
@@ -37,6 +39,7 @@ export default async function Cozinha({ searchParams }: { searchParams: Promise<
         <Link className="btn btn-ghost" href={`/nutricao/cozinha?data=${somar(dia, -1)}`}>Dia anterior</Link>
         <Link className="btn btn-ghost" href={`/nutricao/cozinha?data=${somar(dia, 1)}`}>Próximo dia</Link>
       </PageHead>
+      {alojamento!==null&&<section className="card" style={{marginBottom:14}}><div className="card-head"><h2>Previsão de ocupação do alojamento</h2><span className="card-note">Totais por unidade · sem nomes ou documentos</span></div>{alojamento.length?<><p><strong>{alojamento.reduce((n,x)=>n+x.ocupados,0)}</strong> moradores registrados para a data de referência.</p><p className="small muted">{alojamento.map(x=>x.unidade+": "+x.ocupados).join(" · ")}. Use como apoio às porções; atletas externos, funcionários e delegações devem ser confirmados separadamente.</p></>:<p className="small muted">Nenhuma unidade de alojamento cadastrada.</p>}</section>}
       {sp.ok && OK[sp.ok] && <p className={`alert ${sp.repetido ? "alert-info" : "alert-success"}`} role="status" style={{ marginBottom: 14 }}>
         {sp.repetido ? "Essa confirmação já tinha sido registrada. Nada foi baixado de novo." : OK[sp.ok]}{sp.req ? ` ${sp.req}.` : ""}{sp.erro_envio ? ` Ficou como rascunho: ${sp.erro_envio}` : ""}</p>}
       {!p.centro_custo_id && <p className="alert alert-info" style={{ marginBottom: 14 }}>Falta o centro de custo da alimentação (Nutrição &gt; Locais e centro de custo): sem ele não dá para confirmar o preparo nem pedir insumos.</p>}

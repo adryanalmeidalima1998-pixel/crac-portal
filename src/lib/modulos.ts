@@ -145,6 +145,7 @@ export const MODULOS: Modulo[] = [
         { href: "/comercial/oportunidades/nova", label: "Nova oportunidade", icone: "importar", acao: { recurso: "com.crm", acao: "incluir" } },
         { href: "/juridico/contratos?tipo=patrocinio", label: "Contratos de patrocínio", icone: "carteira" },
       ] },
+      { label: "Comunicação", telas: [{ href: "/comercial/comunicacao", label: "Calendário editorial e CRAC TV", icone: "agenda", perfis: ["admin","presidencia","comercial"] }] },
       { label: "Planilha comercial", telas: [
         { href: "/comercial/importar", label: "Importar planilha", icone: "planilha", acao: { recurso: "com.crm", acao: "importar" } },
         { href: "/comercial/importacoes", label: "Lotes importados", icone: "importacoes", acao: { recurso: "com.crm", acao: "ver" } },
@@ -261,10 +262,10 @@ export const MODULOS: Modulo[] = [
   },
   {
     id: "rh", nome: "Administrativo e RH", descricao: "Colaboradores, documentos e alojamento", area: "rh", icone: "rh",
-    inicio: "/rh", rotas: ["/rh"], implantacao: true,
+    inicio: "/rh", rotas: ["/rh"],
     grupos: [{ label: "Administrativo", telas: [
-      { href: "/rh", label: "Visão do módulo", icone: "rh", exato: true },
-      { href: "#colaboradores", label: "Colaboradores", icone: "usuarios", breve: true },
+      { href: "/rh", label: "Colaboradores, documentos e escalas", icone: "usuarios", exato: true },
+      { href: "/rh/alojamento", label: "Alojamento", icone: "patrimonio" },
     ] }],
   },
   {
@@ -299,7 +300,7 @@ const telaVisivel = (perfil: Perfil, m: Modulo, t: Tela) =>
 
 /** Módulos e telas que o perfil enxerga (o resto não aparece em lugar nenhum). */
 export function modulosDo(perfil: Perfil): Modulo[] {
-  const extras: Modulo[] = [];
+  const extras: Modulo[] = [{id:"inteligencia",nome:"Inteligência e relatórios",descricao:"Consultas e indicadores autorizados",area:"financeiro",icone:"datalab",inicio:"/inteligencia",rotas:["/inteligencia","/relatorios/consolidado"],grupos:[{label:"Inteligência",telas:[{href:"/inteligencia",label:"Assistente CRAC",icone:"datalab"},{href:"/relatorios/consolidado",label:"Relatórios consolidados",icone:"relatorios"}]}]}];
   if (podeCentral(perfil)) extras.push({id:"aprovacoes",nome:"Central de decisões",descricao:"Aprovações e histórico",area:"financeiro",icone:"pendencias",inicio:"/aprovacoes",rotas:["/aprovacoes"],grupos:[{label:"Governança",telas:[{href:"/aprovacoes",label:"Fila de aprovação",icone:"pendencias",exato:true},{href:"/aprovacoes?aba=configuracao",label:"Definições do clube",icone:"cadastros"},{href:"/aprovacoes?aba=historico",label:"Histórico de decisões",icone:"relatorios"}]}]});
   if (podeOperacao(perfil)) extras.push({id:"operacao",nome:"Operação de partidas",descricao:"Checklist operacional do profissional",area:"elenco",icone:"agenda",inicio:"/operacao",rotas:["/operacao"],grupos:[{label:"Operação",telas:[{href:"/operacao",label:"Jogos e checklists",icone:"agenda"}]}]});
   // O módulo aparece para quem acessa a área dele ou a área de alguma tela dele (ex.: a cozinha entra em

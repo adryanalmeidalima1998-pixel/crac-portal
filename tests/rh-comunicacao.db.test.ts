@@ -1,0 +1,72 @@
+import { randomUUID } from "node:crypto";
+import { afterAll,beforeAll,describe,expect,it } from "vitest";
+import type { Usuario } from "@/server/auth";
+const URL=process.env.TEST_DATABASE_URL;
+if(URL)process.env.DATABASE_URL=URL;
+describe.skipIf(!URL)("RH, alojamento, comunicação e inteligência em banco descartável",()=>{
+ let db:typeof import("@/server/db"),rh:typeof import("@/server/rh"),a:typeof import("@/server/alojamento"),com:typeof import("@/server/comunicacao"),r:typeof import("@/server/relatorios-clube"),ai:typeof import("@/server/inteligencia");
+ let pres:Usuario,adm:Usuario,cozinha:Usuario,comercial:Usuario,fin:Usuario,semEnt:Usuario;
+ let ent:string,cc:string,imovel:string,col1:string,col2:string,q1:string,q2:string,ocup:string,cp:string,conteudo:string,jogo:string;
+ const tag=randomUUID().slice(0,8);
+ beforeAll(async()=>{
+  if(!["localhost","127.0.0.1"].includes(new globalThis.URL(URL!).hostname))throw new Error("Use banco de teste local.");
+  db=await import("@/server/db");rh=await import("@/server/rh");a=await import("@/server/alojamento");com=await import("@/server/comunicacao");r=await import("@/server/relatorios-clube");ai=await import("@/server/inteligencia");
+  ent=(await db.one<{id:string}>("SELECT id FROM entidades WHERE nome_curto='CRAC'"))!.id;cc=(await db.one<{id:string}>("SELECT id FROM centros_custo LIMIT 1"))!.id;
+  const mk=async(perfil:Usuario["perfil"],vinc=true)=>{const u=(await db.one<Usuario>("INSERT INTO usuarios(email,nome,senha_hash,perfil,trocar_senha) VALUES($1,$2,'x',$3,false) RETURNING id,email,nome,perfil,trocar_senha",[perfil+tag+randomUUID().slice(0,4)+"@t.local",perfil+" teste",perfil]))!;if(vinc)await db.query("INSERT INTO usuario_entidades VALUES($1,$2)",[u.id,ent]);return u;};
+  pres=await mk("presidencia");adm=await mk("administrativo");cozinha=await mk("cozinha");comercial=await mk("comercial");fin=await mk("financeiro");semEnt=await mk("presidencia",false);
+  imovel=(await db.one<{id:string}>("INSERT INTO pat_imoveis(codigo,entidade_id,nome,categoria,tipo_vinculo,chave_envio) VALUES($1,$2,$3,'alojamento','proprio',$4) RETURNING id",["AL-"+tag,ent,"Unidade teste "+tag,randomUUID()]))!.id;
+  jogo=(await db.one<{id:string}>("INSERT INTO fut_jogos(equipe_id,data,horario,adversario,mando,competicao,chave_envio) SELECT id,'2027-01-10','16:00',$1,'casa','Amistoso',$2 FROM fut_equipes WHERE codigo='PRO' RETURNING id",["Clube teste "+tag,randomUUID()]))!.id;
+  const par=(await db.one<{id:string}>("INSERT INTO parceiros(tipo_pessoa,nome,papeis) VALUES('PJ',$1,ARRAY['patrocinador']) RETURNING id",["Patrocinador teste "+tag]))!.id;
+  const contrato=(await db.one<{id:string}>("INSERT INTO jur_contratos(numero,especie,tipo_id,entidade_id,objeto,vigencia_inicio,vigencia_fim,status,data_assinatura,valor_total,criado_por,chave_envio) SELECT $1,'contrato',id,$2,'Teste de patrocínio','2026-11-01','2027-10-31','vigente','2026-11-01',10000,$3,$4 FROM jur_tipos WHERE codigo='patrocinio' RETURNING id",["CT-"+tag,ent,comercial.id,randomUUID()]))!.id;
+  const op=(await db.one<{id:string}>("INSERT INTO com_oportunidades(numero,entidade_id,parceiro_id,temporada,etapa,contrato_id,chave_dedup) VALUES($1,$2,$3,2027,'contratado',$4,$5) RETURNING id",["OP-"+tag,ent,par,contrato,tag]))!.id;
+  cp=(await db.one<{id:string}>("INSERT INTO com_contrapartidas(oportunidade_id,descricao) VALUES($1,'Publicação teste') RETURNING id",[op]))!.id;
+ });
+ afterAll(async()=>{await db?.encerrarPool();});
+ it("reaproveita pessoa, registra vínculo, escala, documento restrito e alertas",async()=>{
+  const p=(await db.one<{id:string}>("INSERT INTO parceiros(tipo_pessoa,nome) VALUES('PF',$1) RETURNING id",["Pessoa teste "+tag]))!.id;
+  col1=await rh.cadastrarColaborador(adm,{entidade:ent,parceiro:p,nome:"",cpf:"",matricula:"1-"+tag});
+  await expect(rh.cadastrarColaborador(adm,{entidade:ent,parceiro:p,nome:"",cpf:"",matricula:null})).rejects.toThrow();
+  const p2=(await db.one<{id:string}>("INSERT INTO parceiros(tipo_pessoa,nome) VALUES('PF',$1) RETURNING id",["Pessoa teste 2 "+tag]))!.id;
+  col2=await rh.cadastrarColaborador(adm,{entidade:ent,parceiro:p2,nome:"",cpf:"",matricula:null});
+  const v={tipo:"clt" as const,funcao:"Auxiliar teste",centro:cc,inicio:"2026-11-01",fim:null,contrato:null,observacao:null};
+  await rh.criarVinculo(adm,{...v,colaborador:col1});await rh.criarVinculo(adm,{...v,colaborador:col2});
+  await expect(rh.criarVinculo(adm,{...v,colaborador:col1})).rejects.toThrow();
+  await rh.criarEscala(adm,{colaborador:col1,local:imovel,inicio:"2027-01-02T08:00",fim:"2027-01-02T17:00",observacao:null});
+  await expect(rh.criarEscala(adm,{colaborador:col1,local:imovel,inicio:"2027-01-02T09:00",fim:"2027-01-02T10:00",observacao:null})).rejects.toThrow();
+  await rh.registrarDocumento(adm,{colaborador:col1,tipo:"Documento de teste",emissao:"2026-11-01",vencimento:"2027-01-15",substitui:null},new File(["%PDF- teste"],"teste.pdf",{type:"application/pdf"}));
+  const d=(await rh.detalheRH(adm,col1))!;expect(d.documentos).toHaveLength(1);
+  expect(await rh.documentoRH(adm,d.documentos[0].id)).not.toBeNull();
+  await expect(rh.documentoRH(cozinha,d.documentos[0].id)).rejects.toThrow();
+  expect(await rh.documentoRH(semEnt,d.documentos[0].id)).toBeNull();
+  await rh.configurarRH(adm,ent,60);expect((await rh.resumoRH(adm,"2026-12-12")).docs_vencendo).toBeGreaterThan(0);
+  expect((await rh.dadosRH(adm,"Pessoa teste","2027-01-01")).escalas.length).toBeGreaterThan(0);
+ });
+ it("impede excesso de capacidade, troca quarto e mantém histórico sem expor nomes à cozinha",async()=>{
+  q1=await a.criarQuarto(adm,{imovel,nome:"Quarto 1",capacidade:1});q2=await a.criarQuarto(adm,{imovel,nome:"Quarto 2",capacidade:1});
+  ocup=await a.ocupar(adm,{quarto:q1,ocupante:"colaborador:"+col1,inicio:"2027-01-01",fim:null});
+  await expect(a.ocupar(adm,{quarto:q1,ocupante:"colaborador:"+col2,inicio:"2027-01-02",fim:null})).rejects.toThrow(/Capacidade/);
+  await a.mudarOcupacao(adm,ocup,"2027-01-05",q2,"Transferência teste");
+  await a.ocupar(adm,{quarto:q1,ocupante:"colaborador:"+col2,inicio:"2027-01-05",fim:null});
+  expect((await a.dadosAlojamento(adm,"2027-01-06")).ocupacoes.filter(x=>x.colaborador_id===col1)).toHaveLength(2);
+  const agg=await a.lotacaoUnidades(cozinha,"2027-01-06");expect(agg.find(x=>x.id===imovel)?.ocupados).toBe(2);expect(JSON.stringify(agg)).not.toContain("Pessoa teste");
+  await expect(a.dadosAlojamento(cozinha)).rejects.toThrow();
+  expect((await a.lotacaoUnidades(semEnt)).length).toBe(0);
+ });
+ it("publica sentido editorial e registra evidência de entrega contratada, sem expor finanças",async()=>{
+  conteudo=await com.salvarConteudo(comercial,{id:null,entidade:ent,temporada:2027,titulo:"Conteúdo teste",pauta:"Pauta profissional teste",canal:"instagram",previsto:"2026-12-11T09:00",responsavel:comercial.id,jogo,contrapartida:cp});
+  const st=(status:Parameters<typeof com.moverConteudo>[1]["status"])=>({id:conteudo,status,observacao:"",evidencia:"",publicado:null,entregar:false});
+  await expect(com.moverConteudo(comercial,st("publicado"))).rejects.toThrow();
+  for(const status of ["producao","revisao","aprovado","programado"] as const)await com.moverConteudo(comercial,st(status));
+  await com.moverConteudo(comercial,{...st("publicado"),evidencia:"Comprovante teste",publicado:"2026-12-11T10:00",entregar:true});
+  expect((await db.one<{status:string}>("SELECT status FROM com_contrapartidas WHERE id=$1",[cp]))?.status).toBe("entregue");
+  const d=await com.dadosComunicacao(comercial,"2027");expect(d.conteudos.find(x=>x.id===conteudo)?.status).toBe("publicado");expect(JSON.stringify(d)).not.toContain("valor_total");
+  await expect(com.dadosComunicacao(fin,"2027")).rejects.toThrow();
+ });
+ it("relatórios e assistente usam somente o escopo da sessão",async()=>{
+  const p=await r.relatorioClube(pres,"2027");expect(p.secoes.some(x=>x.id==="rh")).toBe(true);expect(p.secoes.filter(x=>x.indisponivel).map(x=>x.id)).toEqual([]);
+  const c=await r.relatorioClube(cozinha,"2027");expect(c.secoes.some(x=>x.id==="alojamento")).toBe(true);expect(c.secoes.some(x=>["financeiro","rh","comunicacao"].includes(x.id))).toBe(false);
+  expect((await ai.consultarInteligencia(cozinha,"Qual o resultado financeiro de 2027?")).secoes).toHaveLength(0);
+  expect((await ai.consultarInteligencia(pres,"Qual a lotação do alojamento?")).secoes[0]?.id).toBe("alojamento");
+  expect((await ai.consultarInteligencia(pres,"Abrir pedido de compra")).atalho?.href).toBe("/compras/pedidos/novo");
+ });
+});
