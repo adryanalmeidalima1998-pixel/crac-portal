@@ -1,4 +1,5 @@
 import "server-only";
+import { verificarPedidoFonte } from "../finance/fontes";
 import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { z } from "zod";
@@ -129,6 +130,17 @@ export async function registrarRecebimento(u: Usuario, d: RecebimentoEntrada) {
     }));
     if (erro) throw new ErroCompras(erro);
 
+    // Pedido classificado mantém natureza/valor aprovado; recebimentos parciais ocupam a mesma reserva.
+    const rs=(await c.query("SELECT r.id,k.natureza_id FROM fin_fonte_rateios r JOIN fin_rubricas k ON k.id=r.rubrica_id WHERE r.pedido_id=$1",[p.id])).rows;
+    if(rs.length){
+      await verificarPedidoFonte(c,p.id);
+      const padrao=(await c.query("SELECT natureza_padrao_id n FROM cmp_parametros WHERE id")).rows[0]?.n;
+      if(rs.some(x=>x.natureza_id!==(d.natureza_id??padrao)))throw new ErroCompras("Natureza da nota incompatível com o rateio aprovado.");
+      const anterior=(await c.query("SELECT COALESCE(sum(df.valor_total),0)::text total FROM fin_documentos_fiscais df WHERE df.id IN(SELECT documento_fiscal_id FROM cmp_recebimentos WHERE pedido_id=$1 AND status='confirmado')",[p.id])).rows[0].total;
+      const completos=[...itensPed.values()].every(x=>mil(x.qtd_recebida+(linhas.find(l=>l.pedido_item_id===x.id)?.quantidade??0))===mil(x.quantidade));
+      const total=Math.round((Number(anterior)+d.documento.valor_total)*100),aprovado=Math.round(p.total*100);
+      if(total>aprovado||completos&&total!==aprovado)throw new ErroCompras("Recebimento diverge do valor rateado. Regularize antes de confirmar.");
+    }
     // Documento fiscal e título (um conjunto de parcelas por documento).
     const doc = await documentoTravado(c, u, p.entidade_id, p.fornecedor_id, d.documento);
     let titulo: string | null = null;
@@ -179,7 +191,7 @@ export async function registrarRecebimento(u: Usuario, d: RecebimentoEntrada) {
           "SELECT id, controla_lote, controla_validade, unidade FROM est_itens WHERE id = $1 AND ativo", [itemId])).rows[0];
         if (!it) throw new ErroCompras(`Item ${x.ordem}: item do catálogo inativo ou inexistente.`);
         if (!l.local_id) throw new ErroCompras(`Item ${x.ordem}: escolha o local de entrada.`);
-        if (!(await c.query("SELECT 1 FROM est_locais WHERE id = $1 AND ativo", [l.local_id])).rowCount) throw new ErroCompras(`Item ${x.ordem}: local inativo.`);
+        if (!(await c.query("SELECT 1 FROM est_locais WHERE id = $1 AND ativo AND entidade_id=$2", [l.local_id,p.entidade_id])).rowCount) throw new ErroCompras(`Item ${x.ordem}: local inativo.`);
         const e = conferirLoteValidade(it, l.lote, l.validade, hoje, true);
         if (e) throw new ErroCompras(`Item ${x.ordem}: ${e}`);
         // Mesma unidade no pedido e no estoque: fator 1. Unidades diferentes (ex.: caixa x unidade): vale o fator informado.

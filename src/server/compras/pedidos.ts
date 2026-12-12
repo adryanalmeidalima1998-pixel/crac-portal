@@ -1,4 +1,5 @@
 import "server-only";
+import { verificarPedidoFonte } from "../finance/fontes";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { one, query, transaction } from "../db";
@@ -302,6 +303,7 @@ export async function aprovarPedido(u: Usuario, id: string, observacao: string |
     const x = podeExecutarPedido("aprovar", u, p, await alcadasAtivas("pedido"), podeComprar(u));
     if (!x.ok) throw new ErroCompras(x.motivo);
     await conferirRegras(c, id);
+    await verificarPedidoFonte(c,id);
     const itens = (await c.query<{ requisicao_item_id: string | null; quantidade: number; descricao: string; unidade: string }>(
       "SELECT requisicao_item_id, quantidade::float quantidade, descricao, unidade FROM cmp_pedido_itens WHERE pedido_id = $1", [id])).rows;
     const ent = (await c.query<{ e: string }>("SELECT entidade_id e FROM cmp_pedidos WHERE id = $1", [id])).rows[0].e;

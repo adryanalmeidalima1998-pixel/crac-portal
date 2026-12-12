@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { usuarioAtual } from "../auth";
 import {
-  CentroForm, definirAcessoEntidade, EntidadeForm, ErroCadastro, importarContrapartes, NaturezaForm, ParceiroForm, resolverPendencia,
+  CentroForm, DecisaoFormal, definirAcessoEntidade, EntidadeForm, ErroCadastro, importarContrapartes, NaturezaForm, ParceiroForm, resolverPendencia,
   salvarCentro, salvarEntidade, salvarNatureza, salvarParceiro,
 } from "../cadastros";
 
@@ -48,7 +48,7 @@ export async function importarContrapartesAction(_: Estado): Promise<Estado> {
 
 export async function salvarEntidadeAction(_: Estado, form: FormData): Promise<Estado> {
   try {
-    const parsed = EntidadeForm.safeParse({ ...Object.fromEntries(form), ativa: form.get("id") ? marcado(form, "ativa") : true });
+    const parsed = EntidadeForm.safeParse({ ...Object.fromEntries(form), ativa: marcado(form, "ativa"), confirmar: marcado(form,"confirmar") });
     if (!parsed.success) return { erro: parsed.error.issues[0]?.message ?? "Confira os campos." };
     await salvarEntidade(await eu(), parsed.data);
     revalidatePath("/", "layout");
@@ -90,7 +90,9 @@ export async function salvarNaturezaAction(_: Estado, form: FormData): Promise<E
 
 export async function resolverPendenciaAction(_: Estado, form: FormData): Promise<Estado> {
   try {
-    await resolverPendencia(await eu(), String(form.get("chave")), String(form.get("resolucao") ?? ""));
+    const formal=form.has("versao")?DecisaoFormal.safeParse(Object.fromEntries(form)):null;
+    if(formal&&!formal.success)return {erro:formal.error.issues[0].message};
+    await resolverPendencia(await eu(), String(form.get("chave")), String(form.get("resolucao") ?? ""),formal?.success?formal.data:undefined);
     revalidatePath("/", "layout");
     return { ok: "Decisão registrada." };
   } catch (e) {

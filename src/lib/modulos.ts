@@ -63,6 +63,8 @@ export const MODULOS: Modulo[] = [
         { href: "/relatorios", label: "Relatórios", icone: "relatorios" },
       ] },
       { label: "Contas", telas: [
+        {href:"/financeiro/contas",label:"Contas bancárias",icone:"receber",acao:{recurso:"fin.gerencial",acao:"ver"}},
+        {href:"/financeiro/fontes",label:"Fontes e termos de fomento",icone:"orcamento",acao:{recurso:"fin.gerencial",acao:"ver"}},
         { href: "/financeiro/contas-a-pagar", label: "Contas a pagar", icone: "pagar" },
         { href: "/financeiro/contas-a-receber", label: "Contas a receber", icone: "receber" },
         { href: "/financeiro/parceiros", label: "Parceiros", icone: "parceiros", acao: { recurso: "cad.parceiros", acao: "ver" } },

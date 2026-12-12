@@ -1,3 +1,5 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
+import { redirect as redirecionarLegado } from "next/navigation";
 import { SeletorTemporada } from "@/components/temporada-financeira";
 import { temporadaFinanceira } from "@/server/finance/temporadas";
 import Link from "next/link";
@@ -10,6 +12,7 @@ export const metadata = { title: "Planejamento da temporada" };
 
 export default async function Planejamento({ searchParams }: { searchParams: Promise<{ temporada?: string }> }) {
   const u = await exigirUsuario();
+  if(!await podeLegado(u))redirecionarLegado("/financeiro/executivo");
   const temporada = await temporadaFinanceira(await searchParams);
   const { itens, bicho } = await plano(temporada.ano);
   return (

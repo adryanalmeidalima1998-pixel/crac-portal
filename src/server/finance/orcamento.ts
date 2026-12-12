@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { one, query, transaction } from "../db";
 import type { Usuario } from "../auth";
+import { idsEntidades } from "../entidades";
 import { exigirGerencial, ErroGerencial } from "./gerencial";
 import { lerCsvExtrato, lerOfx, sugerirConciliacao, type LinhaExtrato } from "@/lib/finance/gerencial";
 
@@ -25,6 +26,7 @@ const auditar = (c: { query: (s: string, p: unknown[]) => Promise<unknown> }, u:
 export async function orcar(u: Usuario, entrada: z.input<typeof LinhaOrcada>) {
   exigirGerencial(u, "orcar");
   const d = LinhaOrcada.parse(entrada);
+  if(!(await idsEntidades(u)).includes(d.entidade_id))throw new ErroGerencial("Entidade fora do acesso.");
   if (d.ate < d.de) throw new ErroGerencial("O mês final vem antes do inicial.");
   const meses: string[] = [];
   for (let x = new Date(`${d.de}T12:00:00Z`); x.toISOString().slice(0, 10) <= d.ate; x.setUTCMonth(x.getUTCMonth() + 1)) meses.push(x.toISOString().slice(0, 7) + "-01");
@@ -67,8 +69,8 @@ export async function historicoOrcamento(u: Usuario, f: { de: string; ate: strin
     `SELECT h.competencia::text competencia, COALESCE(cc.codigo || ' · ', '') || cc.nome centro, n.nome natureza, h.valor_anterior::float valor_anterior, h.valor_novo::float valor_novo,
             us.nome usuario, to_char(h.criado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') criado_em, h.motivo
      FROM fin_orcamento_historico h JOIN centros_custo cc ON cc.id = h.centro_custo_id JOIN categorias n ON n.id = h.natureza_id LEFT JOIN usuarios us ON us.id = h.usuario_id
-     WHERE h.competencia BETWEEN date_trunc('month', $1::date)::date AND $2::date
-     ORDER BY h.id DESC LIMIT $3`, [f.de, f.ate, limite]);
+     WHERE h.competencia BETWEEN date_trunc('month', $1::date)::date AND $2::date AND h.entidade_id=ANY($4::uuid[])
+     ORDER BY h.id DESC LIMIT $3`, [f.de, f.ate, limite,await idsEntidades(u)]);
 }
 
 // ---------------------------------------------------------------- folha e custos
@@ -102,9 +104,15 @@ export async function custoPessoalAgregado(de: string, ate: string) {
 
 // ---------------------------------------------------------------- conciliação bancária
 
+async function acessoConta(u:Usuario,id:string){
+ const e=await one<{entidade_id:string|null}>("SELECT entidade_id FROM contas WHERE id=$1",[id]);
+ if(!e||(e.entidade_id?!(await idsEntidades(u)).includes(e.entidade_id):u.perfil!=="admin"))throw new ErroGerencial("Conta fora do seu acesso.");
+}
+async function acessoExtrato(u:Usuario,id:string){const l=await one<{conta_id:string}>("SELECT conta_id FROM fin_extrato_linhas WHERE id=$1",[id]);if(!l)throw new ErroGerencial("Linha não encontrada.");await acessoConta(u,l.conta_id);}
 export async function importarExtrato(u: Usuario, contaId: string, arquivoNome: string, texto: string) {
   exigirGerencial(u, "conciliar");
   uuid.parse(contaId);
+  await acessoConta(u,contaId);
   if (texto.length > 5_000_000) throw new ErroGerencial("Arquivo grande demais (máximo 5 MB).");
   const conta = await one<{ id: string }>("SELECT id FROM contas WHERE id = $1 AND ativo", [contaId]);
   if (!conta) throw new ErroGerencial("Conta bancária inexistente ou inativa.");
@@ -141,6 +149,7 @@ async function lancamentosLivres(contaId: string, de: string, ate: string) {
 export async function conciliarAutomatico(u: Usuario, contaId: string) {
   exigirGerencial(u, "conciliar");
   uuid.parse(contaId);
+  await acessoConta(u,contaId);
   const pend = await query<{ id: string; data: string; valor: number }>("SELECT id, data::text data, valor::float valor FROM fin_extrato_linhas WHERE conta_id = $1 AND situacao = 'pendente' ORDER BY data", [contaId]);
   if (!pend.length) return { conciliadas: 0 };
   const livres = await lancamentosLivres(contaId, pend[0].data, pend.at(-1)!.data);
@@ -159,7 +168,8 @@ export async function conciliarAutomatico(u: Usuario, contaId: string) {
 
 export async function conciliarManual(u: Usuario, linhaId: string, lancamentoId: string) {
   exigirGerencial(u, "conciliar");
-  uuid.parse(linhaId); uuid.parse(lancamentoId);
+  uuid.parse(linhaId);
+  await acessoExtrato(u,linhaId); uuid.parse(lancamentoId);
   return transaction(async (c) => {
     const l = (await c.query("SELECT conta_id, valor::float valor, situacao FROM fin_extrato_linhas WHERE id = $1 FOR UPDATE", [linhaId])).rows[0];
     if (!l) throw new ErroGerencial("Linha do extrato não encontrada.");
@@ -179,6 +189,7 @@ export async function conciliarManual(u: Usuario, linhaId: string, lancamentoId:
 export async function ignorarLinha(u: Usuario, linhaId: string, motivo: string) {
   exigirGerencial(u, "conciliar");
   uuid.parse(linhaId);
+  await acessoExtrato(u,linhaId);
   const m = motivo.trim();
   if (m.length < 3) throw new ErroGerencial("Diga por que a linha fica fora (ex.: tarifa já lançada no mês, transferência entre contas).");
   await transaction(async (c) => {
@@ -191,6 +202,7 @@ export async function ignorarLinha(u: Usuario, linhaId: string, motivo: string) 
 export async function desfazerLinha(u: Usuario, linhaId: string) {
   exigirGerencial(u, "conciliar");
   uuid.parse(linhaId);
+  await acessoExtrato(u,linhaId);
   await transaction(async (c) => {
     const ant = (await c.query("SELECT situacao, lancamento_id FROM fin_extrato_linhas WHERE id = $1 FOR UPDATE", [linhaId])).rows[0];
     if (!ant || ant.situacao === "pendente") throw new ErroGerencial("Nada a desfazer nessa linha.");
@@ -205,7 +217,7 @@ export async function painelConciliacao(u: Usuario, contaId: string | null) {
     `SELECT c.id, c.nome, c.banco,
             COUNT(x.id) FILTER (WHERE x.situacao = 'pendente')::int pendentes, COUNT(x.id) FILTER (WHERE x.situacao = 'conciliado')::int conciliadas,
             COUNT(x.id) FILTER (WHERE x.situacao = 'ignorado')::int ignoradas, MAX(x.data)::text ultimo
-     FROM contas c LEFT JOIN fin_extrato_linhas x ON x.conta_id = c.id WHERE c.ativo GROUP BY c.id ORDER BY c.nome`);
+     FROM contas c LEFT JOIN fin_extrato_linhas x ON x.conta_id = c.id WHERE c.ativo AND (c.entidade_id=ANY($1::uuid[]) OR c.entidade_id IS NULL AND $2) GROUP BY c.id ORDER BY c.nome`,[await idsEntidades(u),u.perfil==="admin"]);
   const conta = contas.find((c) => c.id === contaId) ?? contas[0] ?? null;
   if (!conta) return { contas, conta: null, linhas: [], livres: [] };
   const linhas = await query<{ id: string; data: string; valor: number; descricao: string; situacao: string; regra: string | null; motivo: string | null; lancamento_id: string | null; lanc_desc: string | null; lanc_doc: string | null }>(

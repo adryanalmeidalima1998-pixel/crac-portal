@@ -1,6 +1,7 @@
 import "server-only";
 import { query } from "../db";
 import type { Usuario } from "../auth";
+import { idsEntidades } from "../entidades";
 import { permite } from "@/lib/permissoes";
 import { compararOrcamento, fluxoMensal, ratear, type Estagio, type Movimento } from "@/lib/finance/gerencial";
 
@@ -57,13 +58,13 @@ export async function movimentos(f: { entidade?: string | null } = {}): Promise<
     // Lançamentos da planilha ou manuais (não os gerados por baixa de título).
     query<{ id: string; tipo: "receita" | "despesa"; descricao: string; documento: string | null; centro_custo_id: string | null; categoria_id: string | null;
       entidade_id: string | null; competencia: string | null; vencimento: string | null; pagamento: string | null; valor: number; situacao: string }>(
-      `SELECT l.id, l.tipo, l.descricao, l.documento, l.centro_custo_id, l.categoria_id, c.entidade_id, l.competencia::text competencia, l.vencimento::text vencimento,
+      `SELECT l.id, l.tipo, l.descricao, l.documento, l.centro_custo_id, l.categoria_id, sc.entidade_id, l.competencia::text competencia, l.vencimento::text vencimento,
               l.pagamento::text pagamento, l.valor::float valor, l.situacao
-       FROM lancamentos l LEFT JOIN contas c ON c.id = l.conta_id WHERE l.origem IS NULL AND l.situacao IN ('realizado', 'previsto')`),
+       FROM lancamentos l JOIN fin_lancamentos_escopo sc ON sc.id=l.id WHERE l.origem IS NULL AND l.situacao IN ('realizado', 'previsto')`),
     query<{ id: string }>("SELECT id FROM entidades WHERE nome_curto = 'CRAC' LIMIT 1"),
   ]);
   const natPed = natPadrao[0]?.n ?? null;
-  const crac = entPadrao[0]?.id ?? null;
+  // Histórico sem titularidade permanece sem entidade; não atribuir pelo nome.
   const pesos = new Map<string, Peso[]>();
   for (const r of rateios) pesos.set(r.pedido_id, [...(pesos.get(r.pedido_id) ?? []), { chave: r.centro_custo_id, peso: r.valor }]);
   const out: Movimento[] = [];
@@ -88,7 +89,7 @@ export async function movimentos(f: { entidade?: string | null } = {}): Promise<
     const comp = l.competencia ?? l.pagamento ?? l.vencimento;
     if (!comp) continue;
     push({ estagio: (realizado ? "realizado" : "previsto") as Estagio, tipo: l.tipo, origem_tipo: "lancamento", origem_id: l.id, origem_numero: l.documento ?? "Lançamento",
-      descricao: l.descricao, entidade_id: l.entidade_id ?? crac, natureza_id: l.categoria_id, competencia: mesDe(comp), data_fluxo: realizado ? l.pagamento : l.vencimento,
+      descricao: l.descricao, entidade_id: l.entidade_id, natureza_id: l.categoria_id, competencia: mesDe(comp), data_fluxo: realizado ? l.pagamento : l.vencimento,
       href: `/lancamentos/${l.id}` }, l.valor, l.centro_custo_id, null);
   }
   return f.entidade ? out.filter((m) => m.entidade_id === f.entidade) : out;
@@ -100,12 +101,13 @@ const naCompetencia = (f: FiltroGerencial) => (m: { competencia: string }) => m.
 /** Orçado x comprometido x realizado (despesas) por centro de custo e natureza no período de competência. */
 export async function orcamentoComparado(u: Usuario, f: FiltroGerencial, porMes = false) {
   exigirGerencial(u, "ver");
+  const ents=await idsEntidades(u); if(f.entidade&&!ents.includes(f.entidade))throw new ErroGerencial("Entidade fora do seu acesso.");
   const [movs, orc, nomes] = await Promise.all([
-    movimentos({ entidade: f.entidade }),
+    movimentos({ entidade: f.entidade }).then(ms=>ms.filter(m=>m.entidade_id?ents.includes(m.entidade_id):u.perfil==="admin"&&!f.entidade)),
     query<{ centro_custo_id: string; natureza_id: string; competencia: string; valor: number }>(
       `SELECT centro_custo_id, natureza_id, competencia::text competencia, valor::float valor FROM fin_orcamento
-       WHERE competencia BETWEEN $1 AND $2 AND ($3::uuid IS NULL OR entidade_id = $3::uuid) AND ($4::uuid IS NULL OR centro_custo_id = $4::uuid)`,
-      [mesDe(f.de), mesDe(f.ate), f.entidade ?? null, f.centro ?? null]),
+       WHERE competencia BETWEEN $1 AND $2 AND ($3::uuid IS NULL OR entidade_id = $3::uuid) AND ($4::uuid IS NULL OR centro_custo_id = $4::uuid) AND entidade_id=ANY($5::uuid[])`,
+      [mesDe(f.de), mesDe(f.ate), f.entidade ?? null, f.centro ?? null,ents]),
     nomesCadastro(),
   ]);
   const sel = movs.filter(naCompetencia(f)).filter((m) => !f.centro || m.centro_custo_id === f.centro);
@@ -119,7 +121,8 @@ export async function orcamentoComparado(u: Usuario, f: FiltroGerencial, porMes 
 /** As origens que compõem uma linha do orçamento (para rastrear o valor até o pedido, a nota, o título ou a baixa). */
 export async function origensDaLinha(u: Usuario, f: FiltroGerencial & { natureza?: string | null; competencia?: string | null }) {
   exigirGerencial(u, "ver");
-  const movs = (await movimentos({ entidade: f.entidade })).filter(naCompetencia(f))
+  const ents=await idsEntidades(u);if(f.entidade&&!ents.includes(f.entidade))throw new ErroGerencial("Entidade fora do seu acesso.");
+  const movs = (await movimentos({ entidade: f.entidade })).filter(m=>m.entidade_id?ents.includes(m.entidade_id):u.perfil==="admin"&&!f.entidade).filter(naCompetencia(f))
     .filter((m) => m.tipo === "despesa" && (!f.centro || m.centro_custo_id === f.centro) && (f.natureza === undefined || (m.natureza_id ?? "") === (f.natureza ?? ""))
       && (!f.competencia || m.competencia === mesDe(f.competencia)));
   return movs.sort((a, b) => a.estagio.localeCompare(b.estagio) || a.competencia.localeCompare(b.competencia) || a.origem_numero.localeCompare(b.origem_numero));
@@ -128,15 +131,17 @@ export async function origensDaLinha(u: Usuario, f: FiltroGerencial & { natureza
 /** Fluxo de caixa: realizado pela data de pagamento/recebimento; previsto pelo vencimento do que está em aberto. */
 export async function fluxoCaixa(u: Usuario, f: FiltroGerencial, hoje: string) {
   exigirGerencial(u, "ver");
-  const movs = (await movimentos({ entidade: f.entidade })).filter((m) => !f.centro || m.centro_custo_id === f.centro);
+  const ents=await idsEntidades(u);if(f.entidade&&!ents.includes(f.entidade))throw new ErroGerencial("Entidade fora do seu acesso.");
+  const movs = (await movimentos({ entidade: f.entidade })).filter(m=>m.entidade_id?ents.includes(m.entidade_id):u.perfil==="admin"&&!f.entidade).filter((m) => !f.centro || m.centro_custo_id === f.centro);
   const meses: string[] = [];
   for (let d = new Date(`${mesDe(f.de)}T12:00:00Z`); d.toISOString().slice(0, 7) <= f.ate.slice(0, 7); d.setUTCMonth(d.getUTCMonth() + 1)) meses.push(d.toISOString().slice(0, 7));
   // Saldo inicial: saldo das contas mais o realizado antes do período (todas as origens).
-  const [ini] = await query<{ s: number }>(
-    `SELECT ((SELECT COALESCE(SUM(saldo_inicial), 0) FROM contas WHERE ativo AND ($2::uuid IS NULL OR entidade_id IS NULL OR entidade_id = $2::uuid))
-      + COALESCE((SELECT SUM(CASE WHEN tipo = 'receita' THEN valor ELSE -valor END) FROM lancamentos WHERE situacao = 'realizado' AND pagamento < $1), 0))::float s`,
-    [mesDe(f.de), f.entidade ?? null]);
-  const usaSaldo = !f.centro;
+  const [ini] = await query<{ s: number; confirmado: boolean }>(
+    `SELECT ((SELECT COALESCE(SUM(saldo_inicial), 0) FROM contas WHERE ativo AND entidade_id=ANY($3::uuid[]) AND ($2::uuid IS NULL OR entidade_id = $2::uuid) AND saldo_validado AND data_saldo_inicial < $1::date)
+      + COALESCE((SELECT SUM(CASE WHEN l.tipo = 'receita' THEN l.valor ELSE -l.valor END) FROM lancamentos l JOIN fin_lancamentos_escopo sc ON sc.id=l.id LEFT JOIN contas c ON c.id=l.conta_id WHERE l.situacao = 'realizado' AND l.pagamento < $1 AND sc.entidade_id=ANY($3::uuid[]) AND ($2::uuid IS NULL OR sc.entidade_id=$2) AND (c.data_saldo_inicial IS NULL OR l.pagamento>=c.data_saldo_inicial)), 0))::float s,
+      (SELECT count(*)>0 AND bool_and(saldo_validado AND verificada_em IS NOT NULL AND COALESCE(data_saldo_inicial<$1::date,false)) FROM contas WHERE ativo AND entidade_id=ANY($3::uuid[]) AND ($2::uuid IS NULL OR entidade_id=$2)) confirmado`,
+    [mesDe(f.de), f.entidade ?? null,ents]);
+  const usaSaldo = !f.centro && ini.confirmado;
   const tabela = fluxoMensal(movs, meses, hoje, usaSaldo ? ini.s : 0);
   const semData = movs.filter((m) => (m.estagio === "pedido" || m.estagio === "sem_titulo"));
   return { meses: tabela, saldoInicial: usaSaldo ? ini.s : null, semData: { total: Math.round(semData.reduce((a, m) => a + m.valor, 0) * 100) / 100, itens: semData } };

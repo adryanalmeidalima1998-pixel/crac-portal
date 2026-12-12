@@ -1,3 +1,5 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
+import { redirect as redirecionarLegado } from "next/navigation";
 import { SeletorTemporada } from "@/components/temporada-financeira";
 import { temporadaFinanceira } from "@/server/finance/temporadas";
 import Link from "next/link";
@@ -14,6 +16,7 @@ export const metadata = { title: "Custos por centro" };
 
 export default async function Custos({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const u = await exigirUsuario();
+  if(!await podeLegado(u))redirecionarLegado("/financeiro/executivo");
   if (!podeGerencial(u, "ver")) notFound();
   const sp = await searchParams;
   const temporada = await temporadaFinanceira(sp);

@@ -1,3 +1,5 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
+import { redirect as redirecionarLegado } from "next/navigation";
 import { SeletorTemporada } from "@/components/temporada-financeira";
 import { temporadaFinanceira } from "@/server/finance/temporadas";
 import { NovoMesForm } from "@/components/folha-forms";
@@ -9,7 +11,7 @@ import { resumoMeses } from "@/server/folha/consultas";
 export const metadata = { title: "Abrir mês" };
 
 export default async function NovoMes({ searchParams }: { searchParams: Promise<{ temporada?: string }> }) {
-  await exigirUsuario("editar");
+  if(!await podeLegado(await exigirUsuario("editar")))redirecionarLegado("/financeiro/executivo");
   const temporada = await temporadaFinanceira(await searchParams);
   const meses = (await resumoMeses(temporada.ano)).map((m) => m.competencia);
   const proximo = meses.length ? proximoMes(meses[meses.length - 1]) : temporada.mesPadrao;

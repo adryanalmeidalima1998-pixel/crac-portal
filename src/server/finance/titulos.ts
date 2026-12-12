@@ -4,6 +4,8 @@ import { z } from "zod";
 import { one, query, transaction } from "../db";
 import type { Usuario } from "../auth";
 import { idsEntidades } from "../entidades";
+import { prepararBaixaFonte } from "./fontes";
+import { ErroGerencial } from "./gerencial";
 import { proximoNumero } from "../numeracao";
 import { hojeBR } from "@/lib/periodo";
 import { permite, type Acao } from "@/lib/permissoes";
@@ -193,7 +195,7 @@ export async function inserirTitulo(c: PoolClient, u: Usuario, dados: NovoTitulo
   if (erro) throw new ErroFinanceiro(erro);
   const ok = await c.query(
     `SELECT (SELECT ativa FROM entidades WHERE id = $1) ent, (SELECT ativo FROM parceiros WHERE id = $2) par,
-            (SELECT tipo FROM categorias WHERE id = $3 AND ativo) nat, (SELECT ativo FROM centros_custo WHERE id = $4) cc`,
+            (SELECT tipo FROM categorias WHERE id = $3 AND ativo) nat, (SELECT ativo AND (entidade_id IS NULL OR entidade_id=$1) FROM centros_custo WHERE id = $4) cc`,
     [dados.entidade_id, dados.parceiro_id, dados.natureza_id, dados.centro_custo_id],
   );
   const r = ok.rows[0];
@@ -255,6 +257,8 @@ export async function alterarTitulo(u: Usuario, dados: z.infer<typeof AlterarTit
   if (!t) throw new ErroFinanceiro("Título não encontrado.");
   if (t.cancelado) throw new ErroFinanceiro("Título cancelado não pode ser alterado.");
   await transaction(async (c) => {
+    if((await c.query("SELECT 1 FROM fin_fonte_rateios WHERE titulo_id=$1",[dados.id])).rowCount&&(t.natureza_id!==dados.natureza_id||t.centro_custo_id!==dados.centro_custo_id||t.competencia!==dados.competencia))throw new ErroFinanceiro("Título classificado: não altere natureza, centro ou competência.");
+    if(!(await c.query("SELECT 1 FROM centros_custo WHERE id=$1 AND ativo AND (entidade_id IS NULL OR entidade_id=$2)",[dados.centro_custo_id,t.entidade_id])).rowCount)throw new ErroFinanceiro("Centro incompatível.");
     const nat = await c.query<{ tipo: string }>("SELECT tipo FROM categorias WHERE id = $1 AND ativo", [dados.natureza_id]);
     if (nat.rows[0]?.tipo !== NATUREZA_TIPO[t.tipo]) throw new ErroFinanceiro(`A natureza precisa ser de ${NATUREZA_TIPO[t.tipo]}.`);
     await c.query(
@@ -309,15 +313,16 @@ export async function baixarParcela(u: Usuario, dados: z.infer<typeof NovaBaixa>
     const caixa = valorCaixa(dados);
     if (!(caixa > 0)) throw new ErroFinanceiro("O desconto não pode zerar o valor da baixa.");
     if (dados.conta_id) {
-      const ct = await c.query<{ ok: boolean }>("SELECT (entidade_id IS NULL OR entidade_id = $2) ok FROM contas WHERE id = $1 AND ativo", [dados.conta_id, p.entidade_id]);
+      const ct = await c.query<{ ok: boolean }>("SELECT (entidade_id = $2 AND verificada_em IS NOT NULL) ok FROM contas WHERE id = $1 AND ativo", [dados.conta_id, p.entidade_id]);
       if (!ct.rows[0]?.ok) throw new ErroFinanceiro("Conta bancária inválida para esta entidade.");
     }
+    let rateio: {id:string;valor:number}[];try{rateio=await prepararBaixaFonte(c,p.titulo_id,dados.conta_id,dados.data_baixa,dados.valor,!!(dados.juros||dados.multa||dados.desconto));}catch(e){throw new ErroFinanceiro(e instanceof ErroGerencial||e instanceof Error?e.message:"Fonte inválida.");}
     const lanc = await c.query<{ id: string }>(
       `INSERT INTO lancamentos (tipo, descricao, categoria_id, centro_custo_id, conta_id, contraparte, documento, competencia, vencimento, pagamento,
-         valor, situacao, origem, criado_por)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10, 'realizado', 'baixa_titulo', $11) RETURNING id`,
+         valor, situacao, origem, criado_por,entidade_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10, 'realizado', 'baixa_titulo', $11,$12) RETURNING id`,
       [p.tipo === "pagar" ? "despesa" : "receita", `${p.numero} parc. ${p.parcela}: ${p.descricao}`.slice(0, 300), p.natureza_id, p.centro_custo_id,
-        dados.conta_id, p.parceiro, p.numero, p.competencia, dados.data_baixa, caixa, u.id],
+        dados.conta_id, p.parceiro, p.numero, p.competencia, dados.data_baixa, caixa, u.id,p.entidade_id],
     );
     const b = await c.query<{ id: string }>(
       `INSERT INTO fin_baixas (parcela_id, data_baixa, valor, juros, multa, desconto, conta_id, forma, observacao, lancamento_id, chave_envio, criado_por)
@@ -325,6 +330,7 @@ export async function baixarParcela(u: Usuario, dados: z.infer<typeof NovaBaixa>
       [dados.parcela_id, dados.data_baixa, dados.valor, dados.juros, dados.multa, dados.desconto, dados.conta_id, dados.forma, dados.observacao,
         lanc.rows[0].id, dados.chave_envio, u.id],
     );
+    for(const r of rateio)await c.query("INSERT INTO fin_fonte_baixas(baixa_id,rateio_id,valor) VALUES($1,$2,$3)",[b.rows[0].id,r.id,r.valor/100]);
     await c.query("UPDATE lancamentos SET origem_id = $2 WHERE id = $1", [lanc.rows[0].id, b.rows[0].id]);
     await auditar(c, u, "titulo.baixar", p.numero, { titulo: p.titulo_id, parcela: p.parcela, baixa: b.rows[0].id, valor: dados.valor, caixa, data: dados.data_baixa });
     return { id: b.rows[0].id, titulo_id: p.titulo_id, repetido: false };
@@ -347,6 +353,7 @@ export async function estornarBaixa(u: Usuario, baixaId: string, motivo: string)
     const b = r.rows[0];
     if (!b || !ents.includes(b.entidade_id)) throw new ErroFinanceiro("Baixa não encontrada.");
     if (b.estornada) throw new ErroFinanceiro("Esta baixa já foi estornada.");
+    await c.query("SELECT f.id FROM fin_fontes f WHERE f.id IN(SELECT r.fonte_id FROM fin_fonte_baixas x JOIN fin_fonte_rateios r ON r.id=x.rateio_id WHERE x.baixa_id=$1) ORDER BY f.id FOR UPDATE",[baixaId]);
     await c.query("UPDATE fin_baixas SET estornada_em = now(), estornada_por = $2, motivo_estorno = $3 WHERE id = $1", [baixaId, u.id, m.slice(0, 500)]);
     if (b.lancamento_id) await c.query("UPDATE lancamentos SET situacao = 'cancelado', atualizado_em = now() WHERE id = $1", [b.lancamento_id]);
     await auditar(c, u, "titulo.estornar", b.numero, { titulo: b.titulo_id, baixa: baixaId, motivo: m });
