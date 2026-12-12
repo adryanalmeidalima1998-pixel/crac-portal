@@ -1,3 +1,5 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
+import { redirect as redirecionarLegado } from "next/navigation";
 import { temporadaFinanceira } from "@/server/finance/temporadas";
 import { Importador } from "@/components/importador";
 import { PageHead } from "@/components/ui";
@@ -6,7 +8,7 @@ import { exigirUsuario } from "@/server/auth";
 export const metadata = { title: "Importar planilha" };
 
 export default async function ImportarPage({ searchParams }: { searchParams: Promise<{ temporada?: string }> }) {
-  await exigirUsuario("editar");
+  if(!await podeLegado(await exigirUsuario("editar")))redirecionarLegado("/financeiro/executivo");
   const sp = await searchParams;
   const { ano, anos, atual } = await temporadaFinanceira(sp);
   return (

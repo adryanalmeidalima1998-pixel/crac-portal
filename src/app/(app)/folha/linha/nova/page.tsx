@@ -1,3 +1,5 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
+import { redirect as redirecionarLegado } from "next/navigation";
 import { redirect } from "next/navigation";
 import { atletasParaFolha } from "@/server/folha/atletas";
 import { LinhaForm } from "@/components/folha-forms";
@@ -11,6 +13,7 @@ export const metadata = { title: "Nova linha da folha" };
 
 export default async function NovaLinha({ searchParams }: { searchParams: Promise<{ mes?: string; grupo?: string; atleta?:string }> }) {
   const u=await exigirUsuario("editar");
+  if(!await podeLegado(u))redirecionarLegado("/financeiro/executivo");
   const sp = await searchParams;
   const mes = (await resumoMeses()).find((m) => m.competencia === sp.mes);
   if (!mes || mes.fechado) redirect("/folha");

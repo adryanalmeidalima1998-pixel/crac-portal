@@ -49,7 +49,7 @@ export default async function Fluxo({ searchParams }: { searchParams: Promise<Re
             ))}
           </tbody>
         </table>
-        {f.centro && <p className="small muted" style={{ marginTop: 8 }}>Filtrado por centro de custo: o saldo mostra só o movimento do centro, sem o saldo das contas.</p>}
+        {fx.saldoInicial===null && <p className="alert alert-info">{f.centro?"Filtro por centro: valores representam somente o movimento acumulado do centro.":"Saldo bancário inicial não confirmado para todo o escopo. As colunas de saldo e o gráfico representam apenas movimento acumulado, não disponibilidade bancária."}</p>}
       </div>
       {fx.semData.itens.length > 0 && (
         <div className="card table-wrap">

@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { one, query } from "../db";
+import { idsEntidades } from "../entidades";
 import { registrar, type Usuario } from "../auth";
 
 export type FiltroLanc = {
@@ -83,6 +84,9 @@ export const LancamentoForm = z
   .refine((d) => d.situacao !== "realizado" || d.pagamento, { message: "Informe a data do pagamento", path: ["pagamento"] });
 
 export async function salvar(u: Usuario, id: string | null, dados: z.infer<typeof LancamentoForm>) {
+  if(id){const antigo=await one("SELECT l.origem,EXISTS(SELECT 1 FROM fin_fonte_rateios r WHERE r.lancamento_id=l.id) classificado FROM lancamentos l WHERE l.id=$1",[id]);if(!antigo||antigo.origem||antigo.classificado)throw new Error("Lançamento vinculado: corrija no processo de origem.");}
+  if(dados.conta_id){const c=await one<{entidade_id:string|null;finalidade:string|null}>("SELECT entidade_id,finalidade FROM contas WHERE id=$1 AND ativo AND verificada_em IS NOT NULL",[dados.conta_id]);if(!c||!c.entidade_id||!(await idsEntidades(u)).includes(c.entidade_id)||c.finalidade==="fomento")throw new Error("Conta inválida: recursos de fomento exigem título e classificação de fonte.");}
+
   const d = { ...dados, pagamento: dados.situacao === "realizado" ? dados.pagamento : null };
   const vals = [d.tipo, d.descricao, d.categoria_id, d.centro_custo_id, d.conta_id, d.contraparte, d.documento, d.competencia, d.vencimento, d.pagamento, d.valor, d.situacao, d.observacoes];
   if (id) {
@@ -106,21 +110,21 @@ export async function salvar(u: Usuario, id: string | null, dados: z.infer<typeo
 
 export async function darBaixa(u: Usuario, id: string, pagamento: string) {
   if (!uuid(id) || !dt(pagamento)) throw new Error("Dados inválidos");
-  await query("UPDATE lancamentos SET situacao='realizado', pagamento=$2, atualizado_em=now() WHERE id=$1 AND situacao='previsto'", [id, pagamento]);
+  await query("UPDATE lancamentos SET situacao='realizado', pagamento=$2, atualizado_em=now() WHERE id=$1 AND situacao='previsto' AND origem IS NULL AND NOT EXISTS(SELECT 1 FROM fin_fonte_rateios r WHERE r.lancamento_id=lancamentos.id) AND NOT EXISTS(SELECT 1 FROM contas c WHERE c.id=lancamentos.conta_id AND c.finalidade='fomento')", [id, pagamento]);
   await registrar(u.id, "lancamento.baixa", id, { pagamento });
 }
 
 export async function excluir(u: Usuario, id: string) {
   if (!uuid(id)) throw new Error("Lançamento inválido");
-  const r = await one<{ descricao: string; valor: string }>("DELETE FROM lancamentos WHERE id=$1 RETURNING descricao, valor", [id]);
-  if (r) await registrar(u.id, "lancamento.excluido", id, r);
+  const r = await one<{ descricao: string; valor: string }>("UPDATE lancamentos SET situacao='cancelado',atualizado_em=now() WHERE id=$1 AND origem IS NULL AND NOT EXISTS(SELECT 1 FROM fin_fonte_rateios r WHERE r.lancamento_id=lancamentos.id) AND NOT EXISTS(SELECT 1 FROM fin_extrato_linhas x WHERE x.lancamento_id=lancamentos.id) RETURNING descricao, valor", [id]);
+  if (r) await registrar(u.id, "lancamento.cancelado", id, r);
 }
 
 export async function opcoes() {
   const [categorias, centros, contas] = await Promise.all([
     query<{ id: string; nome: string; tipo: string }>("SELECT id, nome, tipo FROM categorias ORDER BY tipo, nome"),
     query<{ id: string; nome: string }>("SELECT id, nome FROM centros_custo ORDER BY nome"),
-    query<{ id: string; nome: string }>("SELECT id, nome FROM contas WHERE ativo ORDER BY nome"),
+    query<{ id: string; nome: string }>("SELECT id, nome FROM contas WHERE ativo AND verificada_em IS NOT NULL AND finalidade IS DISTINCT FROM 'fomento' ORDER BY nome"),
   ]);
   return { categorias, centros, contas };
 }

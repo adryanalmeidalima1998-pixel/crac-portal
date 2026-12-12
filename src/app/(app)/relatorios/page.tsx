@@ -1,3 +1,5 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
+import { redirect as redirecionarLegado } from "next/navigation";
 import { SeletorTemporada } from "@/components/temporada-financeira";
 import { temporadaFinanceira } from "@/server/finance/temporadas";
 import Link from "next/link";
@@ -10,7 +12,7 @@ import { plano, resumoMeses } from "@/server/folha/consultas";
 export const metadata = { title: "Relatórios" };
 
 export default async function Relatorios({ searchParams }: { searchParams: Promise<{ temporada?: string; de?: string; ate?: string }> }) {
-  await exigirUsuario();
+  if(!await podeLegado(await exigirUsuario()))redirecionarLegado("/financeiro/executivo");
   const temporada = await temporadaFinanceira(await searchParams);
   const { inicio, fim, periodo } = temporada;
   const [meses, pl, nomes] = await Promise.all([resumoMeses(temporada.ano), plano(temporada.ano), nomesCadastro()]);

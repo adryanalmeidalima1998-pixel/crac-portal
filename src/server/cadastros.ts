@@ -3,6 +3,8 @@ import { z } from "zod";
 import { one, query, transaction } from "./db";
 import type { Usuario } from "./auth";
 import { permite, type Acao, type Recurso } from "@/lib/permissoes";
+import { normalizarDocumento, formatoCNPJ, formatoCPF, cnpjValido } from "@/lib/documentos-fiscais";
+import { idsEntidades } from "./entidades";
 
 export class ErroCadastro extends Error {}
 export function exigirCadastro(u: Usuario, recurso: Recurso, acao: Acao) {
@@ -12,7 +14,7 @@ const auditar = (u: Usuario, acao: string, alvo: string, detalhes: object) =>
   query("INSERT INTO auditoria (usuario_id, acao, alvo, detalhes) VALUES ($1, $2, $3, $4)", [u.id, acao, alvo, JSON.stringify(detalhes)]);
 
 const texto = (max: number) => z.string().trim().max(max).optional().transform((v) => v || null);
-const digitos = (v?: string | null) => (v ?? "").replace(/\D/g, "");
+
 
 // ---------------------------------------------------------------- parceiros
 
@@ -57,7 +59,7 @@ export const ParceiroForm = z.object({
   tipo_pessoa: z.enum(["PF", "PJ"]),
   nome: z.string().trim().min(2, "Informe o nome.").max(160),
   nome_fantasia: texto(160),
-  documento: z.string().optional().transform((v) => digitos(v) || null),
+  documento: z.string().optional().transform((v) => normalizarDocumento(v) || null),
   papeis: z.array(z.enum(["fornecedor", "cliente", "patrocinador", "atleta", "funcionario", "locatario", "outro"])).min(1, "Marque ao menos um papel."),
   email: texto(160),
   telefone: texto(40),
@@ -66,8 +68,8 @@ export const ParceiroForm = z.object({
   observacoes: texto(2000),
   ativo: z.coerce.boolean().default(true),
 }).superRefine((d, ctx) => {
-  if (d.documento && d.tipo_pessoa === "PF" && d.documento.length !== 11) ctx.addIssue({ code: "custom", message: "CPF precisa de 11 dígitos." });
-  if (d.documento && d.tipo_pessoa === "PJ" && d.documento.length !== 14) ctx.addIssue({ code: "custom", message: "CNPJ precisa de 14 dígitos." });
+  if (d.documento && d.tipo_pessoa === "PF" && !formatoCPF(d.documento)) ctx.addIssue({ code: "custom", message: "CPF precisa de 11 dígitos." });
+  if (d.documento && d.tipo_pessoa === "PJ" && !formatoCNPJ(d.documento)) ctx.addIssue({ code: "custom", message: "CNPJ precisa de 12 caracteres e 2 dígitos verificadores." });
 });
 
 export async function salvarParceiro(u: Usuario, d: z.infer<typeof ParceiroForm>) {
@@ -117,11 +119,11 @@ export async function importarContrapartes(u: Usuario) {
 
 export async function listarEntidades(u: Usuario) {
   exigirCadastro(u, "cad.entidades", "ver");
-  return query<{ id: string; nome: string; nome_curto: string; tipo: string; cnpj: string | null; ativa: boolean; observacoes: string | null; usuarios: number; titulos: number }>(
-    `SELECT e.id, e.nome, e.nome_curto, e.tipo, e.cnpj, e.ativa, e.observacoes,
+  return query<{ id: string; nome: string; nome_curto: string; tipo: string; cnpj: string | null; ativa: boolean; observacoes: string | null; natureza_juridica:string|null; endereco:string|null; representante:string|null; usuarios: number; titulos: number }>(
+    `SELECT e.id, e.nome, e.nome_curto, e.tipo, e.cnpj, e.ativa, e.observacoes,e.natureza_juridica,e.endereco,e.representante,
             (SELECT COUNT(*) FROM usuario_entidades ue WHERE ue.entidade_id = e.id)::int usuarios,
             (SELECT COUNT(*) FROM fin_titulos t WHERE t.entidade_id = e.id)::int titulos
-     FROM entidades e ORDER BY e.nome_curto`,
+     FROM entidades e WHERE e.id=ANY($1::uuid[]) ORDER BY e.nome_curto`,[await idsEntidades(u)],
   );
 }
 
@@ -130,20 +132,29 @@ export const EntidadeForm = z.object({
   nome: z.string().trim().min(2).max(120),
   nome_curto: z.string().trim().min(2).max(30),
   tipo: z.enum(["clube", "propriedades", "outra"]),
-  cnpj: z.string().optional().transform((v) => digitos(v) || null).refine((v) => !v || v.length === 14, "CNPJ precisa de 14 dígitos."),
+  cnpj: z.string().optional().transform((v) => normalizarDocumento(v) || null).refine((v) => !v || formatoCNPJ(v), "CNPJ precisa de 12 caracteres e 2 dígitos verificadores."),
   observacoes: texto(1000),
+  natureza_juridica:z.enum(["associacao","saf","empresa","outra"]).optional().or(z.literal("")).transform(v=>v||null),
+  endereco:texto(300),representante:texto(160),
+  confirmar:z.boolean().default(false),
   ativa: z.coerce.boolean().default(true),
 });
 
 export async function salvarEntidade(u: Usuario, d: z.infer<typeof EntidadeForm>) {
   exigirCadastro(u, "cad.entidades", d.id ? "alterar" : "incluir");
   try {
-    if (d.id) {
-      await query("UPDATE entidades SET nome=$2, nome_curto=$3, tipo=$4, cnpj=$5, observacoes=$6, ativa=$7 WHERE id=$1", [d.id, d.nome, d.nome_curto, d.tipo, d.cnpj, d.observacoes, d.ativa]);
-    } else {
-      await query("INSERT INTO entidades (nome, nome_curto, tipo, cnpj, observacoes) VALUES ($1,$2,$3,$4,$5)", [d.nome, d.nome_curto, d.tipo, d.cnpj, d.observacoes]);
-    }
-    await auditar(u, d.id ? "entidade.alterar" : "entidade.incluir", d.nome_curto, { cnpj: d.cnpj ? "informado" : "vazio", tipo: d.tipo });
+    await transaction(async c=>{
+      const anterior=d.id?(await c.query("SELECT cnpj,ativa,confirmada_em FROM entidades WHERE id=$1 FOR UPDATE",[d.id])).rows[0]:null;
+      if(d.id&&!anterior)throw new ErroCadastro("Entidade não encontrada.");
+      const conf=d.confirmar&&!!d.cnpj&&cnpjValido(d.cnpj)&&!!d.natureza_juridica;
+      if(d.confirmar&&!conf)throw new ErroCadastro("Confirme CNPJ válido e natureza jurídica.");
+      const identidadeMudou=!anterior||anterior.cnpj!==d.cnpj;
+      if(d.ativa&&(!anterior?.ativa||identidadeMudou)&&!conf)throw new ErroCadastro("Confirme a identidade fiscal antes de ativar.");
+      if(anterior?.cnpj&&identidadeMudou&&(await c.query("SELECT 1 FROM fin_titulos WHERE entidade_id=$1 LIMIT 1",[d.id])).rowCount)throw new ErroCadastro("Entidade com histórico não pode trocar o CNPJ; crie outra entidade.");
+      const vals=[d.nome,d.nome_curto,d.tipo,d.cnpj,d.observacoes,d.ativa,d.natureza_juridica,d.endereco,d.representante,conf,u.id];
+      const result=d.id?await c.query("UPDATE entidades SET nome=$1,nome_curto=$2,tipo=$3,cnpj=$4,observacoes=$5,ativa=$6,natureza_juridica=$7,endereco=$8,representante=$9,confirmada_em=CASE WHEN $10 THEN now() WHEN cnpj IS DISTINCT FROM $4 THEN NULL ELSE confirmada_em END,confirmada_por=CASE WHEN $10 THEN $11::uuid WHEN cnpj IS DISTINCT FROM $4 THEN NULL ELSE confirmada_por END WHERE id=$12 RETURNING id",[...vals,d.id]):await c.query("INSERT INTO entidades(nome,nome_curto,tipo,cnpj,observacoes,ativa,natureza_juridica,endereco,representante,confirmada_em,confirmada_por) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,CASE WHEN $10 THEN now() END,CASE WHEN $10 THEN $11::uuid END) RETURNING id",vals);
+      await c.query("INSERT INTO auditoria(usuario_id,acao,alvo,detalhes) VALUES($1,$2,$3,$4)",[u.id,d.id?"entidade.alterar":"entidade.incluir",result.rows[0].id,JSON.stringify({cnpj:d.cnpj?"informado":"vazio",tipo:d.tipo,confirmada:conf})]);
+    });
   } catch (e) {
     if ((e as { code?: string }).code === "23505") throw new ErroCadastro("Já existe uma entidade com esse nome.");
     throw e;
@@ -166,7 +177,7 @@ export async function listarCentros(u: Usuario, inativos = false) {
   exigirCadastro(u, "cad.centros", "ver");
   return query<{ id: string; nome: string; codigo: string | null; ativo: boolean; entidade: string | null; entidade_id: string | null }>(
     `SELECT c.id, c.nome, c.codigo, c.ativo, e.nome_curto entidade, c.entidade_id FROM centros_custo c LEFT JOIN entidades e ON e.id = c.entidade_id
-     ${inativos ? "" : "WHERE c.ativo"} ORDER BY c.nome`,
+     WHERE (c.entidade_id IS NULL OR c.entidade_id=ANY($1::uuid[])) ${inativos ? "" : "AND c.ativo"} ORDER BY c.nome`,[await idsEntidades(u)],
   );
 }
 
@@ -186,6 +197,10 @@ export const CentroForm = z.object({
 });
 export async function salvarCentro(u: Usuario, d: z.infer<typeof CentroForm>) {
   exigirCadastro(u, "cad.centros", d.id ? "alterar" : "incluir");
+  const ents=await idsEntidades(u);
+  if(d.entidade_id&&!ents.includes(d.entidade_id))throw new ErroCadastro("Entidade fora do acesso.");
+  if(d.id){const ant=await one<{entidade_id:string|null}>("SELECT entidade_id FROM centros_custo WHERE id=$1",[d.id]);if(!ant||(ant.entidade_id&&!ents.includes(ant.entidade_id)))throw new ErroCadastro("Centro fora do acesso.");if(ant.entidade_id!==d.entidade_id&&(await one<{usado:boolean}>("SELECT EXISTS(SELECT 1 FROM fin_titulos WHERE centro_custo_id=$1 UNION ALL SELECT 1 FROM lancamentos WHERE centro_custo_id=$1 UNION ALL SELECT 1 FROM fin_orcamento WHERE centro_custo_id=$1 UNION ALL SELECT 1 FROM cmp_pedido_rateios WHERE centro_custo_id=$1) usado",[d.id]))?.usado)throw new ErroCadastro("Centro com histórico não muda de entidade. Crie um novo centro e mantenha o mapeamento.");}
+
   try {
     if (d.id) await query("UPDATE centros_custo SET nome=$2, codigo=$3, entidade_id=$4, ativo=$5 WHERE id=$1", [d.id, d.nome, d.codigo, d.entidade_id, d.ativo]);
     else await query("INSERT INTO centros_custo (nome, codigo, entidade_id) VALUES ($1,$2,$3)", [d.nome, d.codigo, d.entidade_id]);
@@ -219,21 +234,61 @@ export async function salvarNatureza(u: Usuario, d: z.infer<typeof NaturezaForm>
 // ---------------------------------------------------------------- pendências de configuração
 
 export async function pendenciasConfiguracao(apenasAbertas = true) {
-  return query<{ chave: string; titulo: string; descricao: string; area: string; resolvida_em: string | null; resolvida_por: string | null; resolucao: string | null }>(
-    `SELECT p.chave, p.titulo, p.descricao, p.area, to_char(p.resolvida_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY') resolvida_em,
-            u.nome resolvida_por, p.resolucao
-     FROM pendencias_configuracao p LEFT JOIN usuarios u ON u.id = p.resolvida_por
-     ${apenasAbertas ? "WHERE p.resolvida_em IS NULL" : ""} ORDER BY p.resolvida_em NULLS FIRST, p.titulo`,
-  );
+  return query<{ chave: string; titulo: string; descricao: string; area: string; resolvida_em: string | null; resolvida_por: string | null; resolucao: string | null; responsavel:string; impacto:string; prazo:string|null; formal:boolean; versao:number; evidencia:string|null; vigencia_inicio:string|null; vigencia_fim:string|null; historico:{versao:number;status:string;decisao:string;evidencia:string;quando:string;autor:string;inicio:string|null;fim:string|null;prazo:string|null}[] }>(
+    `WITH dados AS (
+      SELECT p.chave,p.titulo,p.descricao,p.area,p.responsavel,p.impacto,p.formal,COALESCE(v.versao,0) versao,
+       COALESCE(v.prazo,p.prazo)::text prazo,v.evidencia,v.vigencia_inicio::text vigencia_inicio,v.vigencia_fim::text vigencia_fim,
+       CASE WHEN p.formal THEN CASE WHEN v.status='aprovada' THEN to_char(v.criado_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY') END ELSE to_char(p.resolvida_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY') END resolvida_em,
+       CASE WHEN p.formal THEN uv.nome ELSE u.nome END resolvida_por,CASE WHEN p.formal THEN v.decisao ELSE p.resolucao END resolucao,
+       COALESCE((SELECT json_agg(json_build_object('versao',h.versao,'status',h.status,'decisao',h.decisao,'evidencia',h.evidencia,'quando',to_char(h.criado_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY HH24:MI'),'autor',uh.nome,'inicio',h.vigencia_inicio::text,'fim',h.vigencia_fim::text,'prazo',h.prazo::text) ORDER BY h.versao DESC) FROM cfg_decisoes_versoes h JOIN usuarios uh ON uh.id=h.registrado_por WHERE h.chave=p.chave),'[]') historico
+       FROM pendencias_configuracao p LEFT JOIN usuarios u ON u.id=p.resolvida_por
+       LEFT JOIN LATERAL (SELECT * FROM cfg_decisoes_versoes h WHERE h.chave=p.chave ORDER BY h.versao DESC LIMIT 1) v ON true
+       LEFT JOIN usuarios uv ON uv.id=v.registrado_por
+      ) SELECT * FROM dados ${apenasAbertas?"WHERE resolvida_em IS NULL":""} ORDER BY resolvida_em NULLS FIRST,titulo`);
+}
+const dataDecisao=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")).transform(v=>v||null);
+export const DecisaoFormal=z.object({versao:z.coerce.number().int().min(0),status:z.enum(["pendente","aprovada"]),evidencia:z.string().trim().min(5).max(1000),inicio:dataDecisao,fim:dataDecisao,prazo:dataDecisao}).superRefine((d,ctx)=>{if(d.status==="aprovada"&&!d.inicio)ctx.addIssue({code:"custom",message:"Informe a vigência inicial."});if(d.fim&&(!d.inicio||d.fim<d.inicio))ctx.addIssue({code:"custom",message:"Vigência inválida."});});
+export async function resolverPendencia(u: Usuario, chave: string, resolucao: string, formal?:z.infer<typeof DecisaoFormal>) {
+  if (u.trocar_senha || !permite(u.perfil, "cfg.config", "pendencias")) throw new ErroCadastro("Só o administrador e a presidência registram decisões de configuração.");
+  const r = resolucao.trim();
+  if (r.length < 5 || r.length>2000) throw new ErroCadastro("Descreva a decisão tomada (5 a 2000 caracteres).");
+  await transaction(async (c) => {
+    const p=(await c.query("SELECT formal,resolvida_em FROM pendencias_configuracao WHERE chave=$1 FOR UPDATE",[chave])).rows[0];
+    if(!p)throw new ErroCadastro("Definição não encontrada.");
+    if(p.formal){
+      if(!formal)throw new ErroCadastro("Abra Configurações para registrar a evidência, vigência e versão da decisão formal.");
+      const atual=Number((await c.query("SELECT COALESCE(MAX(versao),0) v FROM cfg_decisoes_versoes WHERE chave=$1",[chave])).rows[0].v);
+      if(formal.versao!==atual)throw new ErroCadastro("A decisão mudou. Atualize a página.");
+      await c.query("INSERT INTO cfg_decisoes_versoes(chave,versao,status,decisao,evidencia,vigencia_inicio,vigencia_fim,prazo,registrado_por) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",[chave,atual+1,formal.status,r,formal.evidencia,formal.inicio,formal.fim,formal.prazo,u.id]);
+      await c.query("INSERT INTO auditoria(usuario_id,acao,alvo,detalhes) VALUES($1,'configuracao.decisao_formal',$2,$3)",[u.id,chave,JSON.stringify({versao:atual+1,status:formal.status})]);
+    }else{
+      if(p.resolvida_em)throw new ErroCadastro("Esta definição já foi resolvida.");
+      await c.query("UPDATE pendencias_configuracao SET resolvida_em=now(),resolvida_por=$2,resolucao=$3 WHERE chave=$1",[chave,u.id,r.slice(0,1000)]);
+      await c.query("INSERT INTO auditoria(usuario_id,acao,alvo,detalhes) VALUES($1,'configuracao.resolver',$2,$3)",[u.id,chave,JSON.stringify({registrado:true})]);
+    }
+  });
 }
 
-export async function resolverPendencia(u: Usuario, chave: string, resolucao: string) {
-  if (!permite(u.perfil, "cfg.config", "pendencias")) throw new ErroCadastro("Só o administrador e a presidência registram decisões de configuração.");
-  const r = resolucao.trim();
-  if (r.length < 5) throw new ErroCadastro("Descreva a decisão tomada.");
-  await transaction(async (c) => {
-    const result = await c.query("UPDATE pendencias_configuracao SET resolvida_em = now(), resolvida_por = $2, resolucao = $3 WHERE chave = $1 AND resolvida_em IS NULL", [chave, u.id, r.slice(0, 1000)]);
-    if (!result.rowCount) throw new ErroCadastro("Esta definição não existe ou já foi resolvida.");
-    await c.query("INSERT INTO auditoria (usuario_id, acao, alvo, detalhes) VALUES ($1, $2, $3, $4)", [u.id, "configuracao.resolver", chave, JSON.stringify({ resolucao: r.slice(0,1000) })]);
-  });
+export async function departamentosDoUsuario(u:Usuario){
+ exigirCadastro(u,"cad.centros","ver");
+ return query<{id:string;nome:string;codigo:string;pai:string|null;entidade_id:string|null}>(`SELECT d.id,d.nome,d.codigo,p.nome pai,d.entidade_id FROM departamentos d LEFT JOIN departamentos p ON p.id=d.pai_id WHERE d.ativo AND (d.entidade_id IS NULL OR d.entidade_id=ANY($1::uuid[])) ORDER BY d.codigo`,[await idsEntidades(u)]);
+}
+export async function mapearCentroDepartamento(u:Usuario,centro:string,departamento:string,inicio:string,motivo:string){
+ exigirCadastro(u,"cad.centros","alterar");
+ if(!z.string().uuid().safeParse(centro).success||!z.string().uuid().safeParse(departamento).success||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(inicio)||motivo.trim().length<5)throw new ErroCadastro("Confira centro, departamento, vigência e motivo.");
+ const ents=await idsEntidades(u);
+ await transaction(async c=>{
+ const cc=(await c.query("SELECT entidade_id FROM centros_custo WHERE id=$1 FOR UPDATE",[centro])).rows[0];
+ const d=(await c.query("SELECT entidade_id FROM departamentos WHERE id=$1 AND ativo",[departamento])).rows[0];
+ if(!cc||!d||(cc.entidade_id&&!ents.includes(cc.entidade_id))||(d.entidade_id&&d.entidade_id!==cc.entidade_id))throw new ErroCadastro("Centro ou departamento fora do escopo.");
+ const h=(await c.query("SELECT id,inicio::text inicio FROM cfg_centro_mapeamentos WHERE centro_id=$1 ORDER BY inicio DESC LIMIT 1 FOR UPDATE",[centro])).rows[0];
+ if(h&&h.inicio>=inicio)throw new ErroCadastro("A nova vigência deve ser posterior à última.");
+ if(h)await c.query("UPDATE cfg_centro_mapeamentos SET fim=$2::date-1 WHERE id=$1",[h.id,inicio]);
+ await c.query("INSERT INTO cfg_centro_mapeamentos(centro_id,departamento_id,inicio,motivo,criado_por) VALUES($1,$2,$3,$4,$5)",[centro,departamento,inicio,motivo.trim(),u.id]);
+ await c.query("INSERT INTO auditoria(usuario_id,acao,alvo,detalhes) VALUES($1,'centro.mapear_departamento',$2,$3)",[u.id,centro,JSON.stringify({departamento,inicio})]);
+ });
+}
+export async function historicoCentroDepartamento(u:Usuario){
+ exigirCadastro(u,"cad.centros","ver");
+ return query<{centro_id:string;nome:string;inicio:string;fim:string|null;motivo:string}>(`SELECT h.centro_id,d.nome,h.inicio::text inicio,h.fim::text fim,h.motivo FROM cfg_centro_mapeamentos h JOIN departamentos d ON d.id=h.departamento_id JOIN centros_custo c ON c.id=h.centro_id WHERE c.entidade_id IS NULL OR c.entidade_id=ANY($1::uuid[]) ORDER BY h.inicio DESC`,[await idsEntidades(u)]);
 }

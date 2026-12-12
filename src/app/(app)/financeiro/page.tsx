@@ -1,3 +1,5 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
+import { redirect as redirecionarLegado } from "next/navigation";
 import { SeletorTemporada } from "@/components/temporada-financeira";
 import { temporadaFinanceira } from "@/server/finance/temporadas";
 import { temOrcamento } from "@/server/finance/orcamento";
@@ -18,6 +20,7 @@ type SP = Promise<Record<string, string | undefined>>;
 
 export default async function Painel({ searchParams }: { searchParams: SP }) {
   const u = await exigirUsuario();
+  if(!await podeLegado(u))redirecionarLegado("/financeiro/executivo");
   const sp = await searchParams;
   const temporada = await temporadaFinanceira(sp);
   const p = temporada.periodo;

@@ -106,8 +106,8 @@ export function converterLinhaCrm(row: unknown[], mapa: MapaCrm, temporadaPadrao
   let documento: string | null = null;
   const docBruto = txt(v("documento"), 30);
   if (docBruto) {
-    documento = docBruto.replace(/\D/g, "");
-    if (documento.length !== 11 && documento.length !== 14) erros.push(`CNPJ/CPF inválido: ${docBruto}.`);
+    documento = docBruto.toUpperCase().replace(/[.\-/\s]/g, "");
+    if (!/^([0-9]{11}|[A-Z0-9]{12}[0-9]{2})$/.test(documento)) erros.push("Formato de CNPJ/CPF inválido.");
   }
   let valor: number | null = null;
   const vb = v("valor");

@@ -9,19 +9,20 @@ function Retorno({ estado }: { estado: Estado }) {
   return null;
 }
 
-export function ResolverPendencia({ chave }: { chave: string }) {
+export function ResolverPendencia({ chave, versao, prazo }: { chave: string; versao?:number; prazo?:string|null }) {
   const [estado, acao, pendente] = useActionState(resolverPendenciaAction, null);
   return (
     <form action={acao} className="stack">
       <Retorno estado={estado} />
       <input type="hidden" name="chave" value={chave} />
+      {versao!==undefined&&<><input type="hidden" name="versao" value={versao}/><div className="form-row"><label>Status<select name="status"><option value="pendente">Registrar andamento / reabrir</option><option value="aprovada">Decisão formal aprovada</option></select></label><label>Prazo acordado<input type="date" name="prazo" defaultValue={prazo??""}/></label><label>Vigência inicial<input type="date" name="inicio"/></label><label>Vigência final<input type="date" name="fim"/></label></div><label>Evidência (referência ao ato/documento aprovado)<input name="evidencia" required minLength={5} maxLength={1000}/></label></>}
       <label>Decisão tomada<textarea name="resolucao" rows={2} required minLength={5} maxLength={1000} placeholder="O que foi decidido, por quem e quando" /></label>
       <div className="toolbar"><button className="btn btn-sm" disabled={pendente}>{pendente ? "Salvando..." : "Registrar decisão"}</button></div>
     </form>
   );
 }
 
-type Ent = { id?: string; nome?: string; nome_curto?: string; tipo?: string; cnpj?: string | null; observacoes?: string | null; ativa?: boolean };
+type Ent = { id?: string; nome?: string; nome_curto?: string; tipo?: string; cnpj?: string | null; observacoes?: string | null; ativa?: boolean; natureza_juridica?:string|null; endereco?:string|null; representante?:string|null };
 export function EntidadeForm({ e }: { e: Ent | null }) {
   const [estado, acao, pendente] = useActionState(salvarEntidadeAction, null);
   return (
@@ -32,10 +33,11 @@ export function EntidadeForm({ e }: { e: Ent | null }) {
         <label>Nome<input name="nome" required maxLength={120} defaultValue={e?.nome ?? ""} /></label>
         <label>Sigla<input name="nome_curto" required maxLength={30} defaultValue={e?.nome_curto ?? ""} /></label>
         <label>Tipo<select name="tipo" defaultValue={e?.tipo ?? "outra"}><option value="clube">Clube</option><option value="propriedades">Propriedades</option><option value="outra">Outra</option></select></label>
-        <label>CNPJ<input name="cnpj" inputMode="numeric" maxLength={18} defaultValue={e?.cnpj ?? ""} placeholder="Só o número oficial" /></label>
+        <label>CNPJ<input name="cnpj" maxLength={18} defaultValue={e?.cnpj ?? ""} placeholder="Só o número oficial" /></label>
       </div>
+      <div className="form-row"><label>Natureza jurídica<select name="natureza_juridica" defaultValue={e?.natureza_juridica??""}><option value="">A confirmar</option><option value="associacao">Associação</option><option value="saf">SAF</option><option value="empresa">Empresa</option><option value="outra">Outra</option></select></label><label>Endereço<input name="endereco" maxLength={300} defaultValue={e?.endereco??""}/></label><label>Representante autorizado<input name="representante" maxLength={160} defaultValue={e?.representante??""}/></label></div>
       <label>Observações<input name="observacoes" maxLength={1000} defaultValue={e?.observacoes ?? ""} /></label>
-      {e?.id && <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="ativa" defaultChecked={e.ativa} /> Ativa</label>}
+      <label style={{flexDirection:"row",alignItems:"center",gap:6}}><input type="checkbox" name="ativa" defaultChecked={e?.ativa??false}/> Ativa</label><label style={{flexDirection:"row",alignItems:"center",gap:6}}><input type="checkbox" name="confirmar"/> Conferi o documento fiscal da entidade e autorizo a confirmação</label>
       <div className="toolbar"><button className="btn btn-sm" disabled={pendente}>{pendente ? "Salvando..." : e?.id ? "Salvar entidade" : "Criar entidade"}</button></div>
     </form>
   );

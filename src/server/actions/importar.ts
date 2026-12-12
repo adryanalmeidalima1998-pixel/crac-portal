@@ -1,4 +1,5 @@
 "use server";
+import { exigirLegado } from "../finance/escopo-legado";
 import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import { exigirEdicao } from "../auth";
@@ -8,7 +9,7 @@ export type RespostaImportacao = { ok: true; id: string; lancamentos: number } |
 
 export async function importarAction(payload: ImportacaoInput): Promise<RespostaImportacao> {
   try {
-    const u = await exigirEdicao();
+    const u = await exigirEdicao(); await exigirLegado(u);
     const r = await gravarImportacao(u, payload);
     revalidatePath("/", "layout");
     return { ok: true, ...r };
@@ -21,7 +22,7 @@ export async function importarAction(payload: ImportacaoInput): Promise<Resposta
 }
 
 export async function desfazerAction(form: FormData) {
-  const u = await exigirEdicao();
+  const u = await exigirEdicao(); await exigirLegado(u);
   await desfazerImportacao(u, String(form.get("id") ?? ""));
   revalidatePath("/", "layout");
 }
@@ -30,7 +31,7 @@ export type RespostaFolha = { ok: true; id: string; meses: number; plano: number
 
 export async function importarFolhaAction(payload: import("../folha/importar").ImportacaoFolhaInput): Promise<RespostaFolha> {
   try {
-    const u = await exigirEdicao();
+    const u = await exigirEdicao(); await exigirLegado(u);
     const { gravarFolha } = await import("../folha/importar");
     const r = await gravarFolha(u, payload);
     revalidatePath("/", "layout");

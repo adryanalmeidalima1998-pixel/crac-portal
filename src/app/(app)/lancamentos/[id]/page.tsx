@@ -1,3 +1,5 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
+import { redirect as redirecionarLegado } from "next/navigation";
 import { notFound } from "next/navigation";
 import { LancamentoForm } from "@/components/lancamento-form";
 import { PageHead } from "@/components/ui";
@@ -9,7 +11,7 @@ import { buscar, opcoes } from "@/server/finance/lancamentos";
 export const metadata = { title: "Editar lançamento" };
 
 export default async function Editar({ params }: { params: Promise<{ id: string }> }) {
-  await exigirUsuario("editar");
+  if(!await podeLegado(await exigirUsuario("editar")))redirecionarLegado("/financeiro/executivo");
   const l = await buscar((await params).id);
   if (!l) notFound();
   return (

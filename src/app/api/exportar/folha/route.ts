@@ -1,3 +1,4 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
 import { GRUPOS, COMPONENTES } from "@/lib/folha/planilha";
 import { veFinanceiro, usuarioAtual } from "@/server/auth";
 import { excel, respostaExcel } from "@/server/excel";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const eu = await usuarioAtual();
   if (!eu) return new Response("Entre no portal.", { status: 401 });
-  if (!veFinanceiro(eu)) return new Response("Não encontrado.", { status: 404 });
+  if (!veFinanceiro(eu)||!await podeLegado(eu)) return new Response("Não encontrado.", { status: 404 });
   const sp = new URL(request.url).searchParams;
   const de = sp.get("de") ?? "0000-00", ate = sp.get("ate") ?? "9999-99";
   const meses = (await resumoMeses()).filter((m) => m.competencia >= de && m.competencia <= ate);

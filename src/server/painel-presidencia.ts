@@ -1,4 +1,5 @@
 import "server-only";
+import { podeLegado } from "./finance/escopo-legado";
 import type { Usuario } from "./auth";
 import { query } from "./db";
 import { idsEntidades } from "./entidades";
@@ -41,7 +42,7 @@ export async function dadosPresidencia(u: Usuario, mesInput: unknown) {
   const crac = todas.find((e) => e.nome_curto === "CRAC")?.id;
   // Folha, montagem e algumas rotinas são cadastros únicos do portal, ainda sem coluna de entidade.
   // Não consolidar esses cadastros globais quando o usuário só pode ver parte das entidades.
-  const globais = !!crac && ents.includes(crac) && todas.every((e) => ents.includes(e.id));
+  const globais = !!crac && ents.includes(crac) && await podeLegado(u);
   const [fin, caixa, folha, pendencias, comercial, compras, estoque, propriedades, cardapios, futebol, montagem, programacao, juridico, rh, alojamento, comunicacao] = await Promise.all([
     fonte("financeiro", async () => {
       const [movs, orcados] = await Promise.all([movimentos(), query<Orcado>(
@@ -53,8 +54,8 @@ export async function dadosPresidencia(u: Usuario, mesInput: unknown) {
       `SELECT COUNT(*)::int contas, SUM(c.saldo_inicial + COALESCE((SELECT SUM(CASE WHEN l.tipo='receita' THEN l.valor ELSE -l.valor END)
        FROM lancamentos l WHERE l.conta_id=c.id AND l.situacao='realizado' AND l.pagamento <= $2::date
        AND (c.data_saldo_inicial IS NULL OR l.pagamento >= c.data_saldo_inicial)),0))::float saldo
-       FROM contas c WHERE c.ativo AND (c.entidade_id=ANY($1::uuid[]) OR (c.entidade_id IS NULL AND $3::boolean))
-         AND (c.data_saldo_inicial IS NULL OR c.data_saldo_inicial <= $2::date)`, [ents, hoje, !!crac && ents.includes(crac)]))[0]),
+       FROM contas c WHERE c.ativo AND c.saldo_validado AND c.verificada_em IS NOT NULL AND c.entidade_id=ANY($1::uuid[])
+         AND (c.data_saldo_inicial IS NULL OR c.data_saldo_inicial <= $2::date)`, [ents, hoje]))[0]),
     globais ? fonte("folha", () => resumoMeses(t.ano)) : null,
     fonte("pendências", () => minhasPendencias(u)),
     fonte("comercial", () => painelComercial(u, { de: t.inicio, ate: t.fim, temporada: t.ano })),

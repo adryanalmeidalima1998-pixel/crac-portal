@@ -1,3 +1,5 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
+import { redirect as redirecionarLegado } from "next/navigation";
 import Link from "next/link";
 import { PageHead, Vazio } from "@/components/ui";
 import { exigirUsuario } from "@/server/auth";
@@ -8,7 +10,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 export const metadata = { title: "Importações" };
 
 export default async function Importacoes() {
-  await exigirUsuario("editar");
+  if(!await podeLegado(await exigirUsuario("editar")))redirecionarLegado("/financeiro/executivo");
   const rows = await query<{ id: string; arquivo: string; aba: string | null; linhas_lidas: number; linhas_importadas: number; linhas_ignoradas: number; quando: string; quem: string | null; avisos: { linha: number; motivo: string }[] }>(
     `SELECT i.id, i.arquivo, i.aba, i.linhas_lidas, i.linhas_importadas, i.linhas_ignoradas, to_char(i.criado_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY HH24:MI') quando, u.nome quem, i.avisos
      FROM importacoes i LEFT JOIN usuarios u ON u.id = i.criado_por ORDER BY i.criado_em DESC LIMIT 200`,

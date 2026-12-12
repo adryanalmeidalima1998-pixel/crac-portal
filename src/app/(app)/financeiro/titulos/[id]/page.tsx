@@ -40,7 +40,7 @@ export default async function Titulo({ params, searchParams }: { params: Promise
   const ativo = !t.cancelado;
   const temBaixaAtiva = t.baixas.some((b) => !b.estornada_em);
   const [contas, naturezas, centros] = await Promise.all([
-    pode("baixar") ? query<{ id: string; nome: string }>("SELECT id, nome FROM contas WHERE ativo AND (entidade_id IS NULL OR entidade_id = $1) ORDER BY nome", [t.entidade_id]) : [],
+    pode("baixar") ? query<{ id: string; nome: string }>("SELECT id, nome FROM contas WHERE ativo AND verificada_em IS NOT NULL AND entidade_id = $1 ORDER BY nome", [t.entidade_id]) : [],
     pode("alterar") ? listarNaturezas(u) : [],
     pode("alterar") ? listarCentros(u) : [],
   ]);

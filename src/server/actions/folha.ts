@@ -1,4 +1,5 @@
 "use server";
+import { exigirLegado } from "../finance/escopo-legado";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { calcularLinha, type LinhaEntrada } from "@/lib/folha/edicao";
@@ -15,7 +16,7 @@ const ok = (e: unknown) => e instanceof Error && !/^(select|insert|update|delete
 export async function salvarLinhaAction(_: EstadoFolha, f: FormData): Promise<EstadoFolha> {
   let destino = "";
   try {
-    const u = await exigirEdicao();
+    const u = await exigirEdicao(); await exigirLegado(u);
     const competencia = txt(f, "competencia");
     const entrada: LinhaEntrada = {
       grupo: txt(f, "grupo"), funcao: txt(f, "funcao"), nome: txt(f, "nome"), remuneracao: txt(f, "remuneracao"),
@@ -38,7 +39,7 @@ export async function salvarLinhaAction(_: EstadoFolha, f: FormData): Promise<Es
 }
 
 export async function excluirLinhaAction(f: FormData) {
-  const u = await exigirEdicao();
+  const u = await exigirEdicao(); await exigirLegado(u);
   const competencia = await excluirLinha(u, txt(f, "id"));
   revalidatePath("/", "layout");
   redirect(`/folha?mes=${competencia}`);
@@ -46,7 +47,7 @@ export async function excluirLinhaAction(f: FormData) {
 
 export async function entradaAction(_: EstadoFolha, f: FormData): Promise<EstadoFolha> {
   try {
-    const u = await exigirEdicao();
+    const u = await exigirEdicao(); await exigirLegado(u);
     const descricao = txt(f, "descricao").replace(/\s+/g, " ").trim().slice(0, 200);
     const valor = lerValor(txt(f, "valor"));
     if (!descricao) return { erro: "Descreva a entrada." };
@@ -60,7 +61,7 @@ export async function entradaAction(_: EstadoFolha, f: FormData): Promise<Estado
 }
 
 export async function excluirEntradaAction(f: FormData) {
-  const u = await exigirEdicao();
+  const u = await exigirEdicao(); await exigirLegado(u);
   const competencia = await excluirEntrada(u, txt(f, "id"));
   revalidatePath("/", "layout");
   redirect(`/folha?mes=${competencia}`);
@@ -69,7 +70,7 @@ export async function excluirEntradaAction(f: FormData) {
 export async function abrirMesAction(_: EstadoFolha, f: FormData): Promise<EstadoFolha> {
   let destino = "";
   try {
-    const u = await exigirEdicao();
+    const u = await exigirEdicao(); await exigirLegado(u);
     const competencia = txt(f, "competencia");
     const base = txt(f, "base") || null;
     await abrirMes(u, competencia, base, f.get("copiar_entradas") === "1");
@@ -84,7 +85,7 @@ export async function abrirMesAction(_: EstadoFolha, f: FormData): Promise<Estad
 export async function fecharMesAction(f: FormData) {
   const fechar = txt(f, "acao") === "fechar";
   // Fechar: quem edita. Reabrir: só o administrador.
-  const u = await exigirEdicao(fechar ? "editar" : "admin");
+  const u = await exigirEdicao(fechar ? "editar" : "admin"); await exigirLegado(u);
   const competencia = txt(f, "competencia");
   await fecharMes(u, competencia, fechar);
   revalidatePath("/", "layout");

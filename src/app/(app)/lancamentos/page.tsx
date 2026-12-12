@@ -1,3 +1,5 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
+import { redirect as redirecionarLegado } from "next/navigation";
 import Link from "next/link";
 import { PageHead, Vazio } from "@/components/ui";
 import { data, moeda } from "@/lib/format";
@@ -10,6 +12,7 @@ type SP = Promise<Record<string, string | undefined>>;
 
 export default async function Lancamentos({ searchParams }: { searchParams: SP }) {
   const u = await exigirUsuario();
+  if(!await podeLegado(u))redirecionarLegado("/financeiro/executivo");
   const sp = await searchParams;
   const pagina = Math.max(1, Number(sp.pagina) || 1);
   const [r, op] = await Promise.all([listar({ ...sp, pagina }), opcoes()]);

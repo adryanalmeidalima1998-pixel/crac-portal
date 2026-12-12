@@ -1,3 +1,5 @@
+import { podeLegado } from "@/server/finance/escopo-legado";
+import { redirect as redirecionarLegado } from "next/navigation";
 import { SeletorTemporada } from "@/components/temporada-financeira";
 import { temporadaFinanceira } from "@/server/finance/temporadas";
 import Link from "next/link";
@@ -16,7 +18,7 @@ const fmt = (v: unknown) =>
   typeof v === "number" ? (Number.isInteger(v) ? v.toLocaleString("pt-BR") : v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })) : v === null || v === undefined ? "" : String(v);
 
 export default async function Planilha({ searchParams }: { searchParams: Promise<{ aba?: string; temporada?: string }> }) {
-  await exigirUsuario("editar"); // tem CPF e PIX: só Administrador e Financeiro
+  if(!await podeLegado(await exigirUsuario("editar")))redirecionarLegado("/financeiro/executivo"); // tem CPF e PIX: só Administrador e Financeiro
   const sp = await searchParams;
   const temporada = await temporadaFinanceira(sp);
   const g = await abasGuardadas(temporada.ano);
