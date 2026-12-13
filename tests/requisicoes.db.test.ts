@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const URL = process.env.TEST_DATABASE_URL;
 if (URL) process.env.DATABASE_URL = URL;
 
-type U = { id: string; email: string; nome: string; perfil: "presidencia" | "executivo" | "saude" | "financeiro" | "compras" | "almoxarifado"; trocar_senha: boolean };
+type U = { id: string; email: string; nome: string; perfil: "presidencia" | "executivo" | "comissao" | "financeiro" | "compras" | "almoxarifado"; trocar_senha: boolean };
 
 describe.skipIf(!URL)("requisição de compra no banco", () => {
   let db: typeof import("@/server/db");
@@ -28,7 +28,7 @@ describe.skipIf(!URL)("requisição de compra no banco", () => {
       await db.query("INSERT INTO usuario_entidades VALUES ($1, $2)", [r!.id, ent]);
       return { id: r!.id, email: "", nome, perfil, trocar_senha: false } as U;
     };
-    u.sol = await mk("saude", "Solicitante DM");
+    u.sol = await mk("comissao", "Solicitante Comissão");
     u.exec = await mk("executivo", "Executivo");
     u.fin = await mk("financeiro", "Financeiro");
     u.compras = await mk("compras", "Comprador");

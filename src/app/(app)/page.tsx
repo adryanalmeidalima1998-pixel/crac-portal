@@ -6,6 +6,8 @@ import { inicioPorPerfil } from "@/lib/inicio";
 import { hojeBR } from "@/lib/periodo";
 import { exigirLogin, PERFIS } from "@/server/auth";
 import { agendaDoInicio } from "@/server/inicio";
+import { dadosComissao } from "@/server/painel-comissao";
+import { PainelComissao } from "./painel-comissao";
 import { minhasPendencias, type Pendencia } from "@/server/pendencias";
 import styles from "./inicio.module.css";
 import { PainelPresidencia } from "./painel-presidencia";
@@ -49,13 +51,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
     const d = await dadosPresidencia(u, (await searchParams).mes);
     return <PainelPresidencia d={d} nome={u.nome.trim().split(/\s+/)[0]} />;
   }
-  const [pendencias, agenda, operacoes] = await Promise.all([minhasPendencias(u), agendaDoInicio(u).catch(()=>null), u.perfil === "executivo" ? listarOperacoes(u).catch(() => null) : null]);
-  const { titulo, atalhos, areasDeAlerta } = inicioPorPerfil(u.perfil, agenda !== null);
+  const [pendencias, agenda, operacoes,comissao] = await Promise.all([minhasPendencias(u), u.perfil==="comissao"?null:agendaDoInicio(u).catch(()=>null), u.perfil === "executivo" ? listarOperacoes(u).catch(() => null) : null,u.perfil==="comissao"?dadosComissao(u,true).catch(()=>null):null]);
+  const { titulo, atalhos, areasDeAlerta } = inicioPorPerfil(u.perfil, comissao?.escopo!=null||agenda !== null);
   const area = (p: Pendencia) => {
     const indice = areasDeAlerta.indexOf(p.modulo);
     return indice < 0 ? areasDeAlerta.length : indice;
   };
-  const alertas = [...pendencias].sort((a, b) => NIVEL[a.nivel].ordem - NIVEL[b.nivel].ordem || area(a) - area(b));
+  const alertas = (comissao?[...pendencias.filter(p=>!p.id.startsWith("comissao-")),...comissao.alertas]:[...pendencias]).sort((a, b) => NIVEL[a.nivel].ordem - NIVEL[b.nivel].ordem || area(a) - area(b));
   const [principal, ...outros] = atalhos;
   const primeiro = u.nome.trim().split(/\s+/)[0];
   const hoje = hojeBR().iso;
@@ -64,7 +66,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
 
   return (
     <div className={styles.inicio}>
-      <header className={styles.cabecalho}>
+      <header className={u.perfil==="comissao"?styles.cabecalho+" "+styles.comCabecalho:styles.cabecalho}>
         <div>
           <p className={styles.perfil}>{PERFIS[u.perfil]} <span aria-hidden>·</span> {data}</p>
           <h1>{titulo}</h1>
@@ -78,6 +80,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
         )}
       </header>
 
+      {comissao&&<PainelComissao d={comissao}/>}
       {u.perfil === "executivo" && <PainelOperacaoExecutivo operacoes={operacoes} hoje={hoje} />}
 
       <div className={styles.paineis}>

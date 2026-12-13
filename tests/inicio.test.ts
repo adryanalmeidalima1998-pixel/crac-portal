@@ -8,7 +8,7 @@ const principais = {
   presidencia: "/financeiro",
   financeiro: "/financeiro/contas-a-pagar",
   executivo: "/futebol/profissional",
-  comissao: "/futebol",
+  comissao: "/futebol/programacao",
   saude: "/dm",
   fisiologia: "/fisiologia/bem-estar",
   compras: "/compras/necessidades",
@@ -32,7 +32,7 @@ describe("Início por perfil", () => {
 
   it("omite atalhos do Profissional quando a comissão não tem o vínculo", () => {
     const atalhos = inicioPorPerfil("comissao", false).atalhos.map((t) => t.href);
-    expect(atalhos[0]).toBe("/futebol/treinos");
+    expect(atalhos[0]).toBe("/futebol/programacao");
     expect(atalhos).not.toContain("/futebol");
     expect(atalhos).not.toContain("/futebol/profissional");
   });

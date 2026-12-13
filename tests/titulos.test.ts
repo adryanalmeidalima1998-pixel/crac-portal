@@ -74,7 +74,7 @@ describe("permissões e módulos", () => {
   it("cada perfil vê só os seus módulos", () => {
     const ids = (p: Parameters<typeof modulosDo>[0]) => modulosDo(p).map((m) => m.id);
     // Desde a etapa 2, quem pede compras (saúde, financeiro, executivo, comissão) também entra em Compras.
-    expect(ids("saude")).toEqual(["inteligencia", "programacao", "operacao", "compras", "saude"]);
+    expect(ids("saude")).toEqual(["inteligencia", "programacao", "operacao", "saude"]);
     // Desde a etapa 5, financeiro (ativa parcelas de contratos) e executivo (contratos de imagem) também entram em Jurídico.
     // Etapa 6: o financeiro consulta o painel comercial (contratado, a receber e recebido dos patrocínios).
     // Etapa 7: o financeiro consulta o Patrimônio (aluguéis e custo das manutenções); o administrativo opera a CRAC Propriedades.

@@ -9,7 +9,7 @@ export const MOTIVOS: Record<Motivo, string> = {
   cadastro: "Cadastro", promocao: "Promoção", retorno: "Retorno", emprestimo: "Empréstimo", transferencia_interna: "Mudança de categoria", desligamento: "Desligamento",
 };
 export const FUNCOES: Record<string, string> = {
-  treinador: "Treinador", auxiliar: "Auxiliar técnico", preparador: "Preparador físico", goleiros: "Treinador de goleiros", analista: "Analista", coordenador: "Coordenador",
+  treinador: "Treinador", auxiliar: "Auxiliar técnico", preparador: "Preparador físico", goleiros: "Treinador de goleiros", analista: "Analista", coordenador: "Coordenador", comissao: "Comissão técnica",
 };
 
 /** Idade na data (anos completos). */

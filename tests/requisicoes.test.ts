@@ -58,7 +58,9 @@ describe("alçadas e quem decide", () => {
 describe("experiência por papel", () => {
   it("solicitante vê só requisições; Compras vê a fila; almoxarifado vê o estoque", () => {
     const telas = (p: Parameters<typeof modulosDo>[0], m: string) => modulosDo(p).find((x) => x.id === m)?.grupos.flatMap((g) => g.telas.map((t) => t.href)) ?? [];
-    expect(telas("saude", "compras")).toEqual(["/compras/requisicoes", "/compras/requisicoes/nova"]);
+    expect(telas("saude", "compras")).toEqual([]);
+    expect(permite("saude","cmp.requisicoes","solicitar")).toBe(false);
+    expect(telas("comissao","compras")).toEqual(["/compras/requisicoes", "/compras/requisicoes/nova"]);
     expect(telas("compras", "compras")).toContain("/compras/necessidades");
     expect(telas("almoxarifado", "estoque")).toContain("/estoque/entregas");
     expect(modulosDo("saude").some((m) => m.id === "estoque")).toBe(false);

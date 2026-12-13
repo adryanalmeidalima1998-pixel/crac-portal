@@ -35,14 +35,14 @@ const INICIO: Record<Perfil, Inicio> = {
     },
   },
   comissao: {
-    titulo: "Programação da comissão técnica",
+    titulo: "Central da comissão técnica",
     alertas: ["Futebol", "Saúde", "Fisiologia", "Compras"],
-    atalhos: ["/futebol", "/futebol/treinos", "/saude/tratamentos", "/saude/disponibilidade", "/fisiologia/bem-estar", "/futebol/exercicios", "/futebol/profissional", "/compras/requisicoes"],
+    atalhos: ["/futebol/programacao", "/futebol", "/futebol/treinos", "/saude/tratamentos", "/saude/disponibilidade", "/fisiologia/bem-estar", "/futebol/exercicios", "/futebol/profissional", "/compras/requisicoes"],
   },
   saude: {
     titulo: "Atendimento e recuperação",
     alertas: ["Saúde", "Nutrição", "Fisiologia", "Compras"],
-    atalhos: ["/dm", "/saude/disponibilidade", "/dm/materiais", "/fisiologia/bem-estar", "/nutricao/suplementacao", "/compras/requisicoes/nova"],
+    atalhos: ["/dm", "/saude/disponibilidade", "/dm/materiais", "/fisiologia/bem-estar", "/nutricao/suplementacao"],
   },
   fisiologia: {
     titulo: "Monitoramento da preparação física",
