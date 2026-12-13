@@ -31,7 +31,7 @@ export function interpretar(e:Entrada,p:Perfil,m:Modelo=MODELO_PADRAO):Interpret
   if(q==="nova solicitacao"||q.includes("solicitacao")||q==="novo pedido")return {id:null,opcoes:["nova_requisicao","novo_pedido","minuta"].filter(x=>ferramentaAutorizada(p,x as FerramentaId)) as FerramentaId[],motivo:"ambiguo",pontos:0};
  }
  if(/^(mostra|mostrar|ver|abre|abrir)?\s*(a )?(proxima semana|semana anterior|semana passada|semana seguinte|semana que vem)$/.test(q)){
-  if(path==="/futebol"||e.anterior==="agenda")return fix("agenda");
+  if((path==="/futebol"||path==="/futebol/programacao")||e.anterior==="agenda")return fix("agenda");
   if(path.startsWith("/fisiologia")||e.anterior==="semanal")return fix("semanal");
   if(path.startsWith("/nutricao/cardapios")||e.anterior==="cardapios")return fix("cardapios");
   return {id:null,motivo:"ambiguo",pontos:0,opcoes:(["agenda","semanal","cardapios"] as FerramentaId[]).filter(id=>ferramentaAutorizada(p,id))};

@@ -49,7 +49,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
     const d = await dadosPresidencia(u, (await searchParams).mes);
     return <PainelPresidencia d={d} nome={u.nome.trim().split(/\s+/)[0]} />;
   }
-  const [pendencias, agenda, operacoes] = await Promise.all([minhasPendencias(u), agendaDoInicio(u), u.perfil === "executivo" ? listarOperacoes(u).catch(() => null) : null]);
+  const [pendencias, agenda, operacoes] = await Promise.all([minhasPendencias(u), agendaDoInicio(u).catch(()=>null), u.perfil === "executivo" ? listarOperacoes(u).catch(() => null) : null]);
   const { titulo, atalhos, areasDeAlerta } = inicioPorPerfil(u.perfil, agenda !== null);
   const area = (p: Pendencia) => {
     const indice = areasDeAlerta.indexOf(p.modulo);
@@ -119,7 +119,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
               <section className={styles.painel} aria-labelledby="t-agenda">
                 <div className={styles.agendaTitulo}>
                   <h2 id="t-agenda"><CalendarDays aria-hidden size={18} /> Agenda do Profissional</h2>
-                  <Link href="/futebol">Ver calendário</Link>
+                  <Link href="/futebol/programacao">Ver programação</Link>
                 </div>
                 {agenda.length ? (
                   <ul className={styles.lista}>
@@ -136,7 +136,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
                       </li>
                     ))}
                   </ul>
-                ) : <p className={styles.vazio}>Nenhum treino ou jogo agendado de hoje até os próximos sete dias.</p>}
+                ) : <p className={styles.vazio}>Nenhuma atividade programada de hoje até os próximos sete dias.</p>}
               </section>
             )}
           </div>

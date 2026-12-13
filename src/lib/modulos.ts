@@ -192,6 +192,7 @@ export const MODULOS: Modulo[] = [
         { href: "/elenco/fotos", label: "Fotos do elenco", icone: "elenco", editar: true },
       ] },
       { label: "Programação", telas: [
+        { href: "/futebol/programacao", label: "Programação semanal", icone: "agenda", exato: true },
         { href: "/futebol", label: "Agenda e microciclo", icone: "agenda", exato: true, acao: { recurso: "fut.futebol", acao: "ver" } },
         { href: "/futebol/treinos", label: "Treinos e jogos", icone: "jogos", acao: { recurso: "fut.futebol", acao: "ver" } },
         { href: "/futebol/exercicios", label: "Biblioteca de exercícios", icone: "listas", acao: { recurso: "fut.futebol", acao: "ver" } },
@@ -304,6 +305,7 @@ const telaVisivel = (perfil: Perfil, m: Modulo, t: Tela) =>
 export function modulosDo(perfil: Perfil): Modulo[] {
   const extras: Modulo[] = [{id:"inteligencia",nome:"Inteligência e relatórios",descricao:"Consultas e indicadores autorizados",area:"financeiro",icone:"datalab",inicio:"/inteligencia",rotas:["/inteligencia","/relatorios/consolidado"],grupos:[{label:"Inteligência",telas:[{href:"/inteligencia",label:"Assistente CRAC",icone:"datalab"},{href:"/relatorios/consolidado",label:"Relatórios consolidados",icone:"relatorios"}]}]}];
   if (perfil==="admin") extras[0].grupos.push({label:"Administração",telas:[{href:"/inteligencia/aprendizado",label:"Aprendizado do Assistente",icone:"datalab"}]});
+  if (!podeArea(perfil,"elenco")) extras.push({id:"programacao",nome:"Programação semanal",descricao:"Horários e rotina do futebol profissional",area:"elenco",icone:"agenda",inicio:"/futebol/programacao",rotas:["/futebol/programacao"],grupos:[{label:"Futebol profissional",telas:[{href:"/futebol/programacao",label:"Programação semanal",icone:"agenda",exato:true}]}]});
   if (podeCentral(perfil)) extras.push({id:"aprovacoes",nome:"Central de decisões",descricao:"Aprovações e histórico",area:"financeiro",icone:"pendencias",inicio:"/aprovacoes",rotas:["/aprovacoes"],grupos:[{label:"Governança",telas:[{href:"/aprovacoes",label:"Fila de aprovação",icone:"pendencias",exato:true},{href:"/aprovacoes?aba=configuracao",label:"Definições do clube",icone:"cadastros"},{href:"/aprovacoes?aba=historico",label:"Histórico de decisões",icone:"relatorios"}]}]});
   if (podeOperacao(perfil)) extras.push({id:"operacao",nome:"Operação de partidas",descricao:"Checklist operacional do profissional",area:"elenco",icone:"agenda",inicio:"/operacao",rotas:["/operacao"],grupos:[{label:"Operação",telas:[{href:"/operacao",label:"Jogos e checklists",icone:"agenda"}]}]});
   // O módulo aparece para quem acessa a área dele ou a área de alguma tela dele (ex.: a cozinha entra em

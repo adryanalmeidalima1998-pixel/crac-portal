@@ -28,6 +28,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <PageHead titulo="Agenda e microciclo" kicker={`${equipe.nome} · semana de ${ddmm(inicio)} a ${ddmm(fim)} · ${ses.filter((s) => s.status !== "cancelada").length} sessão(ões), ${minutos} min, ${jogos.length} jogo(s)`}>
+        <Link className="btn" href={`/futebol/programacao?inicio=${inicio}`}>Programação semanal</Link>
         <Link className="btn btn-ghost" href={q(addDias(inicio, -7))}>Semana anterior</Link>
         <Link className="btn btn-ghost" href={q(segundaDe(h))}>Hoje</Link>
         <Link className="btn btn-ghost" href={q(addDias(inicio, 7))}>Próxima</Link>

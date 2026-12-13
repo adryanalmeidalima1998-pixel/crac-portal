@@ -193,7 +193,7 @@ export function PainelPresidencia({ d, nome }: { d: DadosPresidencia; nome: stri
       </Secao>
       <Secao titulo="Alertas e agenda" detalhe="Acompanhamento das áreas do clube" id="pendencias">
         <Alertas pendencias={d.pendencias} />
-        <div className={styles.agendaHeader}><h3>Próximos 7 dias</h3><Link className={styles.link} href="/futebol">Calendário <ArrowRight size={13} aria-hidden /></Link></div>
+        <div className={styles.agendaHeader}><h3>Próximos 7 dias</h3><Link className={styles.link} href="/futebol/programacao">Programação <ArrowRight size={13} aria-hidden /></Link></div>
         {d.programacao?.length ? d.programacao.map((e) => <Linha key={e.href} titulo={e.titulo} detalhe={[e.tipo,e.hora,e.local].filter(Boolean).join(" · ")} valor={data(e.data).slice(0,5)} href={e.href} />) : <Vazio>{d.programacao ? "Nenhum treino ou jogo agendado no período." : "Agenda indisponível."}</Vazio>}
       </Secao>
     </div>

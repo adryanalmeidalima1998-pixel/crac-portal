@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, ChevronDown, Home, Menu, Search, X, Users } from "lucide-react";
+import { Bell, ChevronDown, Home, Menu, Search, X, Users, CalendarRange } from "lucide-react";
 import { ICONES } from "./icones";
 import { LinkInstalarApp } from "./instalar-app";
 import { moduloDaRota, type Modulo } from "@/lib/modulos";
@@ -91,8 +91,9 @@ function MenuModulo({ atual, modulos, path, elencoDireto }: { atual: Modulo | nu
     return (
       <nav className="nav">
         <div className="nav-label">Módulos</div>
+        <Link href="/futebol/programacao" style={{background:"var(--accent-soft)",color:"var(--accent-strong)"}}><CalendarRange aria-hidden/> Programação semanal</Link>
         {elencoDireto&&<Link href="/futebol/profissional" style={{background:"var(--accent-soft)",color:"var(--accent-strong)"}}><Users aria-hidden/> Elenco profissional</Link>}
-        {modulos.map((m) => {
+        {modulos.filter(m=>m.id!=="programacao").map((m) => {
           const Ico = ICONES[m.icone];
           return <Link key={m.id} href={m.inicio}><Ico aria-hidden /> {m.nome}</Link>;
         })}
@@ -102,6 +103,7 @@ function MenuModulo({ atual, modulos, path, elencoDireto }: { atual: Modulo | nu
   return (
     <nav className="nav">
       <div className="nav-modulo"><Ico aria-hidden /> {atual.nome}</div>
+      {!["futebol","programacao"].includes(atual.id)&&<Link href="/futebol/programacao"><CalendarRange aria-hidden/> Programação semanal</Link>}
       {atual.grupos.map((g) => (
         <div key={g.label}>
           {atual.grupos.length > 1 && <div className="nav-label">{g.label}</div>}

@@ -29,6 +29,7 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
     <>
       <PageHead titulo={equipe.nome} kicker={`${tipo === "base" ? "Categorias de base" : equipe.tipo === "base" ? "Base" : "Profissional"} · ${l.length} atleta(s)${equipe.funcao ? " · você está na comissão" : ""}`}>
         {permite(u.perfil, "fut.futebol", "cadastrar") && <Link className="btn btn-ghost" href="/elenco">Cadastro do elenco</Link>}
+        {equipe.tipo==="profissional"&&<Link className="btn" href="/futebol/programacao">Programação semanal</Link>}
         <Link className="btn btn-ghost" href={`/futebol?equipe=${equipe.id}`}>Agenda</Link>
         {podeSaude(u, "disponibilidade") && <Link className="btn btn-ghost" href={`/saude/disponibilidade?equipe=${equipe.id}`}>Disponibilidade</Link>}
       </PageHead>
