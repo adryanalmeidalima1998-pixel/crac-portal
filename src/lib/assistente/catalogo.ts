@@ -23,7 +23,7 @@ export const FERRAMENTAS = {
  vencimentos:f("Jurídico","Contratos a vencer","consulta","/juridico/contratos"),
  minuta:f("Jurídico","Gerar minuta","formulario","/juridico/minutas/nova"),
  modelos:f("Jurídico","Modelos de contrato","navegacao","/juridico/modelos"),
- agenda:f("Futebol","Programação semanal","consulta","/futebol","agenda"),
+ agenda:f("Futebol","Programação semanal","consulta","/futebol/programacao","agenda"),
  elenco:f("Futebol","Elenco profissional","navegacao","/futebol/profissional"),
  atleta:f("Futebol","Localizar atleta","consulta"),
  equipes:f("Futebol","Equipes e comissão","navegacao","/futebol/equipes"),

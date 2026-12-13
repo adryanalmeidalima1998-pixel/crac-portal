@@ -3,7 +3,7 @@ import type { Usuario } from "@/server/auth";
 vi.mock("server-only",()=>({}));
 vi.mock("@/server/relatorios-clube",()=>({relatorioClube:vi.fn()}));
 vi.mock("@/server/futebol/elenco",()=>({minhasEquipes:vi.fn(),atletasVisiveis:vi.fn()}));
-vi.mock("@/server/futebol/programacao",()=>({agenda:vi.fn()}));
+vi.mock("@/server/futebol/programacao-semanal",()=>({programacaoSemanal:vi.fn()}));
 vi.mock("@/server/entidades",()=>({idsEntidades:vi.fn(async()=>["entidade-test"])}));
 vi.mock("@/server/db",()=>({query:vi.fn(),one:vi.fn(),transaction:vi.fn()}));
 vi.mock("@/server/compras/requisicoes",()=>({listarRequisicoes:vi.fn(),eAprovador:vi.fn(async()=>false)}));
@@ -14,7 +14,7 @@ vi.mock("@/server/auth",()=>({usuarioAtual:vi.fn(),registrar:vi.fn()}));
 import { consultarInteligencia } from "@/server/inteligencia";
 import { relatorioClube } from "@/server/relatorios-clube";
 import { minhasEquipes,atletasVisiveis } from "@/server/futebol/elenco";
-import { agenda } from "@/server/futebol/programacao";
+import { programacaoSemanal } from "@/server/futebol/programacao-semanal";
 import { listarContratos } from "@/server/juridico/contratos";
 import { listarPedidos } from "@/server/compras/pedidos";
 import { listarRequisicoes } from "@/server/compras/requisicoes";
@@ -48,9 +48,9 @@ describe("Execução real via serviços existentes",()=>{
  });
  it("calendário com semana correta e vínculo real",async()=>{
   vi.mocked(minhasEquipes).mockResolvedValue([{id:"pro",codigo:"PRO",tipo:"profissional"}] as never);
-  vi.mocked(agenda).mockResolvedValue({sessoes:[],jogos:[],md:{}} as never);
+  vi.mocked(programacaoSemanal).mockResolvedValue({dias:[]} as never);
   const user=u("comissao"),r=await consultarInteligencia(user,{pergunta:"mostra a próxima semana",pagina:"/futebol",inicio:"2026-12-07"});
-  expect(agenda).toHaveBeenCalledWith(user,{equipe:"pro",de:"2026-12-14",ate:"2026-12-20"});expect(r.atalho?.href).toBe("/futebol?inicio=2026-12-14");expect(r.navegar).toBe(true);
+  expect(programacaoSemanal).toHaveBeenCalledWith(user,"2026-12-14");expect(r.atalho?.href).toBe("/futebol/programacao?inicio=2026-12-14");expect(r.navegar).toBe(true);
  });
  it("vencimento mensal utiliza filtro real",async()=>{
   vi.mocked(listarContratos).mockResolvedValue([]);

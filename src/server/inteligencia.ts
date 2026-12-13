@@ -10,7 +10,8 @@ import { hojeBR } from "@/lib/periodo";
 import { data,moeda } from "@/lib/format";
 import type { SecaoClube } from "@/lib/relatorios-clube";
 import { minhasEquipes,atletasVisiveis } from "./futebol/elenco";
-import { agenda } from "./futebol/programacao";
+import { programacaoSemanal } from "./futebol/programacao-semanal";
+import { horarioExibido } from "@/lib/futebol/programacao-semanal";
 import { idsEntidades } from "./entidades";
 import { query } from "./db";
 import { listarRequisicoes,eAprovador } from "./compras/requisicoes";
@@ -53,11 +54,11 @@ async function executar(u:Usuario,id:FerramentaId,entrada:Entrada):Promise<Respo
  if(id==="pedidos"&&!permite(u.perfil,"cmp.pedidos","ver_todas")){if(!await eAprovador(u,"pedido"))return negado();rota="/compras/pedidos?escopo=aprovar";}
  if(id==="nova_requisicao"&&p.requisicao)rota=rotaParam(rota!,{produto:p.requisicao.produto,unidade:p.requisicao.unidade,quantidade:String(p.requisicao.quantidade),finalidade:p.requisicao.finalidade});
  if(id==="agenda"){
-  const eq=(await minhasEquipes(u)).find(x=>x.codigo==="PRO"&&x.tipo==="profissional");
-  if(!eq)return resp("A equipe profissional não está vinculada ao seu acesso.");
-  const a=await agenda(u,{equipe:eq.id,de:p.semana,ate:p.semanaFim});
-  const cards=[...a.sessoes.filter(x=>x.status!=="cancelada").map(x=>({titulo:`${data(x.data)} · ${x.horario??"Horário a definir"} · ${x.tipo}`,detalhe:x.local??undefined,href:"/futebol/sessoes/"+x.id})),...a.jogos.filter(x=>x.status!=="cancelado").map(x=>({titulo:`${data(x.data)} · ${x.horario??"Horário a definir"} · ${x.adversario}`,detalhe:x.competicao??undefined,href:"/futebol/jogos/"+x.id}))].sort((a,b)=>a.titulo.slice(0,5).split("/").reverse().join("").localeCompare(b.titulo.slice(0,5).split("/").reverse().join("")));
-  return resp(`Programação de ${data(p.semana)} a ${data(p.semanaFim)}: ${a.sessoes.filter(x=>x.status!=="cancelada").length} sessões e ${a.jogos.filter(x=>x.status!=="cancelado").length} jogos. ${cards.length?"":"Não há atividades cadastradas."}`,{cards:cards.slice(0,20),atalho:link(rotaParam("/futebol",{inicio:p.semana}),"Calendário da semana"),navegar:entrada.pagina==="/futebol"||/^(abre|abrir|mostra|mostrar) (a )?(proxima semana|semana anterior)/.test(n)});
+  const a=await programacaoSemanal(u,p.semana),href=rotaParam("/futebol/programacao",{inicio:p.semana});
+  if(!a)return resp("A programação profissional ainda não está disponível.");
+  const itens=a.dias.flatMap(d=>d.itens);
+  const cards=itens.map(x=>({titulo:`${data(x.data)} · ${horarioExibido(x)||"Dia inteiro"} · ${x.titulo}`,detalhe:x.local??undefined,href}));
+  return resp(`Programação de ${data(p.semana)} a ${data(p.semanaFim)}: ${itens.length} atividades. ${cards.length?"":"Não há atividades cadastradas."}`,{cards:cards.slice(0,20),atalho:link(href,"Programação semanal"),navegar:entrada.pagina==="/futebol/programacao"||/^(abre|abrir|mostra|mostrar) (a )?(proxima semana|semana anterior)/.test(n)});
  }
  if(id==="requisicoes"){
   const escopo=permite(u.perfil,"cmp.requisicoes","ver_todas")?"todas":"minhas";

@@ -17,7 +17,7 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
   const tipo = sp.tipo === "base" ? "base" : sp.tipo === "profissional" ? "profissional" : null;
   const eqs = (await minhasEquipes(u)).filter((e) => !tipo || e.tipo === tipo);
   const equipe = eqs.find((e) => e.id === sp.equipe) ?? eqs[0];
-  if (!equipe) return (<><PageHead titulo={tipo === "base" ? "Base" : "Profissional"} /><Vazio titulo="Nenhuma equipe sua aqui"><p className="small">Você vê só as equipes em que está na comissão técnica.</p></Vazio></>);
+  if (!equipe) return (<><PageHead titulo={tipo === "base" ? "Base" : "Profissional"}>{tipo === "profissional"&&<Link className="btn" href="/futebol/programacao">Programação semanal</Link>}</PageHead><Vazio titulo="Nenhuma equipe sua aqui"><p className="small">Você vê só as equipes em que está na comissão técnica.</p></Vazio></>);
   const [atual, temporadas] = await Promise.all([temporadaAtual(), listarTemporadas()]);
   const temporada = temporadas.some((t) => String(t.ano) === sp.temporada) ? Number(sp.temporada) : atual;
   const l = await elenco(u, [equipe.id], temporada === atual ? null : temporada);
@@ -29,6 +29,7 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
     <>
       <PageHead titulo={equipe.nome} kicker={`${tipo === "base" ? "Categorias de base" : equipe.tipo === "base" ? "Base" : "Profissional"} · ${l.length} atleta(s)${equipe.funcao ? " · você está na comissão" : ""}`}>
         {permite(u.perfil, "fut.futebol", "cadastrar") && <Link className="btn btn-ghost" href="/elenco">Cadastro do elenco</Link>}
+        {equipe.tipo==="profissional"&&<Link className="btn" href="/futebol/programacao">Programação semanal</Link>}
         <Link className="btn btn-ghost" href={`/futebol?equipe=${equipe.id}`}>Agenda</Link>
         {podeSaude(u, "disponibilidade") && <Link className="btn btn-ghost" href={`/saude/disponibilidade?equipe=${equipe.id}`}>Disponibilidade</Link>}
       </PageHead>
