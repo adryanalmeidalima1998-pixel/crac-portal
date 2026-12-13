@@ -29,7 +29,7 @@ const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
   financeiro: { financeiro: "editar", compras: "ler", juridico: "ler", comercial: "ler", patrimonio: "ler" },
   // Executivo consulta o módulo médico, além da disponibilidade e carga; a comissão consulta a situação esportiva.
   executivo: { dm: "ler", fisiologia: "ler", elenco: "editar", scouting: "editar", compras: "ler", juridico: "ler" },
-  saude: { dm: "editar", fisiologia: "editar", nutricao: "editar", compras: "ler" },
+  saude: { dm: "editar", fisiologia: "editar", nutricao: "editar" },
   comissao: { fisiologia: "ler", elenco: "ler", compras: "ler" },
   // Fisiologista / preparação física: importa GPS, registra bem-estar e maturação. Não vê o prontuário.
   fisiologia: { fisiologia: "editar", compras: "ler" },
@@ -85,7 +85,6 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     almoxarifado: ["solicitar", "ver_todas"],
     financeiro: ["solicitar"],
     executivo: ["solicitar"],
-    saude: ["solicitar"],
     comissao: ["solicitar"],
     administrativo: ["solicitar"],
     nutricao: ["solicitar"],
@@ -172,7 +171,7 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     admin: ["clinico", "disponibilidade", "tratamentos", "fisiologia", "importar", "bem_estar", "maturacao", "materiais"],
     presidencia: ["disponibilidade", "fisiologia"],
     saude: ["clinico", "disponibilidade", "tratamentos", "fisiologia", "bem_estar", "maturacao", "materiais"],
-    fisiologia: ["disponibilidade", "fisiologia", "importar", "bem_estar", "maturacao"],
+    fisiologia: ["disponibilidade", "tratamentos", "fisiologia", "importar", "bem_estar", "maturacao"],
     executivo: ["disponibilidade", "fisiologia"],
     comissao: ["disponibilidade", "tratamentos", "fisiologia"],
   },

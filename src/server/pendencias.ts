@@ -14,6 +14,7 @@ import { pendenciasNutricao } from "./nutricao/cardapios";
 import { idsEntidades } from "./entidades";
 import { disponibilidade } from "./saude/disponibilidade";
 import { minhasEquipes } from "./futebol/elenco";
+import { dadosComissao } from "./painel-comissao";
 import { permite, podeArea, veTodasEntidades } from "@/lib/permissoes";
 import { hojeBR } from "@/lib/periodo";
 import { addDias } from "@/lib/futebol/microciclo";
@@ -28,9 +29,10 @@ import { resumoComunicacao } from "./comunicacao";
 export type Pendencia = { id: string; titulo: string; detalhe: string; href: string; nivel: "alerta" | "atencao" | "info"; qtd: number; modulo: string };
 
 async function alertasDisponibilidade(u: Usuario): Promise<Pendencia[]> {
+  if (u.perfil === "comissao") return (await dadosComissao(u))?.alertas ?? [];
   if (!permite(u.perfil, "sau.saude", "disponibilidade")) return [];
   let equipe: string | undefined;
-  if (u.perfil === "executivo" || u.perfil === "comissao") {
+  if (u.perfil === "executivo") {
     equipe = (await minhasEquipes(u)).find((e) => e.codigo === "PRO")?.id;
     if (!equipe) return [];
   }

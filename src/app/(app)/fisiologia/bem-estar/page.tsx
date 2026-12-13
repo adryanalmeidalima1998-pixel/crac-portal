@@ -11,6 +11,9 @@ import { exigirArea } from "@/server/auth";
 import { elencoAtivo, equipesFis, podeFis } from "@/server/fisiologia/comum";
 import { bemEstarDoDia, type LinhaDia } from "@/server/fisiologia/bemestar";
 import { atualizarFormularioCrac } from "@/server/fisiologia/formulario-crac";
+import { disponibilidade } from "@/server/saude/disponibilidade";
+import { resumoBemEstar } from "@/lib/fisiologia/painel-bem-estar";
+import { PainelBemEstar } from "@/components/painel-bem-estar";
 
 export const metadata = { title: "Bem-estar e PSE" };
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
@@ -31,7 +34,7 @@ function RespostasPre({ linha }: { linha: LinhaDia }) {
   ].filter(Boolean).join(" · ") || "—";
 }
 
-export default async function BemEstar({ searchParams }: { searchParams: Promise<{ data?: string; equipe?: string; ok?: string; n?: string }> }) {
+export default async function BemEstar({ searchParams }: { searchParams: Promise<{ data?: string; equipe?: string; ok?: string; n?: string; status?: string }> }) {
   const u = await exigirArea("fisiologia");
   if (!podeFis(u, "fisiologia")) notFound();
   const sp = await searchParams;
@@ -42,7 +45,16 @@ export default async function BemEstar({ searchParams }: { searchParams: Promise
   const detalhe = podeFis(u, "bem_estar");
   const importa = podeFis(u, "importar");
   const [estado, atletas] = await Promise.all([atualizarFormularioCrac(u), detalhe ? elencoAtivo(u) : Promise.resolve([])]);
-  const linhas = await bemEstarDoDia(u, dia, equipe);
+  const [linhas, roster] = await Promise.all([bemEstarDoDia(u,dia,equipe),dia===hoje?disponibilidade(u,{equipe}).catch(()=>null):Promise.resolve(null)]);
+  const elegiveis=roster?.filter(a=>a.situacao!=="indisponivel")??null;
+  const resumo=resumoBemEstar(linhas,elegiveis?.map(a=>a.atleta_id)??null,detalhe);
+  const statusValidos=["todos","respondidos","sem-pre","apto","atencao","critico","pos"];
+  const filtro=statusValidos.includes(sp.status??"")&&!(sp.status==="sem-pre"&&dia!==hoje)?sp.status!:"todos";
+  const ids=new Set(linhas.map(l=>l.atleta_id));
+  const semRegistro: LinhaDia[]=(elegiveis??[]).filter(a=>!ids.has(a.atleta_id)).map(a=>({atleta_id:a.atleta_id,nome:a.nome,equipe:a.equipe,pre:null,pos:null}));
+  const todos=[...linhas,...semRegistro];
+  const elegiveisIds=new Set(elegiveis?.map(a=>a.atleta_id)??[]);
+  const visiveis=todos.filter(l=>filtro==="todos"||filtro==="respondidos"&&l.pre!=null||filtro==="sem-pre"&&!l.pre&&elegiveisIds.has(l.atleta_id)||filtro==="pos"&&l.pos!=null||l.pre?.faixa===filtro);
   const q = (d: string) => `/fisiologia/bem-estar?data=${d}${equipe ? `&equipe=${equipe}` : ""}`;
   return (
     <div className="stack">
@@ -80,12 +92,13 @@ export default async function BemEstar({ searchParams }: { searchParams: Promise
         </select></label>}
         <button className="btn btn-ghost btn-sm">Ver dia</button>
       </form>
-      {!linhas.length ? <Vazio titulo="Sem respostas neste dia" /> : (
+      <PainelBemEstar r={resumo} href={q(dia)} detalhe={detalhe} hoje={dia===hoje} filtro={filtro}/>
+      {!visiveis.length ? <Vazio titulo="Nenhum registro para este filtro" /> : (
         <div className="card table-wrap"><table>
           <thead><tr><th>Atleta</th><th>Prontidão</th>
             {detalhe && <th>Respostas do pré</th>}
             <th className="num">PSE</th><th className="num">Minutos</th><th className="num">Carga (UA)</th></tr></thead>
-          <tbody>{linhas.map((l) => (
+          <tbody>{visiveis.map((l) => (
             <tr key={l.atleta_id} data-atleta={l.atleta_id}>
               <td><AtletaLink id={l.atleta_id}>{l.nome}</AtletaLink><div className="small muted">{l.equipe ?? ""}</div></td>
               <td>{l.pre?.faixa ? <span className={`disp faixa-${l.pre.faixa}`}>{FAIXAS[l.pre.faixa]} · {Math.round(l.pre.nota! * 100)}%</span> : <span className="small muted">{l.pre ? "Pré incompleto" : "Sem pré"}</span>}</td>
