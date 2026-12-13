@@ -3,7 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Printer, LayoutGrid, LockKeyho
 import { exigirLogin } from "@/server/auth";
 import { programacaoSemanal } from "@/server/futebol/programacao-semanal";
 import { hojeBR } from "@/lib/periodo";
-import { inicioSemana, PERIODOS } from "@/lib/futebol/programacao-semanal";
+import { inicioSemana } from "@/lib/futebol/programacao-semanal";
 import { addDias, ddmm } from "@/lib/futebol/microciclo";
 import { ProgramacaoCards } from "./programacao-cards";
 import styles from "./programacao.module.css";
@@ -32,7 +32,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{inicio?
     <form className={styles.dateform} action={caminho}><label><CalendarDays size={16}/> Selecionar semana<input type="date" name="inicio" defaultValue={inicio} min="2000-01-01" max="2100-12-31" aria-label="Escolher data da semana"/></label><button className="btn btn-sm">Ver</button></form>
     <div className={styles.weeklabel}>{ddmm(inicio)} - {ddmm(fim)}</div>
   </div>
-  <ProgramacaoCards key={inicio} inicio={inicio} hoje={hoje} dias={d.dias} equipe={d.equipe.id} editar={d.editar}/>
-  <div className={styles.foot}>A programação é compartilhada com todas as áreas autenticadas do clube. Treinos e partidas são lidos diretamente do calendário esportivo; cancelamentos e adiamentos são atualizados na origem. {d.editar&&"Cadastre horários operacionais, refeições, reuniões, recovery, folgas e viagens aqui."}</div>
+  <ProgramacaoCards key={inicio} inicio={inicio} hoje={hoje} dias={d.dias} equipe={d.equipe.id} editar={d.editar} calendario={d.calendario}/>
+  <div className={styles.foot}>A programação é compartilhada com todas as áreas autenticadas do clube. Treinos e partidas são lidos diretamente do calendário esportivo; cancelamentos e adiamentos são atualizados na origem. {d.editar&&"Cadastre horários operacionais, refeições, reuniões, recovery, folgas e viagens aqui."}{d.editar&&!d.calendario&&" Os treinos e jogos existentes são exibidos automaticamente. Para cadastrar sessões esportivas diretamente, solicite o vínculo à equipe profissional."}</div>
  </div>;
 }

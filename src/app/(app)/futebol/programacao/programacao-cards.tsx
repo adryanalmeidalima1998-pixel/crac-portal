@@ -10,7 +10,7 @@ import styles from "./programacao.module.css";
 
 const ICONES={apresentacao:CalendarCheck,refeicao:Coffee,reuniao:Users,preparacao:Timer,treino:Dumbbell,jogo:Flag,recuperacao:HeartPulse,folga:Moon,viagem:Bus,outro:ListChecks};
 type Edicao={data:string;periodo:Periodo;item?:ItemProgramacao;chave:string};
-export function ProgramacaoCards({inicio,hoje,dias,equipe,editar}:{inicio:string;hoje:string;dias:DiaProgramacao[];equipe:string;editar:boolean}){
+export function ProgramacaoCards({inicio,hoje,dias,equipe,editar,calendario}:{inicio:string;hoje:string;dias:DiaProgramacao[];equipe:string;editar:boolean;calendario:boolean}){
  const [edicao,setEdicao]=useState<Edicao|null>(null),[mensagem,setMensagem]=useState("");
  const router=useRouter();
  function abrir(data:string,periodo:Periodo="manha",item?:ItemProgramacao){setMensagem("");setEdicao({data,periodo,item,chave:crypto.randomUUID()});}
@@ -26,12 +26,12 @@ export function ProgramacaoCards({inicio,hoje,dias,equipe,editar}:{inicio:string
       {rows.length?rows.map(item=>{const I=ICONES[item.tipo];const cor=CATEGORIAS[item.tipo].cor;return <article id={"atividade-"+item.id} key={item.origem+item.id} className={styles.event} style={{borderLeftColor:cor}}>
         <div className={styles.eventmeta}><span style={{color:cor}}><I size={13}/>{CATEGORIAS[item.tipo].label}</span>{item.origem!=="manual"&&<span title="Vinculado ao calendário esportivo" className={styles.integrado}>Agenda</span>}</div>
         {horarioExibido(item)&&<div className={styles.time}><Clock3 size={12}/>{horarioExibido(item)}</div>}
-        <strong className={styles.eventtitle}>{editar&&item.origem!=="manual"?<Link href={item.origem==="jogo"?"/futebol/jogos/"+item.id:"/futebol/sessoes/"+item.id}>{item.titulo}</Link>:item.titulo}</strong>
+        <strong className={styles.eventtitle}>{calendario&&item.origem!=="manual"?<Link href={item.origem==="jogo"?"/futebol/jogos/"+item.id:"/futebol/sessoes/"+item.id}>{item.titulo}</Link>:item.titulo}</strong>
         {item.local&&<div className={styles.location}><MapPin size={12}/><span>{item.local}</span></div>}{item.observacao&&<p className={styles.note}>{item.observacao}</p>}
         {editar&&item.origem==="manual"&&<button className={styles.edit} type="button" onClick={()=>abrir(dia.data,p,item)} aria-label={"Editar "+item.titulo}><Pencil size={12}/> Editar</button>}
       </article>}):<div className={styles.empty}>Sem atividade</div>}
     </div>;})}</div>
-    {editar&&<div className={styles.dayactions}><Link href={`/futebol/sessoes/nova?equipe=${equipe}&data=${dia.data}`}>+ Treino</Link><Link href={`/futebol/jogos/novo?equipe=${equipe}&data=${dia.data}`}>+ Jogo</Link></div>}
+    {calendario&&<div className={styles.dayactions}><Link href={`/futebol/sessoes/nova?equipe=${equipe}&data=${dia.data}`}>+ Treino</Link><Link href={`/futebol/jogos/novo?equipe=${equipe}&data=${dia.data}`}>+ Jogo</Link></div>}
    </section>)}
   </div>
   {edicao&&<Editor key={edicao.chave} edicao={edicao} inicio={inicio} fechar={()=>setEdicao(null)} concluir={concluir}/>}
