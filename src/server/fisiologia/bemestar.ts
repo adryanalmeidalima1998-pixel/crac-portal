@@ -4,8 +4,9 @@ import { one, query, transaction } from "../db";
 import type { Usuario } from "../auth";
 import { cargaInterna, faixaBemEstar, lerPlanilhaBemEstar, notaBemEstar, type Faixa, type RespostaPlanilha } from "@/lib/fisiologia/regras";
 import { notaCrac, type ProntidaoCrac } from "@/lib/fisiologia/formulario-crac";
-import { ErroFis, UUID, atletasFis, exigirAtleta, exigirFis, guardarApelido, historicoFis, podeFis, sugerirAtletas } from "./comum";
+import { ErroFis, UUID, atletasFis, equipesFis, exigirAtleta, exigirFis, guardarApelido, historicoFis, podeFis, sugerirAtletas } from "./comum";
 import { hashDe } from "./gps";
+import type { ContextoCard } from "@/lib/fisiologia/cards-bem-estar";
 
 const nota = (max: number) => z.union([z.literal(""), z.null(), z.coerce.number().min(0).max(max)]).optional().transform((v) => (typeof v === "number" ? v : null));
 export const BemEstarEntrada = z.object({
@@ -157,6 +158,20 @@ export async function bemEstarDoDia(u: Usuario, data: string, equipe?: string | 
   }
   const ordem: Record<Faixa, number> = { critico: 0, atencao: 1, apto: 2 };
   return [...por.values()].sort((a, b) => (ordem[a.pre?.faixa ?? "apto"] - ordem[b.pre?.faixa ?? "apto"]) || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/** Identidade pelo ID único e número de sessões de GPS do dia anterior, dentro do escopo da consulta. */
+export async function contextoCardsBemEstar(u: Usuario, dia: string, ids: number[], equipe?: string | null): Promise<ContextoCard[]> {
+  exigirFis(u, "fisiologia");
+  const [escopo, equipes] = await Promise.all([atletasFis(u), equipesFis(u)]);
+  const alvo = [...new Set(ids)].filter(id => escopo === null || escopo.includes(id));
+  if (!alvo.length) return [];
+  const eqs = equipes.map(e => e.id).filter(id => !equipe || equipe === id);
+  return query<ContextoCard>(
+    `SELECT a.id atleta_id, a.posicao, a.foto_id IS NOT NULL tem_foto,
+      (SELECT count(DISTINCT g.sessao_id)::int FROM fis_gps g JOIN fis_sessoes s ON s.id=g.sessao_id
+       WHERE g.atleta_id=a.id AND g.bloco='' AND s.data=$2::date-1 AND s.equipe_id=ANY($3::uuid[])) gps_sessoes
+     FROM squad a WHERE a.id=ANY($1::int[])`, [alvo, dia, eqs]);
 }
 
 /** Série do atleta (últimos dias): nota, faixa, PSE e carga; detalhe só para quem tem "bem_estar". */
