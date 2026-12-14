@@ -103,12 +103,12 @@
 .sc-f-actions { display: flex; gap: 8px; }
 .sc-table td { padding: 8px; }
 .sc-low { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #fff4d6; color: #986400; font-size: 10px; font-weight: 900; margin-left: 5px; }
-.sc-hero { display: grid; grid-template-columns: 1fr auto; gap: 20px; background: #fff; border: 1px solid #e3e8ee; border-left: 5px solid var(--accent); border-radius: 14px; padding: 24px 26px; margin-bottom: 14px; }
-.sc-hero h1 { font-size: 42px; font-weight: 650; letter-spacing: -1.8px; line-height: 1.05; margin-top: 8px; }
+.sc-hero { display: grid; grid-template-columns: 1fr auto; gap: 12px; background: #fff; border: 1px solid #e3e8ee; border-left: 3px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; }
+.sc-hero h1 { font-size: var(--gestao-titulo); font-weight: 750; letter-spacing: -.025em; line-height: 1.2; margin-top: 4px; }
 .sc-hero p { color: #52525b; margin: 6px 0 0; }
 .sc-hero-score { min-width: 170px; border-left: 1px solid #eef1f4; padding-left: 22px; display: flex; flex-direction: column; justify-content: center; }
 .sc-hero-score span { font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: #71717a; font-weight: 700; }
-.sc-hero-score b { font-size: 64px; font-weight: 650; letter-spacing: -3px; line-height: 1; margin: 6px 0; color: #0f172a; }
+.sc-hero-score b { font-size: 36px; font-weight: 750; letter-spacing: -1px; line-height: 1; margin: 4px 0; color: #0f172a; }
 .sc-hero-score b.sc-elite { color: var(--accent-2); }
 .sc-hero-score b.sc-alto { color: var(--accent); }
 .sc-hero-score small { font-size: 11px; color: #71717a; max-width: 170px; }
@@ -177,7 +177,7 @@
   .sc-two, .sc-read { grid-template-columns: 1fr; }
   .sc-hero { grid-template-columns: 1fr; }
   .sc-hero-score { border-left: 0; padding-left: 0; }
-  .sc-head h1, .sc-hero h1 { font-size: 30px; }
+  .sc-head h1, .sc-hero h1 { font-size: 1.4rem; }
   .sc-facts { grid-template-columns: repeat(2, 1fr); }
   .hide-sm { display: none; }
   .sc-filters .sc-f-q { grid-column: auto; }

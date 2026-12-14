@@ -46,6 +46,8 @@ describe("Início por perfil", () => {
       ["/futebol/montagem", "Custos do elenco por posição"],
     ]);
     expect(inicio.atalhos.some((t) => t.href === "/saude/disponibilidade")).toBe(true);
+    expect(inicio.atalhos.some((t) => t.href === "/fisiologia/bem-estar")).toBe(true);
+    expect(inicio.atalhos.some((t) => t.href === "/futebol/programacao")).toBe(true);
     expect(inicio.atalhos[4]).toMatchObject({href:"/operacao",label:"Operação de partidas e checklist"});
     expect(inicio.areasDeAlerta[0]).toBe("Operação de partidas");
   });

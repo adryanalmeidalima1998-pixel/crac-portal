@@ -66,7 +66,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
 
   return (
     <div className={styles.inicio}>
-      <header className={u.perfil==="comissao"?styles.cabecalho+" "+styles.comCabecalho:styles.cabecalho}>
+      <header className={styles.cabecalho}>
         <div>
           <p className={styles.perfil}>{PERFIS[u.perfil]} <span aria-hidden>·</span> {data}</p>
           <h1>{titulo}</h1>
