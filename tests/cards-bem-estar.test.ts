@@ -45,27 +45,35 @@ describe("Cards compartilhados de bem-estar",()=>{
     expect(ocorrenciasDor([base,critico],false)).toEqual([]);
     expect(ocorrenciasDor([{...critico,pre:{...critico.pre!,dor:0,dor_local:"0 - Sem dor"}}],true)).toEqual([]);
   });
-  it("usa os mesmos cards nos seis perfis, mas protege os campos detalhados e a edição",()=>{
+  it("exibe as respostas completas nos seis perfis e não libera edição para quem só consulta",()=>{
     for(const p of ["admin","presidencia","executivo","comissao","saude","fisiologia"] as const){
       expect(permite(p,"sau.saude","fisiologia")).toBe(true);
-      const detalhe=permite(p,"sau.saude","bem_estar");
+      const detalhe=permite(p,"sau.saude","bem_estar_ver");
+      expect(detalhe).toBe(true);
+      expect(permite(p,"sau.saude","bem_estar")).toBe(["admin","saude","fisiologia"].includes(p));
       const html=render(detalhe,"pre");
       expect(html).toContain("Atleta teste");
       expect(html).toContain("Atenção");
       expect(html).toContain("/api/fisiologia/atletas/1/foto");
       expect(html).toContain("Sem resposta");
       expect(html).toContain("GPS do dia anterior");
-      expect(html.includes("Qualidade do Sono")).toBe(detalhe);
+      expect(html).toContain("Qualidade do Sono");
+      expect(html).toContain("Dor Muscular Geral");
+      expect(html).toContain("Mais cansado(a) que o normal");
+      expect(html).toContain("3/8");
+      expect(html).not.toContain("reservados");
       expect(html.includes("Região teste")).toBe(detalhe);
       expect(html.includes("Dor localizada")).toBe(detalhe);
     }
     expect(permite("financeiro","sau.saude","fisiologia")).toBe(false);
+    expect(permite("financeiro","sau.saude","bem_estar_ver")).toBe(false);
   });
   it("mostra PSE e carga zero quando registrados; não confunde com ausência",()=>{
     const html=render(false,"pos");
     expect(html).toContain("0/10");
     expect(html).toContain("0 UA");
     expect(html).toContain("60 min");
+    expect(html).toContain("Absolutamente nada");
     expect(html).not.toContain("Região teste");
     const dor=render(true,"dor");
     expect(dor).toContain("Regiões relatadas");

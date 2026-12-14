@@ -10,7 +10,7 @@ import { atletasVisiveis, minhasEquipes } from "../futebol/elenco";
 export class ErroFis extends Error {}
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const hoje = () => hojeBR().iso;
-export type AcaoSaude = "clinico" | "disponibilidade" | "fisiologia" | "importar" | "bem_estar" | "maturacao" | "materiais";
+export type AcaoSaude = "clinico" | "disponibilidade" | "fisiologia" | "importar" | "bem_estar_ver" | "bem_estar" | "maturacao" | "materiais";
 export const podeFis = (u: Usuario, a: AcaoSaude) => permite(u.perfil, "sau.saude", a);
 export function exigirFis(u: Usuario, a: AcaoSaude, msg?: string) {
   if (!podeFis(u, a)) throw new ErroFis(msg ?? "Seu perfil não tem acesso a esta ação da Fisiologia.");

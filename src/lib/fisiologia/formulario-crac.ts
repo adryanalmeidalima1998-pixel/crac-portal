@@ -10,6 +10,24 @@ export const DOMINIOS_CRAC = [
 ] as const;
 type Dominio = (typeof DOMINIOS_CRAC)[number][0];
 
+/** Legenda do questionário CRAC: todas as cinco escalas são favoráveis de 1 a 5. */
+const DESCRICOES_CRAC: Record<Dominio, readonly string[]> = {
+  fadiga: ["Sempre cansado", "Mais cansado(a) que o normal", "Normal", "Descansado", "Muito descansado"],
+  sono: ["Insônia", "Sono inquieto", "Dificuldade de adormecer", "Bom", "Muito tranquilo"],
+  dorMuscular: ["Muito dolorido(a)", "Aumento de dores musculares", "Normal", "Sentindo-me bem", "Sentindo-me ótimo(a)"],
+  estresse: ["Altamente estressado", "Sentindo-me estressado", "Normal", "Relaxado(a)", "Muito relaxado(a)"],
+  humor: ["Muito aborrecido(a)/irritado/triste", "Menos interessado em outras atividades que o normal", "Normal", "Bom humor em geral", "Muito bom humor"],
+};
+export function descricaoDominioCrac(dominio: Dominio, valor: number | null) {
+  return valor !== null && Number.isInteger(valor) && valor >= 1 && valor <= 5 ? DESCRICOES_CRAC[dominio][valor - 1] : null;
+}
+
+export const CORES_PRONTIDAO = ["#c52a36", "#cc651d", "#b98a12", "#48a768", "#158044"] as const;
+export const CORES_URINA = ["#fafce6", "#fff6b6", "#f9e56c", "#ffdd55", "#ffcb39", "#ffb800", "#f5a000", "#a97500"] as const;
+export const CORES_PSE = ["#e4edf2", "#b5d7ea", "#6cbfc9", "#16b960", "#87d631", "#e5eb24", "#fde21c", "#ffc21c", "#ff8c1c", "#f64c18", "#d21321"] as const;
+const DESCRICOES_PSE: Partial<Record<number, string>> = {0: "Absolutamente nada", 1: "Extremamente fraco", 2: "Muito fraco", 3: "Moderado", 4: "Pouco forte", 5: "Forte", 7: "Muito forte", 10: "Máximo"};
+export const descricaoPse = (valor: number | null) => valor === null ? null : DESCRICOES_PSE[valor] ?? null;
+
 export type ProntidaoCrac = Record<Dominio, number | null> & {
   urina: number | null; temDor: boolean | null; locais: string[];
 };

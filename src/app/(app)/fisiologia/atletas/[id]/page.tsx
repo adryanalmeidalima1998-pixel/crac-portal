@@ -68,7 +68,7 @@ export default async function AtletaFis({ params }: { params: Promise<{ id: stri
       </div>
       <div className="grid grid-2">
         <div className="card stack"><div className="card-head"><h2>Bem-estar e PSE (28 dias)</h2></div>
-          <HistoricoBemEstar linhas={bem} detalhe={prof} />
+          <HistoricoBemEstar linhas={bem} detalhe={podeFis(u, "bem_estar_ver")} />
         </div>
         <div className="card stack"><div className="card-head"><h2>Maturação</h2>{mat[0] && <Link className="small" href={`/fisiologia/maturacao/${mat[0].id}`}>Relatório</Link>}</div>
           {!mat.length ? <p className="small muted">Sem avaliação.</p> : (

@@ -7,6 +7,7 @@ import {
   agruparRegioes, estadoPre, metricasPre, type AbaBemEstar, type ContextoCard,
   type FiltroPre, type OcorrenciaDor,
 } from "@/lib/fisiologia/cards-bem-estar";
+import { CORES_URINA, CORES_PSE, descricaoPse } from "@/lib/fisiologia/formulario-crac";
 import styles from "./cards-bem-estar.module.css";
 
 const n = (valor: number | null | undefined, unidade = "") =>
@@ -22,11 +23,26 @@ function Identidade({ linha, contexto }: { linha: LinhaDia; contexto?: ContextoC
     </div>
   </div>;
 }
-function Barra({ label, valor, max, unidade = "", tom }: { label: string; valor: number | null; max: number; unidade?: string; tom?: string }) {
+function Barra({ label, valor, max, unidade = "", tom, descricao, cor }: { label: string; valor: number | null; max: number; unidade?: string; tom?: string; descricao?: string | null; cor?: string }) {
   const largura = valor === null ? 0 : Math.max(0, Math.min(100, valor / max * 100));
   return <div className={styles.medida}>
     <div><span>{label}</span><strong>{n(valor, unidade)}</strong></div>
-    <div className={styles.trilho}><i className={tom ? styles[tom] : ""} style={{width: largura+"%"}}/></div>
+    <div className={styles.trilho}><i className={tom ? styles[tom] : ""} style={{width: largura+"%", backgroundColor: cor}}/></div>
+    {descricao && <small className={styles.descricao}>{descricao}</small>}
+  </div>;
+}
+/** A cor representa a opção marcada no formulário; não constitui diagnóstico. */
+function Escala({ label, valor, cores, inicio, descricao }: {
+  label: string; valor: number | null | undefined; cores: readonly string[]; inicio: number; descricao?:string | null;
+}) {
+  const valido = typeof valor === "number" && Number.isInteger(valor) && valor >= inicio && valor < inicio + cores.length;
+  return <div className={styles.escala}>
+    <div className={styles.escalaHead}><span>{label}</span><b>{valido ? n(valor, "/"+(inicio+cores.length-1)) : "Não informado"}</b></div>
+    <div className={styles.escalaCores} style={{gridTemplateColumns:`repeat(${cores.length},minmax(0,1fr))`}} role="img"
+      aria-label={valido ? `${label}: ${valor} de ${inicio+cores.length-1}` : `${label}: sem resposta`}>
+      {cores.map((c,i)=><span key={i} className={valido&&valor===i+inicio?styles.escolhida:""} style={{background:c}} aria-hidden>{i+inicio}</span>)}
+    </div>
+    {descricao && <small className={styles.descricao}>{descricao}</small>}
   </div>;
 }
 function Estado({ linha }: { linha: LinhaDia }) {
@@ -37,7 +53,7 @@ function Dor({ o }: { o: OcorrenciaDor }) {
   return <div className={`${styles.dorBox} ${o.intensidade !== null && o.intensidade >= 4 ? styles.dorAlta : ""}`}>
     <div><span><AlertTriangle size={15} aria-hidden/> Dor {o.momento === "pre" ? "pré" : "pós"}</span><b>{o.intensidade === null ? "Relatada" : n(o.intensidade,"/10")}</b></div>
     <p>{o.locais.length ? o.locais.join(" · ") : "Região não informada"}</p>
-    {o.intensidade === null && <small>Intensidade não informada</small>}
+    {o.intensidade === null && <small>Intensidade não informada no questionário</small>}
   </div>;
 }
 function Gps({ contexto }: { contexto?: ContextoCard }) {
@@ -58,12 +74,12 @@ function PreCard({ linha, contexto, detalhe, dor }: { linha: LinhaDia; contexto?
         {detalhe ? <>
           <div className={styles.indicadores}>{metricasPre(p).map(m => <Barra key={m.label} {...m}/>)}</div>
           <div className={styles.info}>
-            <span>Cor da urina <b>{n(urina,"/8")}</b></span>
+            <Escala label="Hidratação · cor da urina" valor={urina} cores={CORES_URINA} inicio={1}/>
             {p.peso !== null && <span>Peso registrado <b>{n(p.peso," kg")}</b></span>}
           </div>
-          {dor ? <Dor o={dor}/> : p.crac?.temDor === false || p.dor === 0 ? <p className={styles.semDor}>Sem dor localizada relatada</p> : null}
+          {dor ? <Dor o={dor}/> : p.crac?.temDor === false || p.dor === 0 ? <p className={styles.semDor}>Sem dor localizada relatada</p> : p.crac ? <p className={styles.muted}>Dor localizada: não informada</p> : null}
           {p.gastro && <p className={styles.observacao}><b>Sintomas gastrointestinais:</b> {p.gastro}</p>}
-        </> : <p className={styles.muted}>Prontidão para acompanhamento esportivo. Detalhes do questionário reservados à Saúde e Fisiologia.</p>}
+        </> : <p className={styles.muted}>Prontidão para acompanhamento esportivo.</p>}
       </> : <p className={styles.semResposta}>Nenhuma resposta de pré-atividade registrada nesta data.</p>}
       {linha.pos && <div className={styles.linhaPos}><span><Activity size={14} aria-hidden/> Pós registrado</span><b>PSE {n(linha.pos.pse,"/10")} · {n(linha.pos.carga," UA")}</b></div>}
       <Gps contexto={contexto}/>
@@ -75,7 +91,7 @@ function PosCard({ linha, contexto, detalhe, dor }: { linha: LinhaDia; contexto?
   return <article className={`${styles.card} ${styles.neutro}`} data-atleta={linha.atleta_id}>
     <header className={styles.cardHead}><Identidade linha={linha} contexto={contexto}/><span className={styles.badge}><CalendarCheck size={13} aria-hidden/> Pós</span></header>
     <div className={styles.cardBody}>
-      <Barra label="PSE (esforço percebido)" valor={p.pse} max={10} unidade="/10"/>
+      <Escala label="PSE (esforço percebido)" valor={p.pse} cores={CORES_PSE} inicio={0} descricao={descricaoPse(p.pse)}/>
       <div className={styles.posMetricas}><div><span>Duração</span><b>{n(p.duracao_min," min")}</b></div><div><span>Carga interna</span><b>{n(p.carga," UA")}</b></div></div>
       <div className={styles.info}><span>Prontidão pré <Estado linha={linha}/></span>{detalhe && p.peso !== null && <span>Peso registrado <b>{n(p.peso," kg")}</b></span>}</div>
       {detalhe && dor && <Dor o={dor}/>}
@@ -120,7 +136,7 @@ export function CardsBemEstar({ linhas, visiveis, contexto, ocorrencias, detalhe
     ) : <>
       <div className={styles.filtros}>
         <Link href={href+"&aba=dor"} className={!somenteDorAlta?styles.filtroAtivo:""} aria-current={!somenteDorAlta?"true":undefined}>Todos os relatos</Link>
-        <Link href={href+"&aba=dor&dorAlta=1"} className={somenteDorAlta?styles.filtroAtivo:""} aria-current={somenteDorAlta?"true":undefined}>Apenas dor ≥ 4/10</Link>
+        {(ocorrencias.some(o=>o.intensidade!==null)||somenteDorAlta)&&<Link href={href+"&aba=dor&dorAlta=1"} className={somenteDorAlta?styles.filtroAtivo:""} aria-current={somenteDorAlta?"true":undefined}>Apenas dor ≥ 4/10</Link>}
         <small>{dores.length} de {ocorrencias.length} ocorrências</small>
       </div>
       {somenteDorAlta&&<p className={styles.muted}>Relatos sem intensidade numérica não entram neste filtro.</p>}
