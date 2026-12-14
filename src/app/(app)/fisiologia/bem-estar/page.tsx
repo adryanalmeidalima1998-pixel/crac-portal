@@ -1,40 +1,24 @@
-import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageHead, Vazio } from "@/components/ui";
+import { PageHead } from "@/components/ui";
 import { BemEstarForm, FormFis, ImportarPlanilhaForm } from "@/components/fisiologia-forms";
-import { RespostasPreCrac } from "@/components/bem-estar-crac";
 import { data } from "@/lib/format";
-import { FAIXAS, somarDias } from "@/lib/fisiologia/regras";
+import { somarDias } from "@/lib/fisiologia/regras";
 import { hojeBR } from "@/lib/periodo";
 import { exigirArea } from "@/server/auth";
 import { elencoAtivo, equipesFis, podeFis } from "@/server/fisiologia/comum";
-import { bemEstarDoDia, type LinhaDia } from "@/server/fisiologia/bemestar";
+import { bemEstarDoDia, contextoCardsBemEstar, type LinhaDia } from "@/server/fisiologia/bemestar";
 import { atualizarFormularioCrac } from "@/server/fisiologia/formulario-crac";
 import { disponibilidade } from "@/server/saude/disponibilidade";
 import { resumoBemEstar } from "@/lib/fisiologia/painel-bem-estar";
 import { PainelBemEstar } from "@/components/painel-bem-estar";
+import { CardsBemEstar } from "@/components/cards-bem-estar";
+import { abaBemEstar, filtroPre, filtrarPre, ocorrenciasDor, ordenarPre } from "@/lib/fisiologia/cards-bem-estar";
 
 export const metadata = { title: "Bem-estar e PSE" };
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 const OK: Record<string, string> = { registrado: "Resposta registrada.", importada: "Planilha importada.", ja: "Planilha já importada.", descartada: "Prévia descartada." };
-const v = (x: number | null | undefined) => x == null ? "—" : x.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-
-function RespostasPre({ linha }: { linha: LinhaDia }) {
-  if (linha.pre?.crac) return <RespostasPreCrac p={linha.pre.crac} />;
-  const { pre, pos } = linha;
-  return [
-    pre?.sono != null && `Sono ${v(pre.sono)}/10`,
-    pre?.horas_sono != null && `${v(pre.horas_sono)} h de sono`,
-    pre?.recuperacao != null && `Recuperação ${v(pre.recuperacao)}/10`,
-    pre?.urina != null && `Cor da urina ${v(pre.urina)}/8`,
-    pre?.dor != null && `Dor ${v(pre.dor)}/10`,
-    pre?.dor_local || pos?.dor_local, pre?.gastro,
-    (pre?.peso ?? pos?.peso) != null && `${v(pre?.peso ?? pos?.peso)} kg`,
-  ].filter(Boolean).join(" · ") || "—";
-}
-
-export default async function BemEstar({ searchParams }: { searchParams: Promise<{ data?: string; equipe?: string; ok?: string; n?: string; status?: string }> }) {
+export default async function BemEstar({ searchParams }: { searchParams: Promise<{ data?: string; equipe?: string; ok?: string; n?: string; status?: string; aba?: string; dorAlta?: string }> }) {
   const u = await exigirArea("fisiologia");
   if (!podeFis(u, "fisiologia")) notFound();
   const sp = await searchParams;
@@ -48,20 +32,22 @@ export default async function BemEstar({ searchParams }: { searchParams: Promise
   const [linhas, roster] = await Promise.all([bemEstarDoDia(u,dia,equipe),dia===hoje?disponibilidade(u,{equipe}).catch(()=>null):Promise.resolve(null)]);
   const elegiveis=roster?.filter(a=>a.situacao!=="indisponivel")??null;
   const resumo=resumoBemEstar(linhas,elegiveis?.map(a=>a.atleta_id)??null,detalhe);
-  const statusValidos=["todos","respondidos","sem-pre","apto","atencao","critico","pos"];
-  const filtro=statusValidos.includes(sp.status??"")&&!(sp.status==="sem-pre"&&dia!==hoje)?sp.status!:"todos";
+  const aba=abaBemEstar(sp.aba,sp.status,detalhe);
+  const filtro=filtroPre(sp.status,dia===hoje);
   const ids=new Set(linhas.map(l=>l.atleta_id));
   const semRegistro: LinhaDia[]=(elegiveis??[]).filter(a=>!ids.has(a.atleta_id)).map(a=>({atleta_id:a.atleta_id,nome:a.nome,equipe:a.equipe,pre:null,pos:null}));
   const todos=[...linhas,...semRegistro];
   const elegiveisIds=new Set(elegiveis?.map(a=>a.atleta_id)??[]);
-  const visiveis=todos.filter(l=>filtro==="todos"||filtro==="respondidos"&&l.pre!=null||filtro==="sem-pre"&&!l.pre&&elegiveisIds.has(l.atleta_id)||filtro==="pos"&&l.pos!=null||l.pre?.faixa===filtro);
+  const visiveis=ordenarPre(filtrarPre(todos,filtro,elegiveisIds));
+  const contexto=await contextoCardsBemEstar(u,dia,todos.map(l=>l.atleta_id),equipe);
+  const ocorrencias=ocorrenciasDor(linhas,detalhe);
   const q = (d: string) => `/fisiologia/bem-estar?data=${d}${equipe ? `&equipe=${equipe}` : ""}`;
   return (
     <div className="stack">
       <PageHead titulo="Bem-estar e PSE" kicker={data(dia)}>
-        <Link className="btn btn-ghost btn-sm" href={q(somarDias(dia, -1))}>Dia anterior</Link>
-        <Link className="btn btn-ghost btn-sm" href={q(hoje)}>Hoje</Link>
-        {dia < hoje && <Link className="btn btn-ghost btn-sm" href={q(somarDias(dia, 1))}>Próximo dia</Link>}
+        <Link className="btn btn-ghost btn-sm" href={q(somarDias(dia, -1))+"&aba="+aba}>Dia anterior</Link>
+        <Link className="btn btn-ghost btn-sm" href={q(hoje)+"&aba="+aba}>Hoje</Link>
+        {dia < hoje && <Link className="btn btn-ghost btn-sm" href={q(somarDias(dia, 1))+"&aba="+aba}>Próximo dia</Link>}
       </PageHead>
       {sp.ok && OK[sp.ok] && <p className="alert alert-success">{OK[sp.ok]}{sp.ok === "importada" && sp.n ? ` ${sp.n} respostas gravadas.` : ""}</p>}
       {estado && <section className="card stack" aria-labelledby="fonte-bem-estar">
@@ -85,6 +71,7 @@ export default async function BemEstar({ searchParams }: { searchParams: Promise
         {(estado.invalidas > 0 || estado.incompletas > 0) && <p className="small muted">{estado.invalidas} linhas inválidas · {estado.incompletas} respostas incompletas</p>}
       </section>}
       <form action="/fisiologia/bem-estar" className="toolbar">
+        <input type="hidden" name="aba" value={aba}/>
         <label>Data<input type="date" name="data" max={hoje} defaultValue={dia} required /></label>
         {equipes.length > 1 && <label>Equipe<select name="equipe" defaultValue={equipe ?? ""}>
           <option value="">Minhas equipes</option>
@@ -92,22 +79,9 @@ export default async function BemEstar({ searchParams }: { searchParams: Promise
         </select></label>}
         <button className="btn btn-ghost btn-sm">Ver dia</button>
       </form>
-      <PainelBemEstar r={resumo} href={q(dia)} detalhe={detalhe} hoje={dia===hoje} filtro={filtro}/>
-      {!visiveis.length ? <Vazio titulo="Nenhum registro para este filtro" /> : (
-        <div className="card table-wrap"><table>
-          <thead><tr><th>Atleta</th><th>Prontidão</th>
-            {detalhe && <th>Respostas do pré</th>}
-            <th className="num">PSE</th><th className="num">Minutos</th><th className="num">Carga (UA)</th></tr></thead>
-          <tbody>{visiveis.map((l) => (
-            <tr key={l.atleta_id} data-atleta={l.atleta_id}>
-              <td><AtletaLink id={l.atleta_id}>{l.nome}</AtletaLink><div className="small muted">{l.equipe ?? ""}</div></td>
-              <td>{l.pre?.faixa ? <span className={`disp faixa-${l.pre.faixa}`}>{FAIXAS[l.pre.faixa]} · {Math.round(l.pre.nota! * 100)}%</span> : <span className="small muted">{l.pre ? "Pré incompleto" : "Sem pré"}</span>}</td>
-              {detalhe && <td className="small"><RespostasPre linha={l} /></td>}
-              <td className="num">{v(l.pos?.pse)}</td><td className="num">{v(l.pos?.duracao_min)}</td><td className="num">{v(l.pos?.carga)}</td>
-            </tr>
-          ))}</tbody>
-        </table></div>
-      )}
+      <PainelBemEstar r={resumo} href={q(dia)} detalhe={detalhe} hoje={dia===hoje}/>
+      <CardsBemEstar linhas={todos} visiveis={visiveis} contexto={contexto} ocorrencias={ocorrencias}
+        detalhe={detalhe} aba={aba} filtro={filtro} somenteDorAlta={sp.dorAlta==="1"} hoje={dia===hoje} href={q(dia)}/>
       {detalhe && <details className="card">
         <summary>Registro manual e arquivos anteriores</summary>
         <div className="grid grid-2" style={{ marginTop: 14 }}>
