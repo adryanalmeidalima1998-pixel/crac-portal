@@ -121,13 +121,13 @@ const cargaDoRegistro = (r: { pse: number | null; origem: string }, duracao: num
     ? (r.pse !== null && duracao !== null ? Number((r.pse * duracao).toFixed(2)) : null)
     : cargaInterna(r.pse, duracao);
 /**
- * Respostas do dia por atleta. Quem tem "bem_estar" (fisiologia, saúde, administrador) vê cada resposta; a comissão
- * e o executivo veem só a nota, a faixa (Apto, Atenção, Crítico), a PSE e a carga: dor, local, sintomas e peso
- * não saem do servidor para eles. A duração da carga vem do registro ou, sem ela, do GPS do atleta no dia.
+ * Respostas do dia por atleta. "bem_estar_ver" permite consultar as respostas esportivas do questionário
+ * no próprio escopo, inclusive os cinco domínios, dor localizada e hidratação. "bem_estar" permanece
+ * exclusivo para registro e sintomas clínicos legados. A duração vem do registro ou, sem ela, do GPS do dia.
  */
 export async function bemEstarDoDia(u: Usuario, data: string, equipe?: string | null): Promise<LinhaDia[]> {
   exigirFis(u, "fisiologia");
-  const detalhe = podeFis(u, "bem_estar");
+  const detalhe = podeFis(u, "bem_estar_ver");
   const v = await atletasFis(u);
   const p: unknown[] = [data];
   let w = "";
@@ -148,7 +148,7 @@ export async function bemEstarDoDia(u: Usuario, data: string, equipe?: string | 
       const n = r.prontidao ? notaCrac(r.prontidao) : notaBemEstar(r);
       const faixa = n === null ? null : faixaBemEstar(n, r.recuperacao);
       l.pre = detalhe
-        ? { nota: n, faixa, sono: r.sono, horas_sono: r.horas_sono, recuperacao: r.recuperacao, urina: r.urina, dor: r.dor, dor_local: r.dor_local, gastro: r.gastro, peso: r.peso, crac: r.prontidao }
+        ? { nota: n, faixa, sono: r.sono, horas_sono: r.horas_sono, recuperacao: r.recuperacao, urina: r.urina, dor: r.dor, dor_local: r.dor_local, gastro: podeFis(u, "bem_estar") ? r.gastro : null, peso: r.peso, crac: r.prontidao }
         : { nota: n, faixa, sono: null, horas_sono: null, recuperacao: null, urina: null, dor: null, dor_local: null, gastro: null, peso: null, crac: null };
     } else {
       const dur = r.origem === "google" ? r.duracao_min : r.duracao_min ?? r.gps_min;
@@ -174,11 +174,11 @@ export async function contextoCardsBemEstar(u: Usuario, dia: string, ids: number
      FROM squad a WHERE a.id=ANY($1::int[])`, [alvo, dia, eqs]);
 }
 
-/** Série do atleta (últimos dias): nota, faixa, PSE e carga; detalhe só para quem tem "bem_estar". */
+/** Série do atleta (últimos dias): nota, faixa, PSE e carga; detalhe só para quem tem "bem_estar_ver". */
 export async function bemEstarDoAtleta(u: Usuario, atletaId: number, dias = 28) {
   exigirFis(u, "fisiologia");
   await exigirAtleta(u, atletaId);
-  const detalhe = podeFis(u, "bem_estar");
+  const detalhe = podeFis(u, "bem_estar_ver");
   const rows = await query<{ data: string; momento: string; sono: number | null; horas_sono: number | null; recuperacao: number | null; urina: number | null; dor: number | null; dor_local: string | null; pse: number | null; duracao_min: number | null; prontidao: ProntidaoCrac | null; origem: string }>(
     `SELECT data::text data, momento, sono::float sono, horas_sono::float horas_sono, recuperacao::float recuperacao, urina, dor::float dor, dor_local, pse::float pse, duracao_min::float duracao_min, prontidao, origem
      FROM fis_bem_estar_consulta WHERE atleta_id = $1 AND data > (now() AT TIME ZONE 'America/Sao_Paulo')::date - $2::int ORDER BY data DESC`, [atletaId, dias]);

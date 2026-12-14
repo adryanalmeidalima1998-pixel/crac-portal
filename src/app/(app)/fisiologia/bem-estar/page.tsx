@@ -26,9 +26,10 @@ export default async function BemEstar({ searchParams }: { searchParams: Promise
   const dia = sp.data && DIA.test(sp.data) && !Number.isNaN(Date.parse(sp.data)) && new Date(sp.data).toISOString().slice(0, 10) === sp.data ? sp.data : hoje;
   const equipes = await equipesFis(u);
   const equipe = equipes.some((e) => e.id === sp.equipe) ? sp.equipe! : null;
-  const detalhe = podeFis(u, "bem_estar");
+  const detalhe = podeFis(u, "bem_estar_ver");
+  const registra = podeFis(u, "bem_estar");
   const importa = podeFis(u, "importar");
-  const [estado, atletas] = await Promise.all([atualizarFormularioCrac(u), detalhe ? elencoAtivo(u) : Promise.resolve([])]);
+  const [estado, atletas] = await Promise.all([atualizarFormularioCrac(u), registra ? elencoAtivo(u) : Promise.resolve([])]);
   const [linhas, roster] = await Promise.all([bemEstarDoDia(u,dia,equipe),dia===hoje?disponibilidade(u,{equipe}).catch(()=>null):Promise.resolve(null)]);
   const elegiveis=roster?.filter(a=>a.situacao!=="indisponivel")??null;
   const resumo=resumoBemEstar(linhas,elegiveis?.map(a=>a.atleta_id)??null,detalhe);
@@ -82,14 +83,14 @@ export default async function BemEstar({ searchParams }: { searchParams: Promise
       <PainelBemEstar r={resumo} href={q(dia)} detalhe={detalhe} hoje={dia===hoje}/>
       <CardsBemEstar linhas={todos} visiveis={visiveis} contexto={contexto} ocorrencias={ocorrencias}
         detalhe={detalhe} aba={aba} filtro={filtro} somenteDorAlta={sp.dorAlta==="1"} hoje={dia===hoje} href={q(dia)}/>
-      {detalhe && <details className="card">
+      {registra && <details className="card">
         <summary>Registro manual e arquivos anteriores</summary>
         <div className="grid grid-2" style={{ marginTop: 14 }}>
           <div className="stack"><h2>Registrar resposta</h2><BemEstarForm atletas={atletas} data={dia} /></div>
           {importa && <div className="stack"><h2>Importar arquivo anterior (CSV)</h2><ImportarPlanilhaForm /></div>}
         </div>
       </details>}
-      {estado && <p className="small muted">No formulário do CRAC, a prontidão é a média dos cinco indicadores de 1 a 5. Carga da sessão = PSE × minutos.</p>}
+      <p className="small muted">No formulário do CRAC, a prontidão é a média dos cinco indicadores de 1 a 5. Carga da sessão = PSE × minutos.</p>
     </div>
   );
 }

@@ -87,7 +87,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
       {veFisiologia && (
         <section id="bemestar-atleta" className="card stack" style={{ marginBottom: 14,scrollMarginTop:90 }}>
           <div className="card-head"><h2>Bem-estar e PSE</h2><Link className="small" href={`/fisiologia/atletas/${a.id}`}>Abrir Fisiologia do atleta</Link></div>
-          <HistoricoBemEstar linhas={bem} detalhe={podeSaude(u, "bem_estar")} />
+          <HistoricoBemEstar linhas={bem} detalhe={podeSaude(u, "bem_estar_ver")} />
         </section>
       )}
 

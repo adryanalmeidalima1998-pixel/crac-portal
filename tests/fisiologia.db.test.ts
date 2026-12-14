@@ -77,6 +77,7 @@ describe.skipIf(!URL)("saúde e fisiologia no banco", () => {
     expect(podeArea("saude", "dm", "editar")).toBe(true);
     expect(permite("saude", "sau.saude", "clinico")).toBe(true);
     expect(permite("comissao", "sau.saude", "bem_estar")).toBe(false);
+    expect(permite("comissao", "sau.saude", "bem_estar_ver")).toBe(true);
     expect(permite("fisiologia", "sau.saude", "importar")).toBe(true);
     expect(permite("comissao", "sau.saude", "importar")).toBe(false);
   });
@@ -148,7 +149,7 @@ describe.skipIf(!URL)("saúde e fisiologia no banco", () => {
     expect(sem2.atletas.find((x) => x.atleta_id === gabriel)).toMatchObject({ distancia: 11120.5, vel_max: 31.2, sessoes: 2 });
   });
 
-  it("bem-estar: a fisiologia registra; a comissão vê nota e faixa (crítico), sem dor, local e peso", async () => {
+  it("bem-estar: a fisiologia registra; a comissão consulta as respostas (incluindo dor, local e peso), sem editar", async () => {
     const dia = hoje();
     await be.registrarBemEstar(u.fis, be.BemEstarEntrada.parse({ atleta_id: gabriel, data: dia, momento: "pre", sono: 4, horas_sono: 5, recuperacao: 5, urina: 6, dor: 6, dor_local: "Posterior de coxa", peso: 72 }));
     await be.registrarBemEstar(u.fis, be.BemEstarEntrada.parse({ atleta_id: gabriel, data: dia, momento: "pos", pse: 7, duracao_min: 80 }));
@@ -159,7 +160,7 @@ describe.skipIf(!URL)("saúde e fisiologia no banco", () => {
     expect(prof.pre).toMatchObject({ faixa: "critico", dor: 6, dor_local: "Posterior de coxa", peso: 72 });
     expect(prof.pos).toMatchObject({ pse: 8, carga: 640 });
     const com = (await be.bemEstarDoDia(u.t20, dia)).find((x) => x.atleta_id === gabriel)!;
-    expect(com.pre).toMatchObject({ faixa: "critico", dor: null, dor_local: null, peso: null, sono: null });
+    expect(com.pre).toMatchObject({ faixa: "critico", dor: 6, dor_local: "Posterior de coxa", peso: 72, sono: 4 });
     expect(com.pos).toMatchObject({ pse: 8, carga: 640, dor: null });
     expect((await be.bemEstarDoDia(u.tpro, dia)).some((x) => x.atleta_id === gabriel)).toBe(false);
     expect(Number((await db.one<{ n: string }>("SELECT count(*) n FROM fis_bem_estar WHERE atleta_id = $1 AND data = $2", [gabriel, dia]))!.n)).toBe(2);

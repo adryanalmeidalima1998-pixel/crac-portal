@@ -61,3 +61,13 @@
 .regioes span{display:flex;gap:6px;align-items:center;padding:5px 7px;background:#fff;border:1px solid #d6e3ed;border-radius:6px;overflow-wrap:anywhere}
 .regioes strong{padding:2px 6px;background:#dcecf7;border-radius:5px;color:#225a7c}
 @media(max-width:680px){.painel{gap:9px}.grid{grid-template-columns:minmax(0,1fr);gap:9px}.tabs a{font-size:.78rem;padding:9px 8px;flex:1 0 auto;min-height:40px}.filtros a{min-height:36px}.cardHead{padding:10px;gap:6px}.cardBody{padding:10px;gap:9px}.foto{width:43px;height:43px}.nome a{font-size:.88rem}.titulo small{display:none}.indicadores{gap:8px 10px}}
+/* Escalas reais do questionário, com resposta numérica e legenda da opção. */
+.descricao{font-size:.7rem;color:#566c7d;line-height:1.28;overflow-wrap:anywhere}
+.escala{display:grid;gap:6px;min-width:0}
+.escalaHead{display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:.76rem;color:#516779}
+.escalaHead b{font-variant-numeric:tabular-nums;color:#254b68}
+.escalaCores{display:grid;gap:3px;padding:3px 2px;min-width:0}
+.escalaCores span{height:20px;display:grid;place-items:center;border:1px solid rgba(24,42,55,.12);border-radius:4px;font-size:.66rem;font-weight:700;color:#142334;line-height:1}
+.escalaCores span:not(.escolhida){opacity:.73}
+.escalaCores .escolhida{outline:2px solid #102c46;outline-offset:1px;font-size:.72rem;font-weight:850}
+@media(max-width:380px){.escalaCores{gap:2px}.escalaCores span{font-size:.6rem}}

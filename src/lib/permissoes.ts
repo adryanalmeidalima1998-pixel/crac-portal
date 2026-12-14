@@ -56,7 +56,7 @@ export type Recurso = "fin.titulos" | "cad.parceiros" | "cad.entidades" | "cad.c
 export type Acao =
   | "ver" | "incluir" | "alterar" | "baixar" | "estornar" | "cancelar"
   | "solicitar" | "ver_todas" | "comprar" | "movimentar" | "entregar" | "cadastrar" | "receber" | "ativar" | "importar" | "manutencao" | "configurar" | "cardapio" | "producao" | "individual" | "dispensar" | "programar"
-  | "clinico" | "disponibilidade" | "tratamentos" | "fisiologia" | "bem_estar" | "maturacao" | "materiais"
+  | "clinico" | "disponibilidade" | "tratamentos" | "fisiologia" | "bem_estar_ver" | "bem_estar" | "maturacao" | "materiais"
   | "orcar" | "conciliar" | "inventariar" | "autorizar"
   | "montagem" | "ver_montagem"
   | "usuarios" | "entidades" | "centros" | "naturezas" | "alcadas" | "numeracao" | "temporadas" | "auditoria" | "permissoes" | "pendencias";
@@ -149,7 +149,8 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   // Saúde e Fisiologia: "clinico" (acesso clínico às visões individuais da fisiologia), "disponibilidade" (situação esportiva, campos mínimos),
   // "tratamentos" (consulta de condutas e atendimentos, com escopo de equipe para a comissão),
   // "fisiologia" (GPS, acumulado, nota de bem-estar e PSE), "importar" (CSV do Catapult e da planilha de bem-estar),
-  // "bem_estar" (respostas individuais: dor, local, sintomas, peso; e registrar), "maturacao" (avaliar), "materiais"
+  // "bem_estar_ver" (consulta das respostas esportivas do questionário), "bem_estar" (registro e detalhes clínicos legados),
+  // "maturacao" (avaliar), "materiais"
   // (consumo do DM baixando o estoque). O executivo consulta ainda o módulo DM; a comissão acompanha
   // as equipes em que está (mesma regra do Futebol).
   // Financeiro gerencial: orçamento, fluxo, custos, conciliação e relatórios. Orçar é decisão da presidência;
@@ -168,12 +169,12 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     financeiro: ["ver", "conciliar"],
   },
   "sau.saude": {
-    admin: ["clinico", "disponibilidade", "tratamentos", "fisiologia", "importar", "bem_estar", "maturacao", "materiais"],
-    presidencia: ["disponibilidade", "fisiologia"],
-    saude: ["clinico", "disponibilidade", "tratamentos", "fisiologia", "bem_estar", "maturacao", "materiais"],
-    fisiologia: ["disponibilidade", "tratamentos", "fisiologia", "importar", "bem_estar", "maturacao"],
-    executivo: ["disponibilidade", "fisiologia"],
-    comissao: ["disponibilidade", "tratamentos", "fisiologia"],
+    admin: ["clinico", "disponibilidade", "tratamentos", "fisiologia", "bem_estar_ver", "importar", "bem_estar", "maturacao", "materiais"],
+    presidencia: ["disponibilidade", "fisiologia", "bem_estar_ver"],
+    saude: ["clinico", "disponibilidade", "tratamentos", "fisiologia", "bem_estar_ver", "bem_estar", "maturacao", "materiais"],
+    fisiologia: ["disponibilidade", "tratamentos", "fisiologia", "bem_estar_ver", "importar", "bem_estar", "maturacao"],
+    executivo: ["disponibilidade", "fisiologia", "bem_estar_ver"],
+    comissao: ["disponibilidade", "tratamentos", "fisiologia", "bem_estar_ver"],
   },
   "est.estoque": {
     // receber: entrada de material do pedido; baixar: saída com motivo e destino; estornar: movimentos do próprio estoque.

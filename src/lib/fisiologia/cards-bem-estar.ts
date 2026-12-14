@@ -1,5 +1,5 @@
 import type { LinhaDia } from "@/server/fisiologia/bemestar";
-import { DOMINIOS_CRAC } from "./formulario-crac";
+import { DOMINIOS_CRAC, descricaoDominioCrac, CORES_PRONTIDAO } from "./formulario-crac";
 import { FAIXAS } from "./regras";
 
 export type AbaBemEstar = "pre" | "pos" | "dor";
@@ -35,7 +35,7 @@ export function ordenarPre(linhas: LinhaDia[]) {
 }
 
 export function metricasPre(pre: NonNullable<LinhaDia["pre"]>) {
-  if (pre.crac) return DOMINIOS_CRAC.map(([key, label]) => ({ label, valor: pre.crac![key], max: 5, unidade: "/5" }));
+  if (pre.crac) return DOMINIOS_CRAC.map(([key, label]) => ({ label, valor: pre.crac![key], max: 5, unidade: "/5", descricao: descricaoDominioCrac(key, pre.crac![key]), cor: CORES_PRONTIDAO[(pre.crac![key] ?? 0)-1] }));
   return [
     { label: "Sono", valor: pre.sono, max: 10, unidade: "/10" },
     { label: "Horas de sono", valor: pre.horas_sono, max: 9, unidade: " h" },
