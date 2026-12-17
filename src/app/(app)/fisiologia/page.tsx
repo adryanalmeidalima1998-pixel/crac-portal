@@ -5,7 +5,10 @@ import { data } from "@/lib/format";
 import { formatar, inicioDaSemana } from "@/lib/fisiologia/regras";
 import { hojeBR } from "@/lib/periodo";
 import { exigirArea } from "@/server/auth";
-import { equipesFis, podeFis } from "@/server/fisiologia/comum";
+import { elencoAtivo, equipesFis, podeFis } from "@/server/fisiologia/comum";
+import { pode } from "@/server/auth";
+import { pendenciasLiberacao } from "@/server/saude/ficha-clinica";
+import { DorEmTeste } from "@/components/dor-em-teste";
 import { listarSessoesGps, previasAbertas, semanalGps } from "@/server/fisiologia/gps";
 import { bemEstarDoDia } from "@/server/fisiologia/bemestar";
 import { atualizarFormularioCrac } from "@/server/fisiologia/formulario-crac";
@@ -21,10 +24,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const equipes = await equipesFis(u);
   const equipe = equipes.some((e) => e.id === sp.equipe) ? sp.equipe! : null;
   const hoje = hojeBR().iso, ini = inicioDaSemana(hoje);
-  const [sessoes, semana, bem, previas] = await Promise.all([
+  const registraDor = pode(u, "fisiologia", "editar");
+  const [sessoes, semana, bem, previas, pendencias, atletas] = await Promise.all([
     listarSessoesGps(u, { equipe, limite: 60 }), semanalGps(u, { de: ini, ate: hoje, equipe }),
     atualizarFormularioCrac(u).then(() => bemEstarDoDia(u, hoje, equipe)),
     podeFis(u, "importar") ? previasAbertas(u) : Promise.resolve([]),
+    pendenciasLiberacao().catch(() => []),
+    registraDor ? elencoAtivo(u) : Promise.resolve([]),
   ]);
   const media = semana.atletas.length ? semana.atletas.reduce((a, b) => a + b.distancia, 0) / semana.atletas.length : 0;
   const alerta = bem.filter((b) => b.pre?.faixa === "atencao" || b.pre?.faixa === "critico").length;
@@ -53,6 +59,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         <div className="card kpi"><span className="small muted">Bem-estar respondido hoje</span><strong style={{ fontSize: "1.5rem" }}>{bem.filter((b) => b.pre).length}</strong><Link className="small" href="/fisiologia/bem-estar">Ver o dia</Link></div>
         <div className="card kpi"><span className="small muted">Em atenção ou crítico hoje</span><strong style={{ fontSize: "1.5rem", color: alerta ? "var(--warning)" : undefined }}>{alerta}</strong></div>
       </div>
+      <DorEmTeste atletas={atletas.map((a) => ({ id: a.id, nome: a.nome }))} pendencias={pendencias} hoje={hoje} podeRegistrar={registraDor} />
       <div className="card stack">
         <div className="card-head"><h2>Sessões de GPS</h2></div>
         {!sessoes.length ? <Vazio titulo="Nenhuma sessão importada">{podeFis(u, "importar") ? "Importe o CSV do Catapult em Importar GPS." : "As sessões aparecem aqui quando a fisiologia importar o GPS."}</Vazio> : (

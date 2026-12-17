@@ -5,6 +5,7 @@ import { Page, PageHeader, Tabs, Button, Stat, EmptyState } from '@/gfc/kit'
 import { urlFotoAtleta } from '@/lib/futebol/fotos'
 import { PhotoSelectorModal } from '@/gfc/photos/PhotoSelectorModal'
 import TabHistorico from './TabHistorico'
+import TabMapaDor from '@/components/clinico/TabMapaDor'
 import CasosEmAcompanhamento from './CasosEmAcompanhamento'
 import { hojeBR } from '@/lib/periodo'
 
@@ -150,7 +151,8 @@ const ESTAGIO_COLORS = {
   'Retorno Progressivo':'bg-green-100 text-green-700',
 }
 
-const TABS = ['Atletas em Tratamento','Histórico','Registros DM','Gerar Relatório','Gráficos','Status Recuperação']
+const jsonOuErro = async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Não foi possível concluir.'); return d }
+const TABS = ['Atletas em Tratamento','Histórico','Registros DM','Gerar Relatório','Gráficos','Status Recuperação','Mapa de Dor e Ficha']
 
 // ─── CORES STATUS RECUPERAÇÃO ──────────────────────────────────────────────────
 const COR_STATUS = {
@@ -2314,6 +2316,17 @@ export default function DmPage({ podeEditar, temporadas, temporadaAtual }) {
   const [relFilter,    setRelFilter]    = useState('Todos')
   const [relModelo,    setRelModelo]    = useState('tarde')
 
+  // ── MAPA DE DOR E FICHA DA FISIO ──────────────────────────────────────────
+  const fichaApi = useMemo(() => ({
+    listar: () => fetch('/api/dm/ficha', { cache: 'no-store' }).then(jsonOuErro),
+    criar: (tipo, corpo) => fetch('/api/dm/ficha', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo, ...corpo }) }).then(jsonOuErro),
+    acao: (tipo, id, acao) => fetch('/api/dm/ficha', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo, id, acao }) }).then(jsonOuErro),
+  }), [])
+  const carregarQuestionario = useCallback(() => fetch('/api/dm/ficha?questionario=1', { cache: 'no-store' }).then(jsonOuErro).then(d => d.questionario || []), [])
+  const hojeIso = useMemo(() => hojeBR().iso, [])
+  const [pendenciasClinicas, setPendenciasClinicas] = useState(0)
+  useEffect(() => { let vivo = true; fichaApi.listar().then(d => { if (vivo) setPendenciasClinicas((d.ocorrencias || []).filter(o => !o.liberado_em).length) }).catch(() => {}); return () => { vivo = false } }, [fichaApi, tab])
+
   // ── CARGA ──────────────────────────────────────────────────────────────────
   async function loadAll() {
     setLoading(true)
@@ -2486,6 +2499,11 @@ export default function DmPage({ podeEditar, temporadas, temporadaAtual }) {
           </div>
           <Tabs items={TABS.map((t, i) => ({ id: i, label: t }))} value={tab} onChange={setTab} />
         </PageHeader>
+          {pendenciasClinicas > 0 && tab !== 6 && (
+            <button type="button" onClick={() => setTab(6)} className="mb-4 w-full rounded-xl border-2 border-red-200 bg-red-50 p-3 text-left text-sm text-red-800">
+              <b>{pendenciasClinicas} atleta(s) com dor durante teste aguardando liberação clínica.</b> Abrir Mapa de Dor e Ficha →
+            </button>
+          )}
 
           {erroCarga && <div className="alert alert-error" role="alert">{erroCarga} <button onClick={loadAll} className="btn btn-ghost btn-sm">Tentar novamente</button></div>}
 
@@ -2663,6 +2681,10 @@ export default function DmPage({ podeEditar, temporadas, temporadaAtual }) {
 
           {tab===5 && (
             <TabStatusRecuperacao players={players} getPhotoUrl={getPhotoUrl} podeEditar={podeEditar} />
+          )}
+
+          {tab===6 && (
+            <TabMapaDor players={players} dmLogs={logs} dmCasos={cases} carregarQuestionario={carregarQuestionario} api={fichaApi} podeEditar={podeEditar} hoje={hojeIso} />
           )}
       </Page>
 
