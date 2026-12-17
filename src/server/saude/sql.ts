@@ -35,6 +35,8 @@ const REGRAS: Record<string, { ler: Area[]; editar: Area[] }> = {
   elenco: { ler: ["dm", "elenco"], editar: ["elenco"] },
   fotos: { ler: ["dm", "elenco"], editar: ["dm", "elenco"] },
   aliases: { ler: ["dm", "elenco"], editar: [] },
+  // Ficha da fisio (restrições) e dor durante testes: clínico, só o DM.
+  ficha: { ler: ["dm"], editar: ["dm"] },
 };
 
 /**

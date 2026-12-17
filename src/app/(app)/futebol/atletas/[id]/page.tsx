@@ -105,7 +105,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
                 <option value="" disabled>Escolha</option>{a.equipes.map((e) => <option key={e.id} value={e.id}>{e.nome}{e.id === a.atual?.equipe_id ? " (atual)" : ""}</option>)}</select></label>
               <label>Temporada<input name="temporada" inputMode="numeric" defaultValue={temporada} required /></label>
               <label>A partir de<input type="date" name="data" defaultValue={h} required /></label>
-              <label>Observação<input name="observacao" maxLength={500} placeholder="Ex.: subiu após o Goiano Sub-20" /></label>
+              <label>Observação<input name="observacao" maxLength={500} placeholder="Ex.: subiu após o Goiano Sub-20" /><span className="small" style={{ color: "var(--warning)" }}>Dor ou queixa não vai aqui: este campo é visível a toda a comissão. Registre no DM (Mapa de Dor e Ficha) ou em Fisiologia, Dor durante testes.</span></label>
             </div>
           </FormAcao>
         )}

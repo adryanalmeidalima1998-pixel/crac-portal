@@ -174,7 +174,7 @@ export function MaturacaoForm({ atletas, hoje }: { atletas: { id: number; nome: 
           {[...r.avisos, ...r.alertas].map((t) => <p key={t} className="small alert alert-info">{t}</p>)}
         </div>
       )}
-      <label>Observações<textarea name="observacoes" rows={2} maxLength={1000} /></label>
+      <label>Observações<textarea name="observacoes" rows={2} maxLength={1000} /><span className="small" style={{ color: "var(--warning)" }}>Dor ou queixa não vai aqui: este campo é visível a toda a comissão. Registre no DM (Mapa de Dor e Ficha) ou em Fisiologia, Dor durante testes.</span></label>
     </FormFis>
   );
 }

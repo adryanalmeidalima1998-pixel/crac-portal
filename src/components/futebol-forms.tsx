@@ -127,7 +127,7 @@ export function SessaoForm({ inicial, equipes, biblioteca, chave }: { inicial: I
         {!blocos.length && <p className="small muted">Adicione os exercícios da sessão (novos ou da biblioteca).</p>}
         <datalist id={`cat-${f.tipo}`}>{CATEGORIAS[f.tipo].map((c) => <option key={c} value={c} />)}</datalist>
       </div>
-      <div className="card"><label>Observações<textarea rows={2} maxLength={2000} value={f.observacoes} placeholder="Atletas poupados, transição, ajustes para o próximo dia." onChange={(e) => set({ observacoes: e.target.value })} /></label></div>
+      <div className="card"><label>Observações<textarea rows={2} maxLength={2000} value={f.observacoes} placeholder="Atletas poupados, transição, ajustes para o próximo dia." onChange={(e) => set({ observacoes: e.target.value })} /><span className="small" style={{ color: "var(--warning)" }}>Dor ou queixa não vai aqui: este campo é visível a toda a comissão. Registre no DM (Mapa de Dor e Ficha) ou em Fisiologia, Dor durante testes.</span></label></div>
       <div className="toolbar"><button className="btn" disabled={pendente || !f.data}>{pendente ? "Salvando..." : "Salvar sessão"}</button></div>
     </form>
   );
