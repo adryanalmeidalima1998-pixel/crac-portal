@@ -737,3 +737,12 @@
     text-decoration: underline;
   }
 }
+
+/* Foto do atleta na primeira coluna (Disponibilidade e demais acervos de atletas): no lugar da sigla. */
+.portal .acervo td > img.foto-atleta {
+  width: 28px; height: 28px; border-radius: 9px; object-fit: cover; object-position: top;
+  vertical-align: middle; margin-right: 8px; background: #e7f1fe;
+}
+.portal .acervo[data-modo="fichas"] tbody > tr > td > img.foto-atleta {
+  float: left; width: 42px; height: 42px; border-radius: 14px; margin: 0 12px 5px 0;
+}

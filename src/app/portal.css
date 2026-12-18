@@ -1265,3 +1265,28 @@ body {
     font-size: 1.26rem;
   }
 }
+
+/* Títulos dos grupos do submenu: rótulo de seção, não link. Caixa alta, menor, sem área de clique,
+   com uma linha separando um grupo do outro para não se confundir com as telas. */
+.portal .nav .secundario .sub-grupo + .sub-grupo {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(145, 172, 202, 0.28);
+}
+.portal .nav .secundario span.sub-titulo {
+  display: block;
+  margin: 4px 0 2px;
+  padding: 6px 10px 3px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #7f98b3;
+  background: none;
+  cursor: default;
+  user-select: none;
+  pointer-events: none;
+}
+.portal .nav .secundario a {
+  border-radius: 8px;
+}

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
 import { data } from "@/lib/format";
 import { SITUACOES } from "@/lib/saude/disponibilidade";
+import { urlFotoAtleta } from "@/lib/futebol/fotos";
 import { exigirArea, pode } from "@/server/auth";
 import { disponibilidade, podeSaude } from "@/server/saude/disponibilidade";
 import { equipesFis } from "@/server/fisiologia/comum";
@@ -24,6 +25,8 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
   const lista = await disponibilidade(u, { equipe });
   const cont = { indisponivel: 0, restrito: 0, disponivel: 0 };
   for (const l of lista) cont[l.situacao]++;
+  // A foto sai pela rota de fotos (áreas de elenco e DM); para os demais perfis fica a sigla do nome.
+  const comFoto = pode(u, "elenco") || pode(u, "dm");
   const grupos = [...new Set(lista.map((l) => l.equipe ?? "Sem equipe"))];
   return (
     <>
@@ -48,7 +51,7 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
             <thead><tr><th>Atleta</th><th>Posição</th><th>Situação</th><th>Previsão de retorno</th><th>Atualizado</th></tr></thead>
             <tbody>{lista.filter((l) => (l.equipe ?? "Sem equipe") === g).sort((a, b) => ["indisponivel", "restrito", "disponivel"].indexOf(a.situacao) - ["indisponivel", "restrito", "disponivel"].indexOf(b.situacao)).map((l) => (
               <tr id={"atleta-"+l.atleta_id} key={l.atleta_id} data-atleta={l.atleta_id}>
-                <td><AtletaLink id={l.atleta_id}>{l.nome}</AtletaLink></td>
+                <td>{comFoto && urlFotoAtleta(l.foto_id) ? <img className="foto-atleta" src={urlFotoAtleta(l.foto_id)!} alt="" loading="lazy" width={42} height={42} /> : null}<AtletaLink id={l.atleta_id}>{l.nome}</AtletaLink></td>
                 <td className="small">{l.posicao ?? ""}</td>
                 <td><span className={`disp disp-${l.situacao}`}>{SITUACOES[l.situacao]}</span></td>
                 <td>{l.previsao_retorno ? data(l.previsao_retorno) : ""}</td>

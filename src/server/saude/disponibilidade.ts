@@ -11,7 +11,7 @@ export const podeSaude = (u: Usuario, acao: Parameters<typeof permite>[2]) => pe
 
 export type Disponibilidade = {
   atleta_id: number; nome: string; posicao: string | null; numero: number | null; equipe_id: string | null; equipe: string | null;
-  situacao: Situacao; previsao_retorno: string | null; atualizado_em: string | null;
+  situacao: Situacao; previsao_retorno: string | null; atualizado_em: string | null; foto_id: number | null;
 };
 
 /**
@@ -26,8 +26,8 @@ export async function disponibilidade(u: Usuario, f: { equipe?: string | null } 
   const w = ["COALESCE(s.ativo, true)"];
   if (visiveis) { p.push(visiveis); w.push(`s.id = ANY($${p.length}::int[])`); }
   if (f.equipe) { p.push(f.equipe); w.push(`v.equipe_id::text = $${p.length}`); }
-  const atletas = await query<{ id: number; nome: string; posicao: string | null; numero: number | null; equipe_id: string | null; equipe: string | null; ordem: number | null }>(
-    `SELECT s.id, s.nome, s.posicao, s.numero, v.equipe_id, e.nome equipe, e.ordem
+  const atletas = await query<{ id: number; nome: string; posicao: string | null; numero: number | null; equipe_id: string | null; equipe: string | null; ordem: number | null; foto_id: number | null }>(
+    `SELECT s.id, s.nome, s.posicao, s.numero, v.equipe_id, e.nome equipe, e.ordem, s.foto_id
      FROM squad s LEFT JOIN fut_vinculos v ON v.atleta_id = s.id AND v.fim IS NULL LEFT JOIN fut_equipes e ON e.id = v.equipe_id
      WHERE ${w.join(" AND ")} ORDER BY e.ordem NULLS LAST, s.nome`, p);
   if (!atletas.length) return [];
@@ -46,7 +46,7 @@ export async function disponibilidade(u: Usuario, f: { equipe?: string | null } 
     const s = situacaoDoAtleta(cs);
     return {
       atleta_id: a.id, nome: a.nome, posicao: a.posicao, numero: a.numero, equipe_id: a.equipe_id, equipe: a.equipe,
-      situacao: s.situacao, previsao_retorno: s.previsao_retorno, atualizado_em: mud.get(a.id) ?? null,
+      situacao: s.situacao, previsao_retorno: s.previsao_retorno, atualizado_em: mud.get(a.id) ?? null, foto_id: a.foto_id,
     };
   });
 }

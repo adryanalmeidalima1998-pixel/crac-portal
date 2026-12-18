@@ -91,7 +91,7 @@ describe.skipIf(!URL)("saúde e fisiologia no banco", () => {
     const doTreinador = await disp.disponibilidade(u.t20);
     const g = doTreinador.find((x) => x.atleta_id === gabriel)!;
     expect(g).toMatchObject({ situacao: "indisponivel", previsao_retorno: "2026-12-28", equipe: "Sub-20" });
-    expect(Object.keys(g).sort()).toEqual(["atleta_id", "atualizado_em", "equipe", "equipe_id", "nome", "numero", "posicao", "previsao_retorno", "situacao"]);
+    expect(Object.keys(g).sort()).toEqual(["atleta_id", "atualizado_em", "equipe", "equipe_id", "foto_id", "nome", "numero", "posicao", "previsao_retorno", "situacao"]);
     expect(JSON.stringify(doTreinador)).not.toMatch(/reto femoral|Lesão|Crioterapia|Coxa/);
     expect(doTreinador.find((x) => x.atleta_id === rafael)!.situacao).toBe("disponivel");
     // Treinador do Profissional não vê atleta do Sub-20.

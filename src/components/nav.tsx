@@ -357,8 +357,12 @@ function MenuModulo({
                     {sub && expandido && (
                       <div className="secundario">
                         {m.grupos.map((g) => (
-                          <div key={g.label}>
-                            {m.grupos.length > 1 && <span>{g.label}</span>}
+                          <div key={g.label} className="sub-grupo" role="group" aria-label={g.label}>
+                            {m.grupos.length > 1 && (
+                              <span className="sub-titulo" role="presentation" aria-hidden="true">
+                                {g.label}
+                              </span>
+                            )}
                             {g.telas.map((t) =>
                               t.breve ? (
                                 <span key={t.href}>{t.label} · Em breve</span>
