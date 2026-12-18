@@ -83,13 +83,13 @@ describe("regras do clube", () => {
 
 describe("quem decide o pedido", () => {
   const alc: Alcada[] = [
-    { perfil: "executivo", usuario_id: null, valor_maximo: 10000, centro_custo_id: null, ativo: true },
+    { perfil: "administrativo", usuario_id: null, valor_maximo: 10000, centro_custo_id: null, ativo: true },
     { perfil: "presidencia", usuario_id: null, valor_maximo: null, centro_custo_id: null, ativo: true },
   ];
   const ctx = (x = {}) => ({ status: "aguardando_aprovacao" as const, criado_por: "u-comp", total: 500_000, centros: ["a"], recebimento: "pendente" as const, ...x });
   it("alçada e sem autoaprovação", () => {
-    expect(podeExecutarPedido("aprovar", { id: "u-exec", perfil: "executivo" }, ctx(), alc, false).ok).toBe(true);
-    expect(podeExecutarPedido("aprovar", { id: "u-exec", perfil: "executivo" }, ctx({ total: 1_000_001 }), alc, false).ok).toBe(false);
+    expect(podeExecutarPedido("aprovar", { id: "u-exec", perfil: "administrativo" }, ctx(), alc, false).ok).toBe(true);
+    expect(podeExecutarPedido("aprovar", { id: "u-exec", perfil: "administrativo" }, ctx({ total: 1_000_001 }), alc, false).ok).toBe(false);
     expect(podeExecutarPedido("aprovar", { id: "u-fin", perfil: "financeiro" }, ctx(), alc, false)).toMatchObject({ ok: false, motivo: expect.stringMatching(/alçada/) });
     expect(podeExecutarPedido("aprovar", { id: "u-pres", perfil: "presidencia" }, ctx({ criado_por: "u-pres" }), alc, true)).toMatchObject({ ok: false, motivo: expect.stringMatching(/montou/) });
   });

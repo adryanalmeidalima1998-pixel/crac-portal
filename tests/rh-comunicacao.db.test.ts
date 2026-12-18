@@ -56,7 +56,7 @@ describe.skipIf(!URL)("RH, alojamento, comunicação e inteligência em banco de
   conteudo=await com.salvarConteudo(comercial,{id:null,entidade:ent,temporada:2027,titulo:"Conteúdo teste",pauta:"Pauta profissional teste",canal:"instagram",previsto:"2026-12-11T09:00",responsavel:comercial.id,jogo,contrapartida:cp});
   const st=(status:Parameters<typeof com.moverConteudo>[1]["status"])=>({id:conteudo,status,observacao:"",evidencia:"",publicado:null,entregar:false});
   await expect(com.moverConteudo(comercial,st("publicado"))).rejects.toThrow();
-  for(const status of ["producao","revisao","aprovado","programado"] as const)await com.moverConteudo(comercial,st(status));
+  for(const status of ["producao","revisao","aprovado","programado"] as const)await com.moverConteudo(status==="aprovado"?pres:comercial,st(status));
   await com.moverConteudo(comercial,{...st("publicado"),evidencia:"Comprovante teste",publicado:"2026-12-11T10:00",entregar:true});
   expect((await db.one<{status:string}>("SELECT status FROM com_contrapartidas WHERE id=$1",[cp]))?.status).toBe("entregue");
   const d=await com.dadosComunicacao(comercial,"2027");expect(d.conteudos.find(x=>x.id===conteudo)?.status).toBe("publicado");expect(JSON.stringify(d)).not.toContain("valor_total");

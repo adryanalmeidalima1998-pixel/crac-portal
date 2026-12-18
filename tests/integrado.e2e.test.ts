@@ -1,3 +1,5 @@
+import {pagarTeste} from "./tesouraria-fixture"
+import * as fix from "./compra-fixture"
 /**
  * Etapa 17: validação integrada com os usuários simulados do ambiente de desenvolvimento (um por perfil), só com
  * dados fictícios. Roda apenas com E2E_DATABASE_URL apontando para o banco de desenvolvimento:
@@ -39,6 +41,7 @@ describe.skipIf(!URL)("processos ponta a ponta com perfis simulados", () => {
       if (!r) throw new Error(`Usuário simulado ausente: ${email}`);
       u[k] = r;
     }
+    u.delegado=await fix.delegadoTeste(await fix.pessoa(ent,"administrativo"));
   });
   afterAll(async () => {
     writeFileSync("/tmp/e2e17_ids.json", JSON.stringify(ids));
@@ -67,18 +70,19 @@ describe.skipIf(!URL)("processos ponta a ponta com perfis simulados", () => {
     await cd.mudarStatusCardapio(u.nut, k, "publicado", null);
     // Sem feijão no clube: a cozinha pede a compra do que falta.
     const r = await cd.requisitarFaltas(u.coz, dia, randomUUID());
-    await m.rq.aprovarRequisicao(u.exec, r.id, null);
+    await m.rq.aprovarRequisicao(u.delegado, r.id, null);
     const ri = (await db.one<{ id: string }>("SELECT id FROM cmp_requisicao_itens WHERE requisicao_id = $1", [r.id]))!.id;
     const forn = (await db.one<{ id: string }>("SELECT id FROM parceiros WHERE 'fornecedor' = ANY(papeis) AND ativo ORDER BY criado_em LIMIT 1"))!.id;
-    const ped = (await pd.criarPedido(u.comp, pd.PedidoEntrada.parse({ entidade_id: ent, fornecedor_id: forn, condicao_pagamento: "28 dias", frete: 0, desconto_geral: 0, cotacoes: [],
-      chave_envio: randomUUID(), itens: [{ requisicao_item_id: ri, descricao: "Feijão carioca", unidade: "kg", quantidade: 4, valor_unitario: 8.5, desconto: 0, rateio: [{ centro_custo_id: cc, percentual: 100 }] }] }), true)).id;
-    await pd.aprovarPedido(u.exec, ped, null, randomUUID());
-    await pd.marcarEnvio(u.comp, ped, { meio: "email", destinatario: null, observacao: null, chave: randomUUID() });
+    const ped = await fix.minuta(u.comp,u.delegado,pd.PedidoEntrada.parse({ entidade_id: ent, fornecedor_id: forn, condicao_pagamento: "28 dias", frete: 0, desconto_geral: 0, cotacoes: [],
+      chave_envio: randomUUID(), itens: [{ requisicao_item_id: ri, descricao: "Feijão carioca", unidade: "kg", quantidade: 4, valor_unitario: 8.5, desconto: 0, rateio: [{ centro_custo_id: cc, percentual: 100 }] }] }));
+    await pd.aprovarPedido(u.delegado, ped, null, randomUUID());
+    await fix.enviar(ped,u.comp);
     const pi = (await db.one<{ id: string }>("SELECT id FROM cmp_pedido_itens WHERE pedido_id = $1", [ped]))!.id;
     // Recebe no almoxarifado e a cozinha transfere para o dia.
-    await rc.registrarRecebimento(u.almox, rc.RecebimentoEntrada.parse({ pedido_id: ped, data_recebimento: hoje(), chave_envio: randomUUID(),
-      documento: { tipo: "nfe", numero: String(800000 + Math.floor(Math.random() * 99999)), data_emissao: hoje(), valor_total: 34 },
+    const entrega=await rc.registrarRecebimento(u.almox, rc.RecebimentoEntrada.parse({ pedido_id: ped, data_recebimento: hoje(), chave_envio: randomUUID(),
+      documento: { tipo: "recibo",municipio:"Catalão", numero: String(800000 + Math.floor(Math.random() * 99999)), data_emissao: hoje(), valor_total: 34 },
       itens: [{ pedido_item_id: pi, quantidade: 4, local_id: almox }] }));
+    await fix.revisar(entrega.id,u.fin);
     expect((await est.disponivelItemLocal(feijao, almox)).fisico).toBe(4);
     await cd.abastecerCozinha(u.coz, dia, [{ item_id: feijao, quantidade: 4 }], randomUUID());
     expect([(await est.disponivelItemLocal(feijao, almox)).fisico, (await est.disponivelItemLocal(feijao, cozinha)).fisico]).toEqual([0, 4]);
@@ -103,28 +107,28 @@ describe.skipIf(!URL)("processos ponta a ponta com perfis simulados", () => {
     const { pd, rc, tt, gr } = m;
     const forn = (await db.one<{ id: string }>("SELECT id FROM parceiros WHERE 'fornecedor' = ANY(papeis) AND ativo ORDER BY criado_em DESC LIMIT 1"))!.id;
     const fut = (await db.one<{ id: string }>("SELECT id FROM centros_custo WHERE codigo = 'FUT'"))!.id;
-    const ped = (await pd.criarPedido(u.comp, pd.PedidoEntrada.parse({ entidade_id: ent, fornecedor_id: forn, condicao_pagamento: "30/60", frete: 0, desconto_geral: 0, cotacoes: [],
+    const ped = await fix.minuta(u.comp,u.delegado,pd.PedidoEntrada.parse({ entidade_id: ent, fornecedor_id: forn, condicao_pagamento: "30/60", frete: 0, desconto_geral: 0, cotacoes: [],
       chave_envio: randomUUID(), justificativa_direto: "Reposição de material de treino (fictício)",
-      itens: [{ item_id: null, descricao: `Cones de treino ${suf}`, unidade: "un", quantidade: 40, valor_unitario: 12, desconto: 0, rateio: [{ centro_custo_id: fut, percentual: 100 }] }] }), true)).id;
+      itens: [{ item_id: null, descricao: `Cones de treino ${suf}`, unidade: "un", quantidade: 40, valor_unitario: 12, desconto: 0, rateio: [{ centro_custo_id: fut, percentual: 100 }] }] }));
     // Executivo aprova (alçada até R$ 10 mil); comprador envia; almoxarifado recebe com a nota e as parcelas.
     await expect(pd.aprovarPedido(u.comp, ped, null, randomUUID())).rejects.toThrow();
-    await pd.aprovarPedido(u.exec, ped, null, randomUUID());
-    await pd.marcarEnvio(u.comp, ped, { meio: "email", destinatario: null, observacao: null, chave: randomUUID() });
+    await pd.aprovarPedido(u.delegado, ped, null, randomUUID());
+    await fix.enviar(ped,u.comp);
     const pi = (await db.one<{ id: string }>("SELECT id FROM cmp_pedido_itens WHERE pedido_id = $1", [ped]))!.id;
     const comprometido = async () => (await gr.movimentos()).filter((x) => x.tipo === "despesa" && (x.origem_id === ped || x.descricao.includes(`Cones de treino ${suf}`) || x.origem_numero.startsWith(numero)))
       .reduce((a, x) => ({ ...a, [x.estagio]: Math.round(((a[x.estagio] ?? 0) + x.valor) * 100) / 100 }), {} as Record<string, number>);
     const numero = (await pd.obterPedido(u.comp, ped))!.numero;
     expect(await comprometido()).toEqual({ pedido: 480 });
     const rec = await rc.registrarRecebimento(u.almox, rc.RecebimentoEntrada.parse({ pedido_id: ped, data_recebimento: hoje(), chave_envio: randomUUID(),
-      documento: { tipo: "nfe", numero: String(700000 + Math.floor(Math.random() * 99999)), data_emissao: hoje(), valor_total: 480 },
+      documento: { tipo: "recibo",municipio:"Catalão", numero: String(700000 + Math.floor(Math.random() * 99999)), data_emissao: hoje(), valor_total: 480 },
       parcelas: [{ vencimento: hoje(), valor: 240 }, { vencimento: new Date(Date.parse(`${hoje()}T12:00:00Z`) + 30 * 86400000).toISOString().slice(0, 10), valor: 240 }],
       itens: [{ pedido_item_id: pi, quantidade: 40 }] }));
-    expect(rec.titulo).toMatch(/^CP-/);
+    expect(rec.titulo).toBeNull();const rev=await fix.revisar(rec.id,u.fin);rec.titulo=(await db.one("SELECT numero FROM fin_titulos WHERE id=$1",[rev]))!.numero;
     const t = (await db.one<{ id: string }>("SELECT id FROM fin_titulos WHERE numero = $1", [rec.titulo]))!.id;
     const det = (await tt.obterTitulo(u.fin, t))!;
     expect(det).toMatchObject({ tipo: "pagar", valor_total: 480, origem_tipo: "documento_fiscal" });
     const p1 = (await db.one<{ id: string }>("SELECT id FROM fin_parcelas WHERE titulo_id = $1 AND numero = 1", [t]))!.id;
-    await tt.baixarParcela(u.fin, tt.NovaBaixa.parse({ parcela_id: p1, data_baixa: hoje(), valor: 240, forma: "pix", chave_envio: randomUUID() }));
+    await pagarTeste(u.fin, tt.NovaBaixa.parse({ parcela_id: p1, data_baixa: hoje(), valor: 240, ...await fix.prova(t,u.fin), chave_envio: randomUUID() }));
     const cps = (await gr.movimentos()).filter((x) => x.origem_numero.startsWith(rec.titulo!) || (x.origem_tipo === "pedido" && x.origem_id === ped));
     expect(cps.reduce((a, x) => ({ ...a, [x.estagio]: (a[x.estagio] ?? 0) + x.valor }), {} as Record<string, number>)).toEqual({ titulo_aberto: 240, realizado: 240 });
     Object.assign(ids, { ped_cp: ped, titulo_cp: t, titulo_cp_numero: rec.titulo! });
@@ -149,7 +153,7 @@ describe.skipIf(!URL)("processos ponta a ponta com perfis simulados", () => {
     const contrato = (await ct.obterContrato(u.jur, k))!;
     expect(contrato).toMatchObject({ status: expect.stringMatching(/assinado|vigente/), titulo_numero: expect.stringMatching(/^CR-/) });
     const p1 = (await db.one<{ id: string }>("SELECT p.id FROM fin_parcelas p WHERE p.titulo_id = $1 AND p.numero = 1", [contrato.titulo_id]))!.id;
-    await tt.baixarParcela(u.fin, tt.NovaBaixa.parse({ parcela_id: p1, data_baixa: hoje(), valor: 12000, forma: "transferencia", chave_envio: randomUUID() }));
+    await pagarTeste(u.fin, tt.NovaBaixa.parse({ parcela_id: p1, data_baixa: hoje(), valor: 12000, forma: "transferencia", chave_envio: randomUUID() }));
     const o = (await crm.obterOportunidade(u.com, opId))!;
     expect(o.etapa).toBe("contratado");
     const cp = o.contrapartidas.find((x) => x.descricao === `Logo na manga ${suf}`)!;

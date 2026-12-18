@@ -1,3 +1,5 @@
+import {delegadoTeste} from "./compra-fixture";
+import * as fix from "./compra-fixture"
 /**
  * Etapa 4 com banco real (TEST_DATABASE_URL): recebimento parcial do pedido com a mesma nota,
  * título único por documento fiscal, baixa com saldo travado, baixas concorrentes e estornos.
@@ -8,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const URL = process.env.TEST_DATABASE_URL;
 if (URL) process.env.DATABASE_URL = URL;
 
-type U = { id: string; email: string; nome: string; perfil: "presidencia" | "executivo" | "compras" | "almoxarifado" | "financeiro"; trocar_senha: boolean };
+type U = { id: string; email: string; nome: string; perfil: "presidencia" | "administrativo" | "executivo" | "compras" | "almoxarifado" | "financeiro"; trocar_senha: boolean };
 
 describe.skipIf(!URL)("entrada, baixa e financeiro no banco", () => {
   let db: typeof import("@/server/db");
@@ -33,7 +35,7 @@ describe.skipIf(!URL)("entrada, baixa e financeiro no banco", () => {
       return { id: r!.id, email: "", nome, perfil, trocar_senha: false } as U;
     };
     u.comp = await mk("compras", "Comprador");
-    u.exec = await mk("executivo", "Executivo");
+    u.delegado = await delegadoTeste(await mk("administrativo", "Delegado de compras"));
     u.almox = await mk("almoxarifado", "Almoxarife");
     u.pres = await mk("presidencia", "Presidente");
     u.fin = await mk("financeiro", "Financeiro");
@@ -49,19 +51,19 @@ describe.skipIf(!URL)("entrada, baixa e financeiro no banco", () => {
   afterAll(async () => { await db?.encerrarPool(); });
 
   const pedidoAprovado = async (itens: object[], extra: object = {}) => {
-    const id = (await pd.criarPedido(u.comp, pd.PedidoEntrada.parse({
+    const id = await fix.minuta(u.comp,u.delegado,pd.PedidoEntrada.parse({
       entidade_id: ent, fornecedor_id: forn, condicao_pagamento: "30/60/90", frete: 0, desconto_geral: 0, cotacoes: [], chave_envio: randomUUID(),
       justificativa_direto: "Reposição de material de treino", itens, ...extra,
-    }), true)).id;
-    await pd.aprovarPedido(u.exec, id, null, randomUUID());
-    await pd.marcarEnvio(u.comp, id, { meio: "email", destinatario: null, observacao: null, chave: randomUUID() });
+    }));
+    await pd.aprovarPedido(u.delegado, id, null, randomUUID());
+    await fix.enviar(id,u.comp);
     return id;
   };
   const linha = (item: string | null, q: number, vu: number, descricao = "Cone de treino 23 cm", unidade = "un") =>
     ({ item_id: item, descricao, unidade, quantidade: q, valor_unitario: vu, desconto: 0, rateio: [{ centro_custo_id: cc, percentual: 100 }] });
-  const nota = (numero: string, valor: number, extra: object = {}) => ({ tipo: "nfe", numero, serie: "1", data_emissao: "2026-12-01", valor_total: valor, ...extra });
+  const nota = (numero: string, valor: number, extra: object = {}) => ({ tipo: "recibo",municipio:"Catalão", numero, serie: "1", data_emissao: fix.hoje(), valor_total: valor, ...extra });
   const receber = (pedido: string, pedidoItem: string, q: number, doc: object, extra: object = {}) => rc.registrarRecebimento(u.almox, rc.RecebimentoEntrada.parse({
-    pedido_id: pedido, data_recebimento: "2026-12-05", documento: doc, chave_envio: randomUUID(),
+    pedido_id: pedido, data_recebimento: fix.hoje(), documento: doc, chave_envio: randomUUID(),
     itens: [{ pedido_item_id: pedidoItem, quantidade: q, local_id: local }], ...extra,
   }));
   const saldo = async (item: string) => (await est.listarItens({ q: item === cone ? `CONE-${suf}` : `SORO-${suf}` })).find((i) => i.id === item)!;
@@ -80,19 +82,20 @@ describe.skipIf(!URL)("entrada, baixa e financeiro no banco", () => {
     pi = await itemDo(pedido);
     const parcelas = [{ vencimento: "2026-12-31", valor: 300 }, { vencimento: "2027-01-30", valor: 300 }, { vencimento: "2027-03-01", valor: 300 }];
     const r1 = await receber(pedido, pi, 60, nota(NF, 900), { parcelas });
-    expect(r1).toMatchObject({ numero: expect.stringMatching(/^RE-2026-\d{4}$/), titulo: expect.stringMatching(/^CP-2026-\d{4}$/), titulo_situacao: "gerado", repetido: false });
+    expect(r1).toMatchObject({ numero: expect.stringMatching(/^RE-2026-\d{4}$/), titulo: null, titulo_situacao: "pendente", repetido: false });
     let p = (await pd.obterPedido(u.almox, pedido))!;
     expect([p.status_recebimento, p.itens[0].qtd_recebida]).toEqual(["parcial", 60]);
     expect((await saldo(cone)).fisico).toBe(60);
 
     // Segunda entrega: a mesma nota digitada com zeros à esquerda e série "01". Não gera outro título.
     const r2 = await receber(pedido, pi, 40, nota(`000${NF}`, 900, { serie: "01" }));
-    expect(r2).toMatchObject({ titulo: null, titulo_situacao: "gerado" });
+    expect(r2).toMatchObject({ titulo: null, titulo_situacao: "pendente" });
     p = (await pd.obterPedido(u.almox, pedido))!;
     expect([p.status_recebimento, p.itens[0].qtd_recebida]).toEqual(["recebido", 100]);
     expect((await saldo(cone)).fisico).toBe(100);
+    await fix.revisar(r1.id,u.fin)
     const titulos = await titulosDaNota(NF);
-    expect(titulos).toEqual([{ numero: r1.titulo, valor: "900.00", parcelas: "300.00@2026-12-31,300.00@2027-01-30,300.00@2027-03-01", cancelado: false }]);
+    expect(titulos).toEqual([{ numero: expect.stringMatching(/^CP-/), valor:"900.00",parcelas:"900.00@"+new Date(Date.parse(fix.hoje())+15*86400000).toISOString().slice(0,10), cancelado: false }]);
     const recs = await rc.recebimentosDoPedido(pedido);
     expect(new Set(recs.map((r) => r.documento_id)).size).toBe(1);
     expect(recs.map((r) => r.itens[0].quantidade)).toEqual([60, 40]);
@@ -129,14 +132,14 @@ describe.skipIf(!URL)("entrada, baixa e financeiro no banco", () => {
     const p2 = await pedidoAprovado([linha(cone, 10, 9)]);
     const i2 = await itemDo(p2);
     const chave = randomUUID();
-    const d = rc.RecebimentoEntrada.parse({ pedido_id: p2, data_recebimento: "2026-12-05", documento: nota(`${NF}9`, 90), chave_envio: chave, itens: [{ pedido_item_id: i2, quantidade: 4, local_id: local }] });
+    const d = rc.RecebimentoEntrada.parse({ pedido_id: p2, data_recebimento: fix.hoje(), documento: nota(`${NF}9`, 36), chave_envio: chave, itens: [{ pedido_item_id: i2, quantidade: 4, local_id: local }] });
     const a = await rc.registrarRecebimento(u.almox, d);
     expect(await rc.registrarRecebimento(u.almox, d)).toMatchObject({ id: a.id, repetido: true });
     expect((await pd.obterPedido(u.almox, p2))!.itens[0].qtd_recebida).toBe(4);
     await expect(receber(p2, i2, 1, nota(`${NF}9`, 95))).rejects.toThrow(/já foi registrada com valor total/);
     // Duas entregas ao mesmo tempo com uma nota nova: os dois recebimentos entram, o título sai uma vez só.
     const [x, y] = await Promise.all([receber(p2, i2, 3, nota(`${NF}8`, 54)), receber(p2, i2, 3, nota(`${NF}8`, 54))]);
-    expect([x.titulo, y.titulo].filter(Boolean)).toHaveLength(1);
+    expect([x.titulo, y.titulo].filter(Boolean)).toHaveLength(0);await fix.revisar(x.id,u.fin);
     expect(await titulosDaNota(`${NF}8`)).toHaveLength(1);
     expect((await pd.obterPedido(u.almox, p2))!.status_recebimento).toBe("recebido");
     // Compras não dá entrada de material; almoxarifado não estorna recebimento.
@@ -173,29 +176,30 @@ describe.skipIf(!URL)("entrada, baixa e financeiro no banco", () => {
       .rejects.toThrow(/lote/);
   });
 
-  it("serviço: aceite sem entrada física, com título; estorno do aceite cancela o título", async () => {
-    const p = (await pd.criarPedido(u.comp, pd.PedidoEntrada.parse({
+  it("serviço: aceite sem entrada física, estorno antes da conferência e título apenas no reaceite", async () => {
+    const p = await fix.minuta(u.comp,u.delegado,pd.PedidoEntrada.parse({
       entidade_id: ent, fornecedor_id: forn, natureza: "servico", condicao_pagamento: "15 dias", frete: 0, desconto_geral: 0, cotacoes: [], chave_envio: randomUUID(),
       justificativa_direto: "Manutenção do gramado do CT", itens: [linha(null, 1, 800, "Manutenção do gramado (dezembro)", "sv")],
-    }), true)).id;
-    await pd.aprovarPedido(u.exec, p, null, randomUUID());
+    }));
+    await pd.aprovarPedido(u.delegado, p, null, randomUUID());
+    await fix.enviar(p,u.comp);
     const i = await itemDo(p);
-    const d = rc.RecebimentoEntrada.parse({ pedido_id: p, data_recebimento: "2026-12-05", documento: { tipo: "nfse", numero: `${NF}7`, data_emissao: "2026-12-05", valor_total: 800 },
+    const d = rc.RecebimentoEntrada.parse({ pedido_id: p, data_recebimento: fix.hoje(), documento: { tipo: "nfse",municipio:"Catalão", numero: `${NF}7`, data_emissao: fix.hoje(), valor_total: 800 },
       chave_envio: randomUUID(), itens: [{ pedido_item_id: i, quantidade: 1 }] });
     await expect(rc.registrarRecebimento(u.almox, d)).rejects.toThrow(/Compras/);
     const r = await rc.registrarRecebimento(u.comp, d);
-    expect(r.titulo).toMatch(/^CP-/);
+    expect(r.titulo).toBeNull();
     expect((await rc.recebimentosDoPedido(p))[0].itens[0].movimento).toBeNull();
     expect((await pd.obterPedido(u.comp, p))!.status_recebimento).toBe("recebido");
     await expect(rc.estornarRecebimento(u.almox, r.id, "Serviço refeito")).rejects.toThrow(/presidência/);
     const e = await rc.estornarRecebimento(u.pres, r.id, "Serviço não foi concluído");
     expect(e.titulo_cancelado).toBe(r.titulo);
-    expect((await titulosDaNota(`${NF}7`))[0].cancelado).toBe(true);
+    expect((await titulosDaNota(`${NF}7`)).length).toBe(0);
     expect((await pd.obterPedido(u.comp, p))!.status_recebimento).toBe("pendente");
     // Reaceite com a mesma nota gera um título novo (o anterior ficou cancelado, com histórico).
     const r2 = await rc.registrarRecebimento(u.comp, { ...d, chave_envio: randomUUID() });
-    expect(r2.titulo).toMatch(/^CP-/);
-    expect((await titulosDaNota(`${NF}7`)).map((t) => t.cancelado).sort()).toEqual([false, true]);
+    await fix.revisar(r2.id,u.fin);
+    expect((await titulosDaNota(`${NF}7`)).map((t) => t.cancelado).sort()).toEqual([false]);
   });
 
   it("em produção sem integração financeira, o recebimento entra e o título fica pendente", async () => {

@@ -10,6 +10,7 @@ const principais = {
   executivo: "/futebol/profissional",
   comissao: "/futebol/programacao",
   saude: "/dm",
+  fisioterapia:"/fisioterapia",
   fisiologia: "/fisiologia/bem-estar",
   compras: "/compras/necessidades",
   almoxarifado: "/estoque/entrada",
@@ -37,12 +38,12 @@ describe("Início por perfil", () => {
     expect(atalhos).not.toContain("/futebol/profissional");
   });
 
-  it("prioriza elenco, scouting, DM e custos na home do executivo", () => {
+  it("prioriza elenco, scouting, disponibilidade e custos na home do executivo", () => {
     const inicio = inicioPorPerfil("executivo", true);
     expect(inicio.atalhos.slice(0, 4).map((t) => [t.href, t.label])).toEqual([
       ["/futebol/profissional", "Elenco profissional"],
       ["/scouting", "Central de scouting"],
-      ["/dm", "Departamento médico"],
+      ["/saude/disponibilidade", "Disponibilidade"],
       ["/futebol/montagem", "Custos do elenco por posição"],
     ]);
     expect(inicio.atalhos.some((t) => t.href === "/saude/disponibilidade")).toBe(true);

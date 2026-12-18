@@ -1,3 +1,5 @@
+import {delegadoTeste} from "./compra-fixture";
+import * as fix from "./compra-fixture"
 /**
  * Etapa 8 com banco real (TEST_DATABASE_URL): do cardápio ao Estoque. Almoço que prevê 6 kg de arroz com 4 kg na
  * cozinha e 1 kg no almoxarifado: sugere transferir 1 e comprar 1; repõe pela requisição, pedido e recebimento
@@ -9,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const URL = process.env.TEST_DATABASE_URL;
 if (URL) process.env.DATABASE_URL = URL;
 
-type Perfil = "nutricao" | "cozinha" | "executivo" | "compras" | "almoxarifado" | "saude" | "financeiro";
+type Perfil = "nutricao" | "cozinha" | "administrativo" | "executivo" | "compras" | "almoxarifado" | "saude" | "financeiro";
 type U = { id: string; email: string; nome: string; perfil: Perfil; trocar_senha: boolean };
 
 describe.skipIf(!URL)("nutrição e cozinha no banco", () => {
@@ -43,7 +45,7 @@ describe.skipIf(!URL)("nutrição e cozinha no banco", () => {
     };
     u.nut = await mk("nutricao", "Nutricionista");
     u.coz = await mk("cozinha", "Cozinheira");
-    u.exec = await mk("executivo", "Executivo");
+    u.delegado = await delegadoTeste(await mk("administrativo", "Delegado de compras"));
     u.comp = await mk("compras", "Comprador");
     u.almox = await mk("almoxarifado", "Almoxarife");
     u.sau = await mk("saude", "Médico");
@@ -129,17 +131,17 @@ describe.skipIf(!URL)("nutrição e cozinha no banco", () => {
   });
 
   it("a compra segue o fluxo existente: aprovação, pedido, recebimento na cozinha", async () => {
-    await rq.aprovarRequisicao(u.exec, req, null);
+    await rq.aprovarRequisicao(u.delegado, req, null);
     const ri = (await db.one<{ id: string }>("SELECT id FROM cmp_requisicao_itens WHERE requisicao_id = $1", [req]))!.id;
-    const ped = (await pd.criarPedido(u.comp, pd.PedidoEntrada.parse({
+    const ped = await fix.minuta(u.comp,u.delegado,pd.PedidoEntrada.parse({
       entidade_id: ent, fornecedor_id: forn, condicao_pagamento: "28 dias", frete: 0, desconto_geral: 0, cotacoes: [], chave_envio: randomUUID(),
       itens: [{ requisicao_item_id: ri, descricao: "Arroz", unidade: "kg", quantidade: 1, valor_unitario: 6.9, desconto: 0, rateio: [{ centro_custo_id: cc, percentual: 100 }] }],
-    }), true)).id;
-    await pd.aprovarPedido(u.exec, ped, null, randomUUID());
-    await pd.marcarEnvio(u.comp, ped, { meio: "email", destinatario: null, observacao: null, chave: randomUUID() });
+    }));
+    await pd.aprovarPedido(u.delegado, ped, null, randomUUID());
+    await fix.enviar(ped,u.comp);
     const pi = (await db.one<{ id: string }>("SELECT id FROM cmp_pedido_itens WHERE pedido_id = $1", [ped]))!.id;
     const r = await rc.registrarRecebimento(u.almox, rc.RecebimentoEntrada.parse({
-      pedido_id: ped, data_recebimento: hoje(), chave_envio: randomUUID(), documento: { tipo: "nfe", numero: String(Math.floor(Math.random() * 1e8)), data_emissao: hoje(), valor_total: 6.9 },
+      pedido_id: ped, data_recebimento: hoje(), chave_envio: randomUUID(), documento: { tipo: "recibo",municipio:"Catalão", numero: String(Math.floor(Math.random() * 1e8)), data_emissao: hoje(), valor_total: 6.9 },
       itens: [{ pedido_item_id: pi, quantidade: 1, local_id: cozinha }],
     }));
     expect(r.repetido).toBe(false);

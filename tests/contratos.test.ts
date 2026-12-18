@@ -63,11 +63,11 @@ describe("fluxo e papéis", () => {
   it("quem elabora cada tipo e atalhos nos módulos", () => {
     expect(elaboraTipo("comercial", "comercial")).toBe(true);
     expect(elaboraTipo("comercial", "patrimonio")).toBe(false);
-    expect(elaboraTipo("executivo", "futebol")).toBe(true);
+    expect(elaboraTipo("executivo", "futebol")).toBe(false);
     expect(elaboraTipo("juridico", "patrimonio")).toBe(true);
     const telas = (p: Parameters<typeof modulosDo>[0], m: string) => modulosDo(p).find((x) => x.id === m)?.grupos.flatMap((g) => g.telas.map((t) => t.href)) ?? [];
     expect(telas("comercial", "comercial")).toContain("/juridico/contratos?tipo=patrocinio");
-    expect(telas("executivo", "futebol")).toContain("/juridico/contratos?tipo=imagem_atleta");
+    expect(telas("executivo", "futebol")).not.toContain("/juridico/contratos?tipo=imagem_atleta");
     expect(telas("juridico", "juridico")).toEqual(expect.arrayContaining(["/juridico/minutas", "/juridico/minutas/nova", "/juridico/contratos", "/juridico/modelos"]));
     expect(telas("financeiro", "juridico")).toContain("/juridico/contratos");
     expect(telas("financeiro", "juridico")).not.toContain("/juridico/minutas/nova");

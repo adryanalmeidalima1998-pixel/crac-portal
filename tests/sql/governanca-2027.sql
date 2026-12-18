@@ -43,19 +43,23 @@ BEGIN
  INSERT INTO fin_documentos_fiscais(entidade_id,fornecedor_id,tipo,numero,data_emissao,valor_total,titulo_situacao) VALUES(a,par,'recibo',upper('T-'||suf),'2027-02-02',200,'pendente') RETURNING id INTO doc;
  INSERT INTO fin_titulos(numero,tipo,entidade_id,parceiro_id,natureza_id,centro_custo_id,descricao,competencia,valor_total,origem_tipo,origem_id,chave_envio) VALUES('TEST-CP-'||suf,'pagar',a,par,nd,cc,'Nota parcial teste','2027-02-01',200,'documento_fiscal',doc::text,gen_random_uuid()) RETURNING id INTO t;
  INSERT INTO fin_parcelas(titulo_id,numero,vencimento,valor) VALUES(t,1,'2027-02-20',200) RETURNING id INTO tp;
- UPDATE fin_documentos_fiscais SET titulo_id=t,titulo_situacao='gerado' WHERE id=doc;
+ UPDATE fin_documentos_fiscais SET titulo_id=t,titulo_situacao='gerado',estado='conferido',conferido_por=u,conferido_em=now(),revisao='{}' WHERE id=doc;
  INSERT INTO cmp_recebimentos(numero,pedido_id,documento_fiscal_id,tipo,data_recebimento,chave_envio,criado_por) VALUES('TEST-RE-'||suf,p,doc,'servico','2027-02-03',gen_random_uuid(),u);
  BEGIN
   INSERT INTO fin_baixas(parcela_id,data_baixa,valor,conta_id,chave_envio) VALUES(tp,'2027-02-04',100,cb,gen_random_uuid());
   RAISE EXCEPTION 'TESTE FALHOU: conta de outra fonte';
  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Conta de fomento exige%' THEN RAISE; END IF; END;
  INSERT INTO lancamentos(tipo,descricao,competencia,pagamento,valor,situacao,origem,conta_id,entidade_id) VALUES('despesa','Pagamento parcial teste','2027-02-01','2027-02-04',100,'realizado','baixa_titulo',ca,a) RETURNING id INTO lt;
- INSERT INTO fin_baixas(parcela_id,data_baixa,valor,conta_id,lancamento_id,chave_envio) VALUES(tp,'2027-02-04',100,ca,lt,gen_random_uuid()) RETURNING id INTO br;
+ INSERT INTO fin_baixas(forma,parcela_id,data_baixa,valor,conta_id,lancamento_id,chave_envio) VALUES('pix',tp,'2027-02-04',100,ca,lt,gen_random_uuid()) RETURNING id INTO br;
+ WITH prova AS (INSERT INTO fin_dossie(documento_id,finalidade,mime,nome,hash,original,usuario_id)
+ VALUES(doc,'comprovante','application/pdf','teste.pdf',suf,'x',u) RETURNING id)
+ INSERT INTO fin_provas SELECT br,id FROM prova;
  INSERT INTO fin_fonte_baixas VALUES(br,rateio,100);
  SELECT (500-200)+(200-100) INTO comp;
  IF comp<>400 OR 500-(SELECT sum(valor) FROM fin_fonte_baixas WHERE rateio_id=rateio)<>comp THEN RAISE EXCEPTION 'Compromisso não fecha'; END IF;
  UPDATE fin_baixas SET estornada_em=now(),motivo_estorno='Estorno teste' WHERE id=br;
  UPDATE lancamentos SET situacao='cancelado' WHERE id=lt;
+ UPDATE fin_fontes SET autoridade='admin', autorizacao_ref='Ato de teste' WHERE id=fa;
  -- Remanejamento aprovado sem duplicar orçamento.
  INSERT INTO fin_rubrica_aditivos(fonte_id,rubrica_de,rubrica_para,valor,vigencia,motivo,evidencia,aprovado_por,chave) VALUES(fa,r2,ra,50,'2027-02-01','Remanejamento teste','Ato teste',u,gen_random_uuid());
  -- Restituição parcial de 100 pelo mesmo fluxo, não despesa de rubrica.

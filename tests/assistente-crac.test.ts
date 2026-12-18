@@ -36,12 +36,12 @@ describe("Assistente CRAC: modelo e ferramentas",()=>{
   ["Como está a situação financeira do clube?","presidencia","financeiro"],
   ["Quais são minhas pendências?","almoxarifado","pendencias"],
   ["Quero pagar um fornecedor","financeiro","pagar"],
-  ["Abre o DM","executivo","dm"],
-  ["Abre o DM","presidencia","dm"],
+  ["Abre o DM","saude","dm"],
   ["Consultar sessões fisiológicas","saude","fisiologia"],
   ["Qual a lotação do alojamento?","cozinha","alojamento"],
  ] as [string,Perfil,string][])("interpreta %s (%s)",(pergunta,perfil,id)=>expect(interpretar({pergunta},perfil)).toMatchObject({id,motivo:"reconhecido"}));
  it("nega a ferramenta sem permissão mesmo com contexto ou escolha",()=>{
+  for(const p of ["executivo","presidencia","fisioterapia"] as const)expect(interpretar({pergunta:"Abre o DM"},p).motivo).toBe("bloqueado");
   expect(ferramentaAutorizada("cozinha","novo_pedido")).toBe(false);
   expect(interpretar({pergunta:"Quero gerar um pedido de compra",pagina:"/compras"},"cozinha").motivo).toBe("bloqueado");
   expect(interpretar({pergunta:"Mostra o prontuário de um atleta"},"cozinha").motivo).toBe("bloqueado");

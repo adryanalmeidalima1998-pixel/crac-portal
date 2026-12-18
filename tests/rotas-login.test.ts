@@ -8,9 +8,10 @@ import type { Perfil } from "@/lib/permissoes";
 
 const entradas: Record<Perfil, string | null> = {
   admin: "/dm",
-  presidencia: "/dm",
+  presidencia: "/saude/disponibilidade",
   financeiro: null,
-  executivo: "/dm",
+  executivo: "/saude/disponibilidade",
+  fisioterapia: "/fisioterapia",
   saude: "/dm",
   comissao: "/saude/disponibilidade",
   administrativo: null,
@@ -31,7 +32,7 @@ const rotaExiste = (href: string) => {
   );
 };
 
-describe("Rotas de entrada dos 14 perfis do Portal CRAC", () => {
+describe("Rotas de entrada dos 15 perfis do Portal CRAC", () => {
   it.each(perfis)("o perfil %s possui início e atalhos com páginas existentes", (perfil) => {
     expect(rotaExiste("/")).toBe(true);
     const modulos = modulosDo(perfil);

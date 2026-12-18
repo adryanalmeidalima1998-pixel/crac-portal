@@ -16,7 +16,7 @@ describe.skipIf(!URL)("integração Presidência e operação de partidas (banco
   jogo=(await db.one<{id:string}>("INSERT INTO fut_jogos(equipe_id,data,horario,adversario,mando,competicao,chave_envio) SELECT id,'2027-01-10','16:00',$1,'fora','Amistoso',$2 FROM fut_equipes WHERE codigo='PRO' RETURNING id",["Clube teste "+suf,randomUUID()]))!.id;
   const cc=(await db.one<{id:string}>("SELECT id FROM centros_custo LIMIT 1"))!.id;
   const rq=await import("@/server/compras/requisicoes");
-  req=await rq.criarRequisicao(saude,{entidade_id:ent,area_id:cc,data_necessidade:"2027-01-10",prioridade:"urgente",justificativa:"Compra de teste para partida",itens:[{item_id:null,descricao:"Material de teste",unidade:"un",quantidade:2,valor_unitario_estimado:25,centro_custo_id:cc,justificativa:null,data_necessidade:null,usar_estoque:false,local_atendimento_id:null}],chave_envio:randomUUID()},true);
+  req=await rq.criarRequisicao(await mk("administrativo"),{entidade_id:ent,area_id:cc,data_necessidade:"2027-01-10",prioridade:"urgente",justificativa:"Compra de teste para partida",itens:[{item_id:null,descricao:"Material de teste",unidade:"un",quantidade:2,valor_unitario_estimado:25,centro_custo_id:cc,justificativa:null,data_necessidade:null,usar_estoque:false,local_atendimento_id:null}],chave_envio:randomUUID()},true);
  });
  afterAll(async()=>{await db?.encerrarPool();});
  it("carrega fila dentro da alçada, aprova no serviço original e registra histórico",async()=>{
