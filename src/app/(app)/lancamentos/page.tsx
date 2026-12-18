@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { podeLegado } from "@/server/finance/escopo-legado";
 import { redirect as redirecionarLegado } from "next/navigation";
 import Link from "next/link";
@@ -43,7 +44,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: SP }
       </div>
       {r.linhas.length === 0 ? <Vazio titulo="Nenhum lançamento encontrado" /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Competência</th><th>Descrição</th><th>Categoria</th><th>Centro</th><th>Vencimento</th><th>Situação</th><th className="num">Valor</th></tr></thead>
             <tbody>
               {r.linhas.map((l) => (
@@ -61,7 +62,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: SP }
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
           {paginas > 1 && (
             <div className="toolbar" style={{ marginTop: 12 }}>
               {pagina > 1 && <Link className="btn btn-ghost btn-sm" href={`?${qs({ pagina: String(pagina - 1) })}`}>Anterior</Link>}

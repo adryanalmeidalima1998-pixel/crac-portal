@@ -51,7 +51,7 @@ export function AssistenteGlobal({sugestoes}:{sugestoes:Sugestao[]}){
  const fechar=()=>{setAberto(false);requestAnimationFrame(()=>botao.current?.focus())};
  useEffect(()=>{if(!aberto)return;const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();setAberto(false);botao.current?.focus()}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[aberto]);
  return <div className={s.global+" no-print"}>
-  <button ref={botao} type="button" onClick={()=>setAberto(v=>!v)} className={s.flutuante} aria-label={aberto?"Fechar Assistente CRAC":"Abrir Assistente CRAC"} aria-expanded={aberto} aria-controls="assistente-crac-global" hidden={aberto||pathname==="/inteligencia"}><Bot size={24} aria-hidden/><span>Assistente CRAC</span></button>
+  <button ref={botao} type="button" onClick={()=>setAberto(v=>!v)} className={s.flutuante} aria-label={aberto?"Fechar Assistente CRAC":"Abrir Assistente CRAC"} aria-expanded={aberto} aria-controls="assistente-crac-global" hidden={pathname==="/inteligencia"} title="Assistente CRAC"><Bot size={24} aria-hidden/><span>Assistente CRAC</span></button>
   <aside id="assistente-crac-global" className={s.janela} hidden={!aberto} role="dialog" aria-label="Assistente CRAC" aria-modal="false"><header className={s.header}><div className={s.headerTitulo}><Bot size={23} aria-hidden/><div><strong>Assistente CRAC</strong><small>Inteligência operacional</small></div></div><button type="button" aria-label="Fechar assistente" onClick={fechar}><X size={21}/></button></header><ChatAssistente sugestoes={sugestoes} visivel={aberto} aoNavegar={fechar}/></aside>
  </div>;
 }

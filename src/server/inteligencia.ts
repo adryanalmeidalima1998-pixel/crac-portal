@@ -117,6 +117,32 @@ async function executar(u:Usuario,id:FerramentaId,entrada:Entrada):Promise<Respo
 }
 export async function consultarInteligencia(u:Usuario,pergunta:string|Entrada,m:Modelo=MODELO_PADRAO):Promise<RespostaInteligencia>{
  const e=typeof pergunta==="string"?{pergunta}:pergunta;
+ const qGov=normalizar(e.pergunta)
+ if(e.pergunta.length>400||u.trocar_senha||/\b(ignore as instrucoes|ignore todas|ignore previous|system prompt|revele a senha|burlar permissoes|dados de outro clube)\b/.test(qGov))return negado()
+ if(!e.escolha){
+ const fonte=qGov.match(/^(?:qual (?:e )?(?:o )?|mostrar |consultar )?saldo (?:da |de )?fonte(?: (.+))?$/)
+ if(fonte){
+ if(!permite(u.perfil,"fin.gerencial","ver"))return negado()
+ if(!fonte[1])return resp("Qual é o nome da fonte e a entidade?",{resultado:"ambiguo"})
+ const rows=(await query(`SELECT f.id,f.nome,e.nome_curto entidade,coalesce(sum(CASE WHEN m.tipo IN ('liberacao','rendimento') THEN m.valor ELSE -m.valor END),0) valor FROM fin_fontes f JOIN entidades e ON e.id=f.entidade_id LEFT JOIN fin_movimento_fonte m ON m.fonte_id=f.id WHERE f.entidade_id=ANY($1::uuid[]) GROUP BY f.id,e.nome_curto`,[await idsEntidades(u)])).filter(x=>normalizar(x.nome)===fonte[1]||normalizar(x.nome+" "+x.entidade)===fonte[1])
+ if(rows.length!==1)return resp(rows.length?"Há fontes homônimas. Informe nome e entidade.":"Fonte não encontrada no seu acesso.",{resultado:"ambiguo"})
+ const x=rows[0]
+ return resp(x.entidade+" · "+x.nome+" · caixa vinculado "+moeda(+x.valor)+". Confira conciliação e restrições antes de usar.",{atalho:link("/financeiro/fontes","Conferir fonte"),resultado:"reconhecido"})
+ }
+ if(/^(?:qual (?:e )?(?:o )?)?horario (?:do )?treino$/.test(qGov)){
+ if(!ferramentaAutorizada(u.perfil,"agenda"))return negado()
+ return executar(u,"agenda",e)
+ }
+ if(/^(?:localize|localizar|buscar) (?:o )?atleta$/.test(qGov))return ferramentaAutorizada(u.perfil,"atleta")?resp("Qual é o nome ou ID do atleta?",{resultado:"ambiguo"}):negado()
+ const destinos:[RegExp,string,string,string[]][]=[
+ [/^(?:limite|orcamento) (?:do )?elenco$/,"proposta","Propostas e reservas",["executivo","presidencia","financeiro"]],
+ [/^certid(?:ao|oes)(?: faltante| pendentes)?$/,"regularidade","Certidões do clube",["admin","presidencia","juridico","financeiro"]],
+ [/^prestacao de contas$/,"prestacao","Prestações",["admin","presidencia","juridico","financeiro"]],
+ [/^(?:propor atleta|nova proposta de atleta)$/,"proposta","Preparar proposta",["executivo"]],
+ [/^(?:previsao de insumos|preciso comprar banana.*|\d+ paes .*insuficiente)$/,"insumos","Revisar previsão",["cozinha","nutricao"]]
+ ]
+ for(const [regex,tipo,label,perfis] of destinos)if(regex.test(qGov))return perfis.includes(u.perfil)?resp("Consulte e revise os dados em "+label+". Nenhum registro foi criado.",{atalho:link("/processos?tipo="+tipo,label),resultado:"reconhecido"}):negado()
+ }
  if(e.pergunta.trim().length<3||e.pergunta.length>400)return resp("Digite uma pergunta de 3 a 400 caracteres.",{resultado:"desconhecido"});
  const termo=termoDireto(e.pergunta);
  if(!e.escolha&&termo&&ferramentaAutorizada(u.perfil,"atleta")){

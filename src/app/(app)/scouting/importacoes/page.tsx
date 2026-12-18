@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/scouting/ds/form";
@@ -56,7 +57,7 @@ export default async function ImportacoesPage({ searchParams }: {
         <h2>Planilhas importadas</h2>
         {!loaded.length ? <Empty title="Nenhuma planilha importada por este cliente" /> : (
           <div className="card table-wrap">
-            <table>
+            <Acervo><table>
               <thead><tr><th>Competição</th><th>Temporada</th><th className="num">Registros</th><th>Atualizada em</th></tr></thead>
               <tbody>{loaded.map((d) => (
                 <tr key={d.id}>
@@ -64,7 +65,7 @@ export default async function ImportacoesPage({ searchParams }: {
                   <td>{d.season}</td><td className="num">{d.rowCount}</td><td>{d.updatedAt.toLocaleDateString("pt-BR")}</td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></Acervo>
           </div>
         )}
       </section>

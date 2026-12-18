@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -20,7 +21,7 @@ export default async function Exercicios({ searchParams }: { searchParams: Promi
       </PageHead>
       {sp.ok && <p className="alert alert-success" style={{ marginBottom: 14 }}>Exercício salvo.</p>}
       {l.length === 0 ? <Vazio titulo="Biblioteca vazia" /> : (
-        <div className="card table-wrap"><table>
+        <div className="card table-wrap"><Acervo><table>
           <thead><tr><th>Exercício</th><th>Tipo</th><th>Categoria</th><th>Momento</th><th className="num">Min</th><th>Equipe</th><th className="num">Usos</th></tr></thead>
           <tbody>{l.map((x) => (
             <tr key={x.id} style={x.arquivado ? { opacity: 0.55 } : undefined}>
@@ -29,7 +30,7 @@ export default async function Exercicios({ searchParams }: { searchParams: Promi
               <td className="small">{x.equipe ?? "Todas"}</td><td className="num">{x.usos}</td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></Acervo></div>
       )}
     </>
   );

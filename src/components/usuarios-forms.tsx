@@ -1,18 +1,31 @@
 "use client";
-import { useActionState } from "react";
+import { matrizAcesso, type Perfil } from "@/lib/permissoes";
+import { revisarUsuario } from "@/server/actions/usuarios";
+import { useState, useActionState } from "react";
 import { criarUsuarioAction, novaSenhaAction } from "@/server/actions/usuarios";
 
 function Senha({ email, senha }: { email?: string; senha?: string }) {
   if (!senha) return null;
   return (
     <div className="alert alert-info stack" style={{ gap: 6 }}>
-      <span>Senha provisória de <b>{email}</b>. Ela aparece só agora; no primeiro acesso a pessoa troca.</span>
+      <span>
+        Senha provisória de <b>{email}</b>. Ela aparece só agora; no primeiro
+        acesso a pessoa troca.
+      </span>
       <span className="secret">{senha}</span>
     </div>
   );
 }
 
-export function NovoUsuario() {
+type Opcao = { id: string; nome: string };
+export function NovoUsuario({
+  entidades,
+  perfis,
+}: {
+  entidades: Opcao[];
+  perfis: Record<Perfil, string>;
+}) {
+  const [perfil, P] = useState<Perfil | "">("");
   const [e, acao, pend] = useActionState(criarUsuarioAction, null);
   return (
     <form action={acao} className="card stack">
@@ -20,28 +33,48 @@ export function NovoUsuario() {
       {e?.erro && <p className="alert alert-error">{e.erro}</p>}
       <Senha email={e?.email} senha={e?.senha} />
       <div className="form-row">
-        <label>Nome<input name="nome" required /></label>
-        <label>E-mail<input name="email" type="email" required /></label>
-        <label>Perfil
-          <select name="perfil" defaultValue="presidencia">
-            <option value="presidencia">Presidência (lança em tudo)</option>
-            <option value="financeiro">Financeiro (só o financeiro)</option>
-            <option value="executivo">Executivo de futebol (elenco, scouting e futebol; vê a disponibilidade, não o prontuário)</option>
-            <option value="saude">Saúde: departamento médico (prontuário, disponibilidade, materiais)</option>
-            <option value="comissao">Comissão técnica (equipes em que está: elenco, programação, disponibilidade e carga)</option>
-            <option value="compras">Compras (requisições, necessidades de compra e fornecedores)</option>
-            <option value="almoxarifado">Almoxarifado (estoque, entregas e entradas)</option>
-            <option value="juridico">Jurídico (minutas, revisão e contratos)</option>
-            <option value="comercial">Comercial e marketing (patrocínios)</option>
-            <option value="nutricao">Nutrição (cardápios, acompanhamento e suplementação)</option>
-            <option value="cozinha">Cozinha e refeitório (operação, sem dados individuais)</option>
-            <option value="fisiologia">Fisiologia e preparação física (GPS, bem-estar, maturação; sem prontuário)</option>
-            <option value="administrativo">Administrativo (sem módulos por enquanto)</option>
-            <option value="admin">Administrador (tudo, inclusive usuários)</option>
+        <label>
+          Nome
+          <input name="nome" required />
+        </label>
+        <label>
+          E-mail
+          <input name="email" type="email" required />
+        </label>
+        <label>
+          Entidade inicial
+          <select required name="entidade" defaultValue="">
+            <option value="">Selecionar</option>
+            {entidades.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.nome}
+              </option>
+            ))}
           </select>
         </label>
+        <label>
+          Perfil
+          <select
+            name="perfil"
+            required
+            value={perfil}
+            onChange={(e) => P(e.target.value as Perfil)}
+          >
+            <option value="">Selecionar função</option>
+            {Object.entries(perfis).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        {perfil && <Resumo perfil={perfil} />}
       </div>
-      <div><button className="btn" disabled={pend}>Criar e gerar senha</button></div>
+      <div>
+        <button className="btn" disabled={pend}>
+          Criar e gerar senha
+        </button>
+      </div>
     </form>
   );
 }
@@ -51,9 +84,82 @@ export function NovaSenha({ id }: { id: string }) {
   return (
     <form action={acao} className="stack" style={{ gap: 6 }}>
       <input type="hidden" name="id" value={id} />
-      <button className="btn btn-ghost btn-sm" disabled={pend}>Gerar nova senha</button>
+      <button className="btn btn-ghost btn-sm" disabled={pend}>
+        Gerar nova senha
+      </button>
       {e?.erro && <span className="small neg">{e.erro}</span>}
       <Senha email={e?.email} senha={e?.senha} />
     </form>
+  );
+}
+
+function Resumo({ perfil }: { perfil: Perfil }) {
+  return (
+    <p className="small">
+      {perfil === "fisioterapia"
+        ? "Apenas atendimentos das equipes vinculadas. Configure as equipes após criar a conta."
+        : perfil === "admin"
+          ? "Administrador global, inclusive usuários e prontuários."
+          : Object.entries(matrizAcesso()[perfil])
+              .map(([area, n]) => area + " · " + n)
+              .join(" / ")}{" "}
+      As alçadas dependem das designações vigentes.
+    </p>
+  );
+}
+export function RevisarUsuario({
+  id,
+  atual,
+  perfis,
+  equipes,
+}: {
+  id: string;
+  atual: Perfil;
+  perfis: Record<Perfil, string>;
+  equipes: (Opcao & { vinculada: boolean })[];
+}) {
+  const [p, P] = useState(atual),
+    [msg, act, busy] = useActionState(revisarUsuario, "");
+  return (
+    <details>
+      <summary>Revisar acesso</summary>
+      <form className="stack" action={act}>
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="anterior" value={atual} />
+        <select
+          aria-label="Novo perfil"
+          name="perfil"
+          value={p}
+          onChange={(e) => P(e.target.value as Perfil)}
+        >
+          {Object.entries(perfis).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <Resumo perfil={p} />
+        {p === "fisioterapia" &&
+          equipes.map((q) => (
+            <label key={q.id}>
+              <input
+                type="checkbox"
+                defaultChecked={q.vinculada}
+                name="equipe"
+                value={q.id}
+              />{" "}
+              {q.nome}
+            </label>
+          ))}
+        <label>
+          Motivo
+          <input required minLength={4} maxLength={200} name="motivo" />
+        </label>
+        <button disabled={busy} className="btn btn-sm">
+          Salvar e encerrar sessões
+        </button>
+        <span role="status">{msg}</span>
+      </form>
+    </details>
   );
 }

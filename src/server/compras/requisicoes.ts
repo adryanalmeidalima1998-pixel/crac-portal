@@ -1,4 +1,5 @@
 import "server-only";
+import {checarAnexoRequisicao,Falha} from "../fiscal/arquivos";
 import { vincularRequisicaoNaTransacao } from "../patrimonio/manutencoes";
 import { ErroPatrimonio } from "../patrimonio/comum";
 import type { PoolClient } from "pg";
@@ -34,6 +35,7 @@ export const alcadasAtivas = (documento?: "requisicao" | "pedido") =>
 
 /** O usuário tem alguma alçada ativa (decide se vê a aba "Para aprovar"). */
 export async function eAprovador(u: Usuario, documento: "requisicao" | "pedido" = "requisicao") {
+  if(["executivo","fisioterapia"].includes(u.perfil))return false;
   const a = await alcadasAtivas(documento);
   return a.some((x) => x.ativo && (x.usuario_id === u.id || x.perfil === u.perfil));
 }
@@ -103,7 +105,7 @@ export type ItemReq = {
   centro_custo_id: string; centro: string; justificativa: string | null; data_necessidade: string | null; local_atendimento_id: string | null; local: string | null;
   qtd_estoque: number; qtd_compra: number; status_compra: string | null; reserva_status: string | null; recebido_por: string | null; entregue_em: string | null;
 };
-export type Requisicao = {
+export type Requisicao = {destino:string|null;vinculo:string|null;fonte_id:string|null;rubrica_id:string|null;
   id: string; numero: string; entidade_id: string; entidade: string; solicitante_id: string; solicitante: string; area_id: string; area: string;
   data_necessidade: string; prioridade: Prioridade; justificativa: string; status: StatusRequisicao; valor: number; criado_em: string; enviada_em: string | null;
   aprovador: string | null; decidida_em: string | null; itens: ItemReq[];
@@ -120,7 +122,7 @@ export async function obterRequisicao(u: Usuario, id: string): Promise<Requisica
   if (!permite(u.perfil, "cmp.requisicoes", "solicitar") || !/^[0-9a-f-]{36}$/i.test(id)) return null;
   const ents = await idsEntidades(u);
   const r = await one<Omit<Requisicao, "itens" | "historico" | "anexos" | "pode" | "motivo_bloqueio"> & { aprovador_id: string | null }>(
-    `SELECT r.id, r.numero, r.entidade_id, e.nome entidade, r.solicitante_id, us.nome solicitante, r.area_id, cc.nome area,
+    `SELECT r.destino,r.vinculo,r.fonte_id,r.rubrica_id,r.id, r.numero, r.entidade_id, e.nome entidade, r.solicitante_id, us.nome solicitante, r.area_id, cc.nome area,
             to_char(r.data_necessidade, 'YYYY-MM-DD') data_necessidade, r.prioridade, r.justificativa, r.status, r.valor_compra_estimado::float valor,
             to_char(r.criado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') criado_em,
             to_char(r.enviada_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') enviada_em, ap.nome aprovador, r.aprovador_id,
@@ -186,6 +188,7 @@ export const ItemEntrada = z.object({
   local_atendimento_id: z.string().uuid().nullable().optional().or(z.literal("")).transform((v) => v || null),
 });
 export const RequisicaoEntrada = z.object({
+destino:z.string().trim().max(250).optional(),vinculo:z.string().trim().max(250).optional(),origem_recurso:z.string().max(80).optional(),
   entidade_id: z.string().uuid("Escolha a entidade."),
   area_id: z.string().uuid("Escolha a área solicitante."),
   data_necessidade: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data de necessidade."),
@@ -230,6 +233,12 @@ async function gravarItens(c: PoolClient, reqId: string, itens: RequisicaoEntrad
   return valor;
 }
 
+async function detalhes(c:PoolClient,id:string,d:RequisicaoEntrada){
+const [f,r]=d.origem_recurso?.split("/")??[]
+if(f&&(!(z.uuid().safeParse(f).success)||!(await c.query("SELECT 1 FROM fin_fontes WHERE id=$1 AND entidade_id=$2 AND status='ativa'",[f,d.entidade_id])).rowCount))throw new ErroCompras("Fonte incompatível com a entidade.")
+if(r&&(!(z.uuid().safeParse(r).success)||!(await c.query("SELECT 1 FROM fin_rubricas WHERE id=$1 AND fonte_id=$2 AND centro_id=ANY($3::uuid[])",[r,f,d.itens.map(i=>i.centro_custo_id)])).rowCount))throw new ErroCompras("Rubrica incompatível com o centro.")
+await c.query("UPDATE cmp_requisicoes SET destino=$2,vinculo=$3,fonte_id=$4,rubrica_id=$5 WHERE id=$1",[id,d.destino,d.vinculo,f||null,r||null])
+}
 async function validarCabecalho(c: PoolClient, u: Usuario, d: RequisicaoEntrada) {
   const ents = await idsEntidades(u);
   if (!ents.includes(d.entidade_id)) throw new ErroCompras("Entidade fora do seu acesso.");
@@ -250,6 +259,7 @@ export async function criarRequisicao(u: Usuario, d: RequisicaoEntrada, enviarJa
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
       [numero, d.entidade_id, u.id, d.area_id, d.data_necessidade, d.prioridade, d.justificativa, d.chave_envio],
     );
+    await detalhes(c,r.rows[0].id,d);
     await gravarItens(c, r.rows[0].id, d.itens);
     await historico(c, u, r.rows[0].id, "criar", null, "rascunho", null);
     if (manutencaoId) {
@@ -289,6 +299,7 @@ export async function atualizarRequisicao(u: Usuario, id: string, d: RequisicaoE
     await validarCabecalho(c, u, d);
     await c.query("UPDATE cmp_requisicoes SET entidade_id=$2, area_id=$3, data_necessidade=$4, prioridade=$5, justificativa=$6, atualizado_em=now() WHERE id=$1",
       [id, d.entidade_id, d.area_id, d.data_necessidade, d.prioridade, d.justificativa]);
+    await detalhes(c,id,d);
     await gravarItens(c, id, d.itens);
     await historico(c, u, id, "editar", req.status, req.status, null);
   });
@@ -384,11 +395,15 @@ export async function anexar(u: Usuario, id: string, arquivo: File) {
   if (arquivo.size > 3 * 1024 * 1024) throw new ErroCompras("O anexo pode ter até 3 MB.");
   if (!MIMES.includes(arquivo.type)) throw new ErroCompras("Formatos aceitos: PDF, imagem, Excel (.xlsx) ou Word (.docx).");
   const bytes = Buffer.from(await arquivo.arrayBuffer());
+  if(!(await obterRequisicao(u,id))?.pode.editar)throw new ErroCompras("Requisição indisponível para edição.")
+  let hash:string
+  try{hash=await checarAnexoRequisicao(bytes,arquivo.type)}catch(e){throw new ErroCompras(e instanceof Falha?e.message:"Falha na validação do anexo.")}
+  if(!process.env.DOCUMENTOS_CHAVE)throw new ErroCompras("Configure a chave de acesso aos anexos.")
   await transaction(async (c) => {
     const req = await checar(c, u, id, "editar");
     await c.query("INSERT INTO cmp_requisicao_anexos (requisicao_id, nome, mime, tamanho, conteudo, enviado_por) VALUES ($1,$2,$3,$4,$5,$6)",
       [id, arquivo.name.slice(0, 200), arquivo.type, arquivo.size, bytes, u.id]);
-    await historico(c, u, id, "anexar", req.status, req.status, null, { arquivo: arquivo.name.slice(0, 200) });
+    await historico(c, u, id, "anexar", req.status, req.status, null, { hash, arquivo: arquivo.name.slice(0, 200) });
   });
 }
 

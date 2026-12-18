@@ -1,9 +1,14 @@
+import {liberar} from "../fiscal/pagamento"
 import "server-only";
+import {executarPagamento} from "./tesouraria"
+import {evento} from "../governanca/base"
+import {Falha} from "../fiscal/arquivos"
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { one, query, transaction } from "../db";
 import type { Usuario } from "../auth";
 import { idsEntidades } from "../entidades";
+import { verificarPagamento,ErroFornecedor } from "../fornecedores/regras";
 import { prepararBaixaFonte } from "./fontes";
 import { ErroGerencial } from "./gerencial";
 import { proximoNumero } from "../numeracao";
@@ -19,10 +24,11 @@ export class ErroFinanceiro extends Error {}
 /**
  * Gravação de títulos em produção fica desligada até o clube definir como o portal convive
  * com o sistema financeiro oficial (pendência "integracao_financeira"). Em desenvolvimento e
- * em testes ela funciona normalmente. Para ligar em produção: FIN_TITULOS_GRAVACAO=ativo.
+ * A ativação exige aprovação formal, origem de dados e responsável contábil.
  */
 export function gravacaoLiberada() {
-  return process.env.VERCEL_ENV !== "production" || process.env.FIN_TITULOS_GRAVACAO === "ativo";
+  if(process.env.NODE_ENV==="test"&&!process.env.VERCEL_ENV)return true
+return process.env.FIN_TITULOS_GRAVACAO==="ativo"&&["portal","integrado"].includes(process.env.FIN_CANAL_OFICIAL??"")&&!!process.env.FIN_ATO_APROVACAO?.trim()&&!!process.env.FIN_RESPONSAVEL_CONTABIL?.trim();
 }
 
 function exigir(u: Usuario, acao: Acao) {
@@ -176,7 +182,7 @@ export const NovoTitulo = z.object({
   temporada: z.string().trim().regex(/^(\d{4})?$/, "Temporada inválida.").optional().transform((v) => v || null),
   valor_total: dinheiro,
   parcelas: z.array(z.object({ vencimento: dataIso, valor: dinheiro })).min(1).max(360),
-  origem_tipo: z.enum(["manual", "folha", "contrato", "pedido_compra", "patrocinio", "importacao", "documento_fiscal"]).default("manual"),
+  origem_tipo: z.enum(["manual", "folha", "contrato", "pedido_compra", "patrocinio", "importacao", "documento_fiscal","reembolso"]).default("manual"),
   origem_id: z.string().trim().max(80).optional().transform((v) => v || null),
   origem_descricao: z.string().trim().max(200).optional().transform((v) => v || null),
   observacoes: z.string().trim().max(2000).optional().transform((v) => v || null),
@@ -187,8 +193,7 @@ export type NovoTitulo = z.infer<typeof NovoTitulo>;
 export { gerarParcelas };
 
 /**
- * Grava título e parcelas dentro de uma transação já aberta (usado também pelo recebimento de compras,
- * que gera o título na mesma transação do movimento de estoque). Quem chama confere permissão e acesso.
+ * Grava título e parcelas dentro de uma transação já aberta (usado também pela conferência fiscal). Quem chama confere permissão e acesso.
  */
 export async function inserirTitulo(c: PoolClient, u: Usuario, dados: NovoTitulo): Promise<{ id: string; numero: string; repetido: boolean }> {
   const erro = validarParcelas(dados.valor_total, dados.parcelas);
@@ -228,6 +233,7 @@ export async function inserirTitulo(c: PoolClient, u: Usuario, dados: NovoTitulo
 /** Cria o título com parcelas numa transação. Reenvio com a mesma chave devolve o mesmo título. */
 export async function criarTitulo(u: Usuario, dados: NovoTitulo): Promise<{ id: string; numero: string; repetido: boolean }> {
   exigir(u, "incluir");
+  if(["pedido_compra","documento_fiscal","reembolso","folha"].includes(dados.origem_tipo))throw new ErroFinanceiro("Use a conferência fiscal para gerar títulos de compras.");
   const erro = validarParcelas(dados.valor_total, dados.parcelas);
   if (erro) throw new ErroFinanceiro(erro);
   const ents = await idsEntidades(u);
@@ -255,9 +261,10 @@ export async function alterarTitulo(u: Usuario, dados: z.infer<typeof AlterarTit
   exigir(u, "alterar");
   const t = await obterTitulo(u, dados.id);
   if (!t) throw new ErroFinanceiro("Título não encontrado.");
-  if (t.cancelado) throw new ErroFinanceiro("Título cancelado não pode ser alterado.");
+  if (["documento_fiscal","reembolso","folha"].includes(t.origem_tipo)||t.cancelado) throw new ErroFinanceiro("Título fiscal ou cancelado não pode ser alterado.");
   await transaction(async (c) => {
-    if((await c.query("SELECT 1 FROM fin_fonte_rateios WHERE titulo_id=$1",[dados.id])).rowCount&&(t.natureza_id!==dados.natureza_id||t.centro_custo_id!==dados.centro_custo_id||t.competencia!==dados.competencia))throw new ErroFinanceiro("Título classificado: não altere natureza, centro ou competência.");
+    await c.query("SELECT 1 FROM fin_titulos WHERE id=$1 FOR UPDATE",[dados.id]);
+    if((await c.query("SELECT 1 FROM fin_fonte_rateios WHERE titulo_id=$1 UNION ALL SELECT 1 FROM fin_adiantamentos WHERE titulo_id=$1 UNION ALL SELECT 1 FROM fin_documentos_fiscais WHERE titulo_id=$1",[dados.id])).rowCount&&(t.natureza_id!==dados.natureza_id||t.centro_custo_id!==dados.centro_custo_id||t.competencia!==dados.competencia))throw new ErroFinanceiro("Título classificado: não altere natureza, centro ou competência.");
     if(!(await c.query("SELECT 1 FROM centros_custo WHERE id=$1 AND ativo AND (entidade_id IS NULL OR entidade_id=$2)",[dados.centro_custo_id,t.entidade_id])).rowCount)throw new ErroFinanceiro("Centro incompatível.");
     const nat = await c.query<{ tipo: string }>("SELECT tipo FROM categorias WHERE id = $1 AND ativo", [dados.natureza_id]);
     if (nat.rows[0]?.tipo !== NATUREZA_TIPO[t.tipo]) throw new ErroFinanceiro(`A natureza precisa ser de ${NATUREZA_TIPO[t.tipo]}.`);
@@ -271,6 +278,7 @@ export async function alterarTitulo(u: Usuario, dados: z.infer<typeof AlterarTit
 }
 
 export const NovaBaixa = z.object({
+  autorizacao:z.uuid().optional(),comprovante:z.union([z.uuid(),z.literal("")]).optional(),favorecido:z.string().max(30).optional(),
   parcela_id: z.string().uuid(),
   data_baixa: dataIso,
   valor: dinheiro,
@@ -292,7 +300,7 @@ export async function baixarParcela(u: Usuario, dados: z.infer<typeof NovaBaixa>
   const ents = await idsEntidades(u);
   return transaction(async (c) => {
     const ja = await c.query<{ id: string; titulo_id: string }>(
-      "SELECT b.id, pc.titulo_id FROM fin_baixas b JOIN fin_parcelas pc ON pc.id = b.parcela_id WHERE b.chave_envio = $1", [dados.chave_envio]);
+      "SELECT b.id, pc.titulo_id FROM fin_baixas b JOIN fin_parcelas pc ON pc.id = b.parcela_id JOIN fin_titulos t ON t.id=pc.titulo_id WHERE b.chave_envio = $1 AND b.parcela_id=$2 AND t.entidade_id=ANY($3::uuid[])", [dados.chave_envio,dados.parcela_id,ents]);
     if (ja.rows[0]) return { id: ja.rows[0].id, titulo_id: ja.rows[0].titulo_id, repetido: true };
     const r = await c.query<{
       titulo_id: string; numero: string; tipo: TipoTitulo; entidade_id: string; cancelado: boolean; valor: number; natureza_id: string;
@@ -301,7 +309,7 @@ export async function baixarParcela(u: Usuario, dados: z.infer<typeof NovaBaixa>
       `SELECT t.id titulo_id, t.numero, t.tipo, t.entidade_id, t.cancelado_em IS NOT NULL cancelado, pc.valor::float valor, t.natureza_id,
               t.centro_custo_id, to_char(t.competencia, 'YYYY-MM-DD') competencia, t.descricao, pa.nome parceiro, pc.numero parcela
        FROM fin_parcelas pc JOIN fin_titulos t ON t.id = pc.titulo_id JOIN parceiros pa ON pa.id = t.parceiro_id
-       WHERE pc.id = $1 FOR UPDATE OF pc`,
+       WHERE pc.id = $1 FOR UPDATE OF pc,t`,
       [dados.parcela_id],
     );
     const p = r.rows[0];
@@ -317,6 +325,11 @@ export async function baixarParcela(u: Usuario, dados: z.infer<typeof NovaBaixa>
       if (!ct.rows[0]?.ok) throw new ErroFinanceiro("Conta bancária inválida para esta entidade.");
     }
     let rateio: {id:string;valor:number}[];try{rateio=await prepararBaixaFonte(c,p.titulo_id,dados.conta_id,dados.data_baixa,dados.valor,!!(dados.juros||dados.multa||dados.desconto));}catch(e){throw new ErroFinanceiro(e instanceof ErroGerencial||e instanceof Error?e.message:"Fonte inválida.");}
+    const fontes = (await c.query("SELECT DISTINCT fonte_id FROM fin_fonte_rateios WHERE id=ANY($1::uuid[])",[rateio.map(x=>x.id)])).rows.map(x=>x.fonte_id);
+    try{await verificarPagamento(c,p.titulo_id,dados.data_baixa,fontes)}catch(e){if(e instanceof ErroFornecedor)throw new ErroFinanceiro(e.message);throw e}
+    const trava=await liberar(c,p.titulo_id,dados);if(trava)throw new ErroFinanceiro(trava);
+    let ordem
+    if(p.tipo==="pagar")try{ordem=await executarPagamento(c,u,dados)}catch(e){if(e instanceof Falha)throw new ErroFinanceiro(e.message);throw e}
     const lanc = await c.query<{ id: string }>(
       `INSERT INTO lancamentos (tipo, descricao, categoria_id, centro_custo_id, conta_id, contraparte, documento, competencia, vencimento, pagamento,
          valor, situacao, origem, criado_por,entidade_id)
@@ -331,7 +344,13 @@ export async function baixarParcela(u: Usuario, dados: z.infer<typeof NovaBaixa>
         lanc.rows[0].id, dados.chave_envio, u.id],
     );
     for(const r of rateio)await c.query("INSERT INTO fin_fonte_baixas(baixa_id,rateio_id,valor) VALUES($1,$2,$3)",[b.rows[0].id,r.id,r.valor/100]);
+    if(dados.comprovante&&(await c.query("SELECT 1 FROM fin_titulos WHERE id=$1 AND origem_tipo='documento_fiscal' AND EXISTS(SELECT 1 FROM fin_documentos_fiscais WHERE id::text=split_part(origem_id,'#',1) AND estado<>'legado')",[p.titulo_id])).rowCount)await c.query("INSERT INTO fin_provas VALUES($1,$2)",[b.rows[0].id,dados.comprovante]);
+    if(ordem){
+      await c.query("UPDATE fin_autorizacoes SET estado='executada',baixa=$2,prova=$3 WHERE id=$1",[ordem.id,b.rows[0].id,dados.comprovante])
+      await evento(c,u,ordem.e,"pagamento",ordem.id,"baixa",{baixa:b.rows[0].id,comprovante:dados.comprovante})
+    }
     await c.query("UPDATE lancamentos SET origem_id = $2 WHERE id = $1", [lanc.rows[0].id, b.rows[0].id]);
+    for(const id of fontes)try{await c.query("SELECT fin_checar_caixa($1)",[id])}catch{throw new ErroFinanceiro("Caixa insuficiente ou vinculado a outra rubrica.");}
     await auditar(c, u, "titulo.baixar", p.numero, { titulo: p.titulo_id, parcela: p.parcela, baixa: b.rows[0].id, valor: dados.valor, caixa, data: dados.data_baixa });
     return { id: b.rows[0].id, titulo_id: p.titulo_id, repetido: false };
   });
@@ -352,10 +371,14 @@ export async function estornarBaixa(u: Usuario, baixaId: string, motivo: string)
     );
     const b = r.rows[0];
     if (!b || !ents.includes(b.entidade_id)) throw new ErroFinanceiro("Baixa não encontrada.");
+    if((await c.query("SELECT 1 FROM fin_extrato_linhas WHERE lancamento_id=$1 AND situacao='conciliado'",[b.lancamento_id])).rowCount)throw new ErroFinanceiro("Desfaça a conciliação antes do estorno.");
     if (b.estornada) throw new ErroFinanceiro("Esta baixa já foi estornada.");
     await c.query("SELECT f.id FROM fin_fontes f WHERE f.id IN(SELECT r.fonte_id FROM fin_fonte_baixas x JOIN fin_fonte_rateios r ON r.id=x.rateio_id WHERE x.baixa_id=$1) ORDER BY f.id FOR UPDATE",[baixaId]);
+    await c.query("UPDATE fin_autorizacoes SET estado='invalidada' WHERE parcela IN(SELECT id FROM fin_parcelas WHERE titulo_id=$1) AND estado IN ('pendente','autorizada')",[b.titulo_id])
     await c.query("UPDATE fin_baixas SET estornada_em = now(), estornada_por = $2, motivo_estorno = $3 WHERE id = $1", [baixaId, u.id, m.slice(0, 500)]);
     if (b.lancamento_id) await c.query("UPDATE lancamentos SET situacao = 'cancelado', atualizado_em = now() WHERE id = $1", [b.lancamento_id]);
+    const fontesEstorno=await c.query("SELECT DISTINCT f.id,f.status FROM fin_fontes f JOIN fin_fonte_rateios r ON r.fonte_id=f.id JOIN fin_fonte_baixas x ON x.rateio_id=r.id WHERE x.baixa_id=$1",[baixaId]);
+    for(const f of fontesEstorno.rows){if(f.status!=="ativa")throw new ErroFinanceiro("Fonte encerrada.");try{await c.query("SELECT fin_checar_caixa($1)",[f.id])}catch{throw new ErroFinanceiro("O estorno deixaria caixa vinculado negativo.")}}
     await auditar(c, u, "titulo.estornar", b.numero, { titulo: b.titulo_id, baixa: baixaId, motivo: m });
     return b.titulo_id;
   });
@@ -375,8 +398,10 @@ export async function cancelarTitulo(u: Usuario, tituloId: string, motivo: strin
       [tituloId],
     );
     const t = r.rows[0];
+    if((await c.query("SELECT 1 FROM fin_titulos WHERE id=$1 AND origem_tipo IN ('documento_fiscal','reembolso','folha')",[tituloId])).rowCount)throw new ErroFinanceiro("Cancele pela Central fiscal.");
     if (!t || !ents.includes(t.entidade_id)) throw new ErroFinanceiro("Título não encontrado.");
     if (t.cancelado) throw new ErroFinanceiro("O título já está cancelado.");
+    if((await c.query("SELECT 1 FROM fin_documentos_fiscais WHERE titulo_id=$1",[tituloId])).rowCount)throw new ErroFinanceiro("Estorne o recebimento associado antes de cancelar.");
     if (t.ativas > 0) throw new ErroFinanceiro("Estorne as baixas antes de cancelar o título.");
     await c.query("UPDATE fin_titulos SET cancelado_em = now(), cancelado_por = $2, motivo_cancelamento = $3, atualizado_em = now() WHERE id = $1", [tituloId, u.id, m.slice(0, 500)]);
     await auditar(c, u, "titulo.cancelar", t.numero, { titulo: tituloId, motivo: m });
@@ -407,4 +432,21 @@ export async function pendenciasFinanceiras(u: Usuario) {
     [ents, hoje],
   );
   return r;
+}
+
+// A antecipação usa o próprio título da compra, pelo total autorizado. As notas
+// posteriores comprovam o fornecimento e liberam saldo, sem novo contas a pagar.
+export async function abrirAdiantamento(u:Usuario,d:{pedido:string;limite:number;vencimento:string;evidencia:string;chave:string}){
+ exigir(u,"incluir");if(!permite(u.perfil,"fin.gerencial","orcar")||u.trocar_senha)throw new ErroGerencial("Sem autorização para adiantar.");
+ const ents=await idsEntidades(u);
+ return transaction(async c=>{
+ const p=(await c.query(`SELECT p.*,p.data_pedido::text dia,k.centro_id,k.natureza_id FROM cmp_pedidos p JOIN fin_fonte_rateios r ON r.pedido_id=p.id JOIN fin_rubricas k ON k.id=r.rubrica_id WHERE p.id=$1 AND p.entidade_id=ANY($2::uuid[]) AND p.status IN ('aprovado','enviado') ORDER BY r.valor DESC LIMIT 1 FOR UPDATE OF p`,[d.pedido,ents])).rows[0];
+ if(p?.regra)throw new ErroGerencial("Este fluxo requer conferência antes do pagamento.");
+ if(!p||d.limite>Number(p.total)||!p.dia)throw new ErroGerencial("Confira o pedido aprovado e o limite autorizado.");
+ if((await c.query(`SELECT 1 FROM cmp_recebimentos WHERE pedido_id=$1 AND status='confirmado' UNION ALL SELECT 1 FROM fin_adiantamentos a JOIN fin_titulos t ON t.id=a.titulo_id WHERE a.pedido_id=$1 AND t.cancelado_em IS NULL`,[p.id])).rowCount)throw new ErroGerencial("Pedido já faturado ou antecipado.");
+ const t=await inserirTitulo(c,u,NovoTitulo.parse({tipo:"pagar",entidade_id:p.entidade_id,parceiro_id:p.fornecedor_id,natureza_id:p.natureza_id,centro_custo_id:p.centro_id,descricao:"Compra com adiantamento · "+p.numero,competencia:p.dia,valor_total:Number(p.total),parcelas:[{vencimento:d.vencimento,valor:Number(p.total)}],origem_tipo:"pedido_compra",origem_id:p.id,origem_descricao:p.numero,chave_envio:d.chave}));
+ if(t.repetido)throw new ErroGerencial("Chave já utilizada.");
+ await c.query("INSERT INTO fin_adiantamentos(titulo_id,pedido_id,limite,evidencia,autor) VALUES($1,$2,$3,$4,$5)",[t.id,p.id,d.limite,d.evidencia,u.id]);
+ await auditar(c,u,"titulo.adiantamento",t.numero,{pedido:p.id,limite:d.limite,evidencia:d.evidencia});
+ });
 }

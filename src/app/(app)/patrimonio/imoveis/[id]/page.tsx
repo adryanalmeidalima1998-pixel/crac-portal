@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
@@ -93,7 +94,7 @@ export default async function Imovel({ params, searchParams }: { params: Promise
       <div className="card stack table-wrap" style={{ marginBottom: 14 }}>
         <div className="card-head"><h2>Documentos</h2></div>
         {i.documentos.length ? (
-          <table>
+          <Acervo><table>
             <thead><tr><th>Documento</th><th>Local</th><th>Emissão</th><th>Validade</th><th>Situação</th><th>Arquivo</th>{cad && <th />}</tr></thead>
             <tbody>{i.documentos.map((d) => (
               <tr key={d.id} style={d.substituido ? { opacity: 0.6 } : undefined}>
@@ -107,7 +108,7 @@ export default async function Imovel({ params, searchParams }: { params: Promise
                 </details>}</td>}
               </tr>
             ))}</tbody>
-          </table>
+          </table></Acervo>
         ) : <p className="small muted">Nenhum documento registrado.</p>}
         {cad && <details><summary className="btn btn-sm btn-ghost">Registrar documento</summary>
           <div style={{ marginTop: 10 }}><FormAcao alvo="imovel" id={i.id} acao="documento" rotulo="Registrar documento" arquivo chave><CamposDocumento /></FormAcao></div>

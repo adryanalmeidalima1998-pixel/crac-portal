@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { latestByKeys, listReports, scoutContext } from "@/scouting/queries";
 import { deleteReport } from "@/scouting/actions";
@@ -13,7 +14,7 @@ export default async function PareceresPage() {
       <PageHead eyebrow="Minha área" title="Pareceres" sub="Avaliação do analista: nível atual, projeção, teto e decisão. Cada parecer vira PDF para enviar ao clube." />
       {!reports.length ? <Empty title="Nenhum parecer ainda">Na ficha do atleta, role até “Novo parecer”.</Empty> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Atleta</th><th>Decisão</th><th>Nível atual</th><th>Projeção</th><th>Confiança</th><th>Data</th><th /></tr></thead>
             <tbody>
               {reports.map((r) => {
@@ -31,7 +32,7 @@ export default async function PareceresPage() {
                 );
               })}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { podeLegado } from "@/server/finance/escopo-legado";
 import { redirect as redirecionarLegado } from "next/navigation";
 import { SeletorTemporada } from "@/components/temporada-financeira";
@@ -48,7 +49,7 @@ export default async function RelatorioFolha({ searchParams }: { searchParams: P
 
         <div className="report-section">
           <h2>Custo por grupo e mês</h2>
-          <div className="table-wrap"><table style={{ fontSize: "0.8rem" }}>
+          <div className="table-wrap"><Acervo><table style={{ fontSize: "0.8rem" }}>
             <thead><tr><th>Mês</th>{GRUPOS.map((g) => <th key={g} className="num">{g}</th>)}<th className="num">Descontos</th><th className="num">Custo líquido</th><th className="num">Entradas</th><th className="num">Saldo</th></tr></thead>
             <tbody>
               {meses.map((m) => (
@@ -70,7 +71,7 @@ export default async function RelatorioFolha({ searchParams }: { searchParams: P
                 <td className="num">{moeda(totalCusto)}</td><td className="num">{moeda(totalEnt)}</td><td className="num">{moeda(totalEnt - totalCusto)}</td>
               </tr>
             </tfoot>
-          </table></div>
+          </table></Acervo></div>
         </div>
 
         {um && (
@@ -81,11 +82,11 @@ export default async function RelatorioFolha({ searchParams }: { searchParams: P
               return (
                 <div key={g} className="report-section">
                   <h2>{g}</h2>
-                  <table>
+                  <Acervo><table>
                     <thead><tr><th>{g === "Elenco" ? "Posição" : "Função"}</th><th>Nome</th><th className="num">Remuneração</th><th className="num">Desconto</th><th className="num">A pagar</th></tr></thead>
                     <tbody>{itens.map((i) => <tr key={i.id}><td>{i.funcao ?? "-"}</td><td>{i.nome ?? "-"}</td><td className="num">{i.remuneracao !== null ? moeda(i.remuneracao) : "-"}</td><td className="num">{i.desconto ? moeda(i.desconto) : ""}</td><td className="num">{i.a_pagar !== null ? moeda(i.a_pagar) : ""}</td></tr>)}</tbody>
                     <tfoot><tr><td colSpan={2}>Total</td><td className="num">{moeda(itens.reduce((a, i) => a + (i.remuneracao ?? 0), 0))}</td><td className="num">{moeda(itens.reduce((a, i) => a + (i.desconto ?? 0), 0))}</td><td className="num">{moeda(itens.reduce((a, i) => a + (i.a_pagar ?? 0), 0))}</td></tr></tfoot>
-                  </table>
+                  </table></Acervo>
                 </div>
               );
             })}

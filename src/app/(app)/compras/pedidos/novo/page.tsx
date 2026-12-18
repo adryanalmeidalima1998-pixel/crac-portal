@@ -1,3 +1,4 @@
+import {redirect} from "next/navigation"
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,6 +21,7 @@ export default async function NovoPedido({ searchParams }: { searchParams: Promi
   if (ids.length) itens = await itensParaPedido(u, ids);
   else if (sp.requisicao && /^[0-9a-f-]{36}$/i.test(sp.requisicao)) itens = (await itensParaPedido(u, null)).filter((i) => i.requisicao_id === sp.requisicao);
   const deRequisicao = ids.length > 0 || !!sp.requisicao;
+  if(!deRequisicao)redirect("/compras/necessidades")
   const entidades = [...new Set(itens.map((i) => i.entidade_id))];
 
   if (deRequisicao && (!itens.length || entidades.length > 1)) {

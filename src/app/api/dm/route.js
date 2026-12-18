@@ -1,3 +1,4 @@
+import { idsDm } from "@/server/saude/fisio"
 import { sql, rotaSaude, erroInterno } from '@/server/saude/sql'
 import { NextResponse } from 'next/server'
 import { usuarioAtual } from '@/server/auth'
@@ -19,8 +20,9 @@ async function atletaDo(data) {
 
 async function GET_() {
   try {
-    const cases = await sql`SELECT * FROM dm_cases ORDER BY status ASC, criado_em DESC`
-    const logs  = await sql`SELECT * FROM dm_logs  ORDER BY data DESC, criado_em DESC`
+    const ids=await idsDm()
+    const cases = await sql`SELECT * FROM dm_cases WHERE (${ids}::int[] IS NULL OR atleta_id=ANY(${ids}::int[])) ORDER BY status ASC, criado_em DESC`
+    const logs  = await sql`SELECT * FROM dm_logs WHERE (${ids}::int[] IS NULL OR atleta_id=ANY(${ids}::int[])) ORDER BY data DESC, criado_em DESC`
     return NextResponse.json({ cases: cases.rows, logs: logs.rows })
   } catch (err) {
     return NextResponse.json({ logs: [], error: erroInterno(err) }, { status: 500 })
@@ -34,6 +36,7 @@ async function POST_(request) {
 
     if (type === 'log') {
       const atleta = await atletaDo(data)
+    const ids=await idsDm(); if(ids&&!ids.includes(atleta))return new NextResponse(null,{status:403})
       const result = await sql`
         INSERT INTO dm_logs (
           atleta_id, data, jogador, posicao, pe_dominante, categoria,
@@ -63,6 +66,7 @@ async function POST_(request) {
       return NextResponse.json({ error: 'Nome do jogador é obrigatório.' }, { status: 400 })
     }
     const atleta = await atletaDo(data)
+    const ids=await idsDm(); if(ids&&!ids.includes(atleta))return new NextResponse(null,{status:403})
     const disp = DISPONIBILIDADES.includes(data.disponibilidade) ? data.disponibilidade : null
     const result = await sql`
       INSERT INTO dm_cases (

@@ -28,7 +28,7 @@ const z0 = (v: number) => (Number.isFinite(v) ? v : 0);
 /** Novo pedido (direto ou de requisições aprovadas) ou ajuste de rascunho/devolvido. Totais conferidos de novo no servidor. */
 export function PedidoForm({ chave, inicial, opcoes }: {
   chave: string; inicial: InicialPedido;
-  opcoes: { entidades: Op[]; fornecedores: (Op & { documento: string | null })[]; cotaveis: Op[]; centros: Op[]; catalogo: { id: string; codigo: string; descricao: string; unidade: string; custo_referencia: number | null }[]; parametros: ParametrosCompra };
+  opcoes: { prazos:{entidade:string;natureza:string;valor:string;de:number;ate:number}[]; entidades: Op[]; fornecedores: (Op & { documento: string | null })[]; cotaveis: Op[]; centros: Op[]; catalogo: { id: string; codigo: string; descricao: string; unidade: string; custo_referencia: number | null }[]; parametros: ParametrosCompra };
 }) {
   const [estado, acao, pendente] = useActionState(salvarPedidoAction, null);
   const [cab, setCab] = useState({
@@ -98,7 +98,8 @@ export function PedidoForm({ chave, inicial, opcoes }: {
             </select>
           </label>
           <label>Prazo de entrega<input type="date" value={cab.prazo_entrega} onChange={(e) => setCab({ ...cab, prazo_entrega: e.target.value })} /></label>
-          <label>Condição de pagamento<input value={cab.condicao_pagamento} required maxLength={200} placeholder="Ex.: 30 dias, boleto" onChange={(e) => setCab({ ...cab, condicao_pagamento: e.target.value })} /></label>
+          <datalist id="prazos">{[...new Set(opcoes.prazos.filter(r=>r.entidade===cab.entidade_id&&r.natureza===cab.natureza&&total/100>=r.de&&total/100<=r.ate).map(r=>r.valor))].map(v=><option key={v} value={v}/>)}</datalist>
+          <label>Condição de pagamento<input list="prazos" value={cab.condicao_pagamento} required maxLength={200} placeholder="Consultar DDL vigente" onChange={(e) => setCab({ ...cab, condicao_pagamento: e.target.value })} /></label>
         </div>
         {opcoes.fornecedores.length === 0 && <p className="small neg">Nenhum parceiro com o papel de fornecedor. Cadastre em Compras &gt; Fornecedores.</p>}
         <label>Observação ao fornecedor<textarea rows={2} maxLength={2000} value={cab.observacao} onChange={(e) => setCab({ ...cab, observacao: e.target.value })} /></label>
@@ -191,7 +192,7 @@ export function PedidoForm({ chave, inicial, opcoes }: {
         <div className="card-head">
           <h2>Cotação</h2>
           <span className="card-note">
-            {exige ? `Exigida: ${par.cotacoes_minimas} cotações a partir de ${brl(Math.round(par.cotacao_a_partir_de * 100))}` : "Opcional para este valor"}
+            Meta de 3 propostas. Consulte a política de DDL antes de cotar.
           </span>
         </div>
         {cots.map((c, i) => (
@@ -206,7 +207,7 @@ export function PedidoForm({ chave, inicial, opcoes }: {
               </label>
               <label>Valor total (R$)<input value={c.valor_total} inputMode="decimal" required onChange={(e) => mudaCot(i, { valor_total: e.target.value })} /></label>
               <label>Prazo (dias)<input value={c.prazo_entrega_dias} inputMode="numeric" onChange={(e) => mudaCot(i, { prazo_entrega_dias: e.target.value })} /></label>
-              <label>Condição<input value={c.condicao_pagamento} maxLength={200} onChange={(e) => mudaCot(i, { condicao_pagamento: e.target.value })} /></label>
+              <label>Condição<input list="prazos" value={c.condicao_pagamento} maxLength={200} onChange={(e) => mudaCot(i, { condicao_pagamento: e.target.value })} /></label>
               <label>Validade<input type="date" value={c.validade} onChange={(e) => mudaCot(i, { validade: e.target.value })} /></label>
             </div>
             <div className="toolbar">
@@ -218,7 +219,7 @@ export function PedidoForm({ chave, inicial, opcoes }: {
             </div>
           </fieldset>
         ))}
-        <div><button type="button" className="btn btn-ghost btn-sm" onClick={() => setCots((cs) => [...cs, { fornecedor_id: cs.length === 0 ? cab.fornecedor_id : "", valor_total: "", prazo_entrega_dias: "", condicao_pagamento: "", validade: "", observacao: "", escolhida: cs.length === 0 }])}>Registrar proposta</button></div>
+        <div><button type="button" className="btn btn-ghost btn-sm" onClick={() => setCots((cs) => [...cs, { fornecedor_id: cs.length === 0 ? cab.fornecedor_id : "", valor_total: "", prazo_entrega_dias: "", condicao_pagamento: cab.condicao_pagamento, validade: "", observacao: "", escolhida: false }])}>Registrar proposta</button></div>
         {cots.length > 0 && (
           <label>Justificativa da proposta escolhida<textarea rows={2} maxLength={2000} value={cab.cotacao_justificativa} placeholder="Menor preço, prazo, qualidade, fornecedor exclusivo..."
             onChange={(e) => setCab({ ...cab, cotacao_justificativa: e.target.value })} /></label>
@@ -226,7 +227,7 @@ export function PedidoForm({ chave, inicial, opcoes }: {
       </div>
 
       <div className="toolbar">
-        <button className="btn" name="enviar" value="1" disabled={pendente}>{pendente ? "Salvando..." : "Salvar e enviar para aprovação"}</button>
+        <a href="/compras/politicas" target="_blank">Condições DDL para comunicar ao fornecedor</a><p>Salve a minuta antes de inserir evidências. Editar o pedido reinicia a conferência das propostas.</p>
         <button className="btn btn-ghost" name="enviar" value="0" disabled={pendente}>Salvar rascunho</button>
         <a className="btn btn-ghost" href={inicial.id ? `/compras/pedidos/${inicial.id}` : "/compras/pedidos"}>Cancelar</a>
       </div>

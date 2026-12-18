@@ -5,8 +5,7 @@ export function AvisoGravacao() {
   if (gravacaoLiberada()) return null;
   return (
     <p className="alert alert-info aviso-producao" role="status">
-      Consulta liberada. A inclusão, a baixa e o cancelamento de títulos ficam desligados em produção até o clube definir como o portal
-      convive com o sistema financeiro oficial (pendência em Configurações).
+      <strong>Somente consulta.</strong> Inclusão, baixa e cancelamento aguardam a definição do canal financeiro oficial.
     </p>
   );
 }

@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -30,7 +31,7 @@ export default async function Maturacao() {
       <PageHead titulo="Maturação (PVC)" kicker="Mirwald 2002: distância e idade do pico de velocidade de crescimento" />
       {avaliar && <div className="card stack"><div className="card-head"><h2>Nova avaliação</h2></div><MaturacaoForm atletas={atletas} hoje={hojeBR().iso} /></div>}
       {!lista.length ? <Vazio titulo="Nenhuma avaliação">As avaliações das categorias de base aparecem aqui.</Vazio> : (
-        <div className="card"><div className="table-wrap"><table>
+        <div className="card"><div className="table-wrap"><Acervo><table>
           <thead><tr><th>Atleta</th><th>Equipe</th><th>Data</th><th className="num">Idade</th><th className="num">Estatura</th><th className="num">Dist. PVC</th><th className="num">Idade PVC</th><th>Estado</th><th>Timing</th></tr></thead>
           <tbody>{lista.map((a) => (
             <tr key={a.id}>
@@ -39,7 +40,7 @@ export default async function Maturacao() {
               <td className="num">{a.idade_pvc.toFixed(2)}</td><td>{a.estado}</td><td>{a.timing}</td>
             </tr>
           ))}</tbody>
-        </table></div></div>
+        </table></Acervo></div></div>
       )}
     </>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { Acervo } from "@/components/acervo";
 import { useState, useTransition } from "react";
 import { lerArquivo, type Aba } from "./importador";
 import { confirmarImportacaoAction, previaAction, type Previa } from "@/server/actions/comercial";
@@ -93,10 +94,10 @@ export function ImportadorComercial({ chave, temporadaPadrao }: { chave: string;
                       ))}
                     </div>
                     <div className="table-wrap">
-                      <table className="small">
+                      <Acervo matriz><table className="small">
                         <thead><tr>{cab.map((h, i) => <th key={i}>{LETRA(i)} · {cel(h)}</th>)}</tr></thead>
                         <tbody>{exemplo.map((r, i) => <tr key={i}>{cab.map((_, j) => <td key={j} className="ellipsis">{cel(r[j])}</td>)}</tr>)}</tbody>
-                      </table>
+                      </table></Acervo>
                     </div>
                   </>
                 )}
@@ -120,7 +121,7 @@ export function ImportadorComercial({ chave, temporadaPadrao }: { chave: string;
             <span className="small muted">{previa.resumo.parceiros_novos} patrocinador(es) novo(s) entram no cadastro de parceiros.</span>
           </div>
           <div className="table-wrap">
-            <table>
+            <Acervo matriz><table>
               <thead><tr><th>Aba · linha</th><th>Resultado</th><th>Patrocinador</th><th>Cota</th><th>O que acontece</th></tr></thead>
               <tbody>
                 {previa.linhas.filter((l) => !filtro || l.acao === filtro).map((l) => (
@@ -142,7 +143,7 @@ export function ImportadorComercial({ chave, temporadaPadrao }: { chave: string;
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></Acervo>
           </div>
           <div className="toolbar">
             <button type="button" className="btn" disabled={pendente} onClick={confirmar}>

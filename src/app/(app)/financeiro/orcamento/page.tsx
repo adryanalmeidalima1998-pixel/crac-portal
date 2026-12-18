@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { SeletorTemporada } from "@/components/temporada-financeira";
 import { temporadaFinanceira } from "@/server/finance/temporadas";
 import Link from "next/link";
@@ -55,7 +56,7 @@ export default async function Orcamento({ searchParams }: { searchParams: SP }) 
             <Link className="small" href={`/financeiro/orcamento?${qs({})}`}>Fechar</Link>
           </div>
           {origens.length ? (
-            <table>
+            <Acervo matriz><table>
               <thead><tr><th>Estágio</th><th>Origem</th><th>Descrição</th><th>Competência</th><th>Vencimento ou pagamento</th><th className="num">Valor</th></tr></thead>
               <tbody>
                 {origens.map((o, i) => (
@@ -67,7 +68,7 @@ export default async function Orcamento({ searchParams }: { searchParams: SP }) 
                 ))}
                 <tr><td colSpan={5}><b>Total</b></td><td className="num"><b>{moeda(origens.reduce((a, o) => a + o.valor, 0))}</b></td></tr>
               </tbody>
-            </table>
+            </table></Acervo>
           ) : <p className="muted small">Nenhum valor comprometido ou realizado nesta linha.</p>}
           <p className="small muted" style={{ marginTop: 8 }}>Pedidos e títulos de compra entram pelo rateio do pedido entre os centros de custo. Quando a nota chega, o valor sai de “pedido” e entra em “título”; quando é pago, sai de “título” e entra em “realizado”.</p>
         </div>
@@ -76,7 +77,7 @@ export default async function Orcamento({ searchParams }: { searchParams: SP }) 
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <div className="card-head"><h2>Centro de custo x natureza</h2><span className="card-note">Clique no total para ver de onde vem cada valor</span></div>
         {cmp.linhas.length ? (
-          <table>
+          <Acervo matriz><table>
             <thead><tr><th>Centro de custo</th><th>Natureza</th><th className="num">Orçado</th><th className="num">Pedidos</th><th className="num">Títulos e notas</th><th className="num">Realizado</th><th className="num">Total</th><th className="num">Saldo</th></tr></thead>
             <tbody>
               {cmp.linhas.map((l) => (
@@ -89,7 +90,7 @@ export default async function Orcamento({ searchParams }: { searchParams: SP }) 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         ) : <Vazio titulo="Nada no período">Sem orçamento e sem despesas no período escolhido.</Vazio>}
       </div>
 

@@ -9,6 +9,7 @@ type Inicio = {
 };
 
 const INICIO: Record<Perfil, Inicio> = {
+  fisioterapia:{titulo:"Fisioterapia",alertas:[],atalhos:["/fisioterapia"]},
   admin: {
     titulo: "Administração do portal",
     alertas: ["Configurações", "Compras", "Estoque"],
@@ -27,7 +28,7 @@ const INICIO: Record<Perfil, Inicio> = {
   executivo: {
     titulo: "Gestão do futebol",
     alertas: ["Operação de partidas", "Futebol", "Saúde", "Compras", "Jurídico"],
-    atalhos: ["/futebol/profissional", "/scouting", "/dm", "/futebol/montagem", "/operacao", "/saude/disponibilidade", "/fisiologia/bem-estar", "/futebol/programacao", "/futebol", "/scouting/monitoramento", "/compras/requisicoes", "/juridico/contratos?tipo=imagem_atleta"],
+    atalhos: ["/futebol/profissional", "/scouting", "/saude/disponibilidade", "/futebol/montagem", "/operacao", "/fisiologia/bem-estar", "/futebol/programacao", "/futebol", "/scouting/monitoramento"],
     rotulos: {
       "/futebol/profissional": "Elenco profissional",
       "/futebol/montagem": "Custos do elenco por posição",

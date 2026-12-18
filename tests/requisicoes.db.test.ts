@@ -1,3 +1,4 @@
+import {delegadoTeste} from "./compra-fixture";
 /**
  * Fluxo da requisição com banco real (TEST_DATABASE_URL, banco descartável com as migrations).
  */
@@ -7,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const URL = process.env.TEST_DATABASE_URL;
 if (URL) process.env.DATABASE_URL = URL;
 
-type U = { id: string; email: string; nome: string; perfil: "presidencia" | "executivo" | "comissao" | "financeiro" | "compras" | "almoxarifado"; trocar_senha: boolean };
+type U = { id: string; email: string; nome: string; perfil: "presidencia" | "administrativo" | "executivo" | "comissao" | "financeiro" | "compras" | "almoxarifado"; trocar_senha: boolean };
 
 describe.skipIf(!URL)("requisição de compra no banco", () => {
   let db: typeof import("@/server/db");
@@ -29,7 +30,7 @@ describe.skipIf(!URL)("requisição de compra no banco", () => {
       return { id: r!.id, email: "", nome, perfil, trocar_senha: false } as U;
     };
     u.sol = await mk("comissao", "Solicitante Comissão");
-    u.exec = await mk("executivo", "Executivo");
+    u.delegado = await delegadoTeste(await mk("administrativo", "Delegado de compras"));
     u.fin = await mk("financeiro", "Financeiro");
     u.compras = await mk("compras", "Comprador");
     u.almox = await mk("almoxarifado", "Almoxarife");
@@ -62,9 +63,9 @@ describe.skipIf(!URL)("requisição de compra no banco", () => {
     expect(r.valor).toBe(6 * 40 + 20 * 12.5);
 
     // Aprovador não vê rascunho; depois do envio, vê.
-    expect(await rq.obterRequisicao(u.exec, id)).toBeNull();
+    expect(await rq.obterRequisicao(u.delegado, id)).toBeNull();
     await rq.enviarRequisicao(u.sol, id);
-    expect((await rq.listarRequisicoes(u.exec, { escopo: "aprovar" })).map((x) => x.id)).toContain(id);
+    expect((await rq.listarRequisicoes(u.delegado, { escopo: "aprovar" })).map((x) => x.id)).toContain(id);
 
     // Sem alçada: financeiro não aprova (nem enxerga); solicitante não autoaprova.
     await expect(rq.aprovarRequisicao(u.fin, id, null)).rejects.toThrow(/alçada/);
@@ -72,18 +73,18 @@ describe.skipIf(!URL)("requisição de compra no banco", () => {
     await expect(rq.aprovarRequisicao(u.sol, id, null)).rejects.toThrow(/própria/);
 
     // Devolve, solicitante ajusta e reenvia.
-    await rq.devolverRequisicao(u.exec, id, "Informe a quantidade certa de gelo");
+    await rq.devolverRequisicao(u.delegado, id, "Informe a quantidade certa de gelo");
     expect((await rq.obterRequisicao(u.sol, id))!.status).toBe("devolvida");
     const ajuste = entrada();
     ajuste.itens[1].quantidade = 16;
     await rq.atualizarRequisicao(u.sol, id, ajuste);
     await rq.enviarRequisicao(u.sol, id);
 
-    // Aprovação pelo executivo (alçada até R$ 10 mil).
-    await rq.aprovarRequisicao(u.exec, id, "ok para a pré-temporada");
+    // Aprovação pelo delegado (alçada até R$ 10 mil).
+    await rq.aprovarRequisicao(u.delegado, id, "ok para a pré-temporada");
     r = (await rq.obterRequisicao(u.sol, id))!;
     expect(r.status).toBe("aprovada");
-    expect(r.aprovador).toBe("Executivo");
+    expect(r.aprovador).toBe("Delegado de compras");
     expect(r.itens[0].reserva_status).toBe("ativa");
     expect(r.itens.map((i) => i.status_compra)).toEqual(["pendente", "pendente"]);
 
@@ -112,11 +113,11 @@ describe.skipIf(!URL)("requisição de compra no banco", () => {
 
   it("bloqueia aprovação acima da alçada e deixa a presidência aprovar", async () => {
     const grande = entrada();
-    grande.itens[1].quantidade = 1000; // 1000 x 12,50 + 6 x 40 = 12.740 > 10 mil do executivo
+    grande.itens[1].quantidade = 1000; // 1000 x 12,50 + 6 x 40 = 12.740 > 10 mil do delegado
     grande.itens[0].usar_estoque = false;
     const id = await rq.criarRequisicao(u.sol, grande, true);
-    await expect(rq.aprovarRequisicao(u.exec, id, null)).rejects.toThrow(/alçada/);
-    expect((await rq.listarRequisicoes(u.exec, { escopo: "aprovar" })).some((x) => x.id === id)).toBe(false);
+    await expect(rq.aprovarRequisicao(u.delegado, id, null)).rejects.toThrow(/alçada/);
+    expect((await rq.listarRequisicoes(u.delegado, { escopo: "aprovar" })).some((x) => x.id === id)).toBe(false);
     await rq.aprovarRequisicao(u.pres, id, null);
     expect((await rq.obterRequisicao(u.pres, id))!.status).toBe("aprovada");
   });
@@ -126,9 +127,9 @@ describe.skipIf(!URL)("requisição de compra no banco", () => {
     const id = await rq.criarRequisicao(u.sol, entrada({ itens: [{ ...entrada().itens[0], quantidade: 3 }] }), true);
     expect((await rq.obterRequisicao(u.sol, id))!.itens[0].qtd_estoque).toBe(3);
     // Outra requisição aprovada antes leva o saldo.
-    const outra = await rq.criarRequisicao(u.exec, entrada({ itens: [{ ...entrada().itens[0], quantidade: 2 }] }), true);
+    const outra = await rq.criarRequisicao(u.delegado, entrada({ itens: [{ ...entrada().itens[0], quantidade: 2 }] }), true);
     await rq.aprovarRequisicao(u.pres, outra, null);
-    await rq.aprovarRequisicao(u.exec, id, null);
+    await rq.aprovarRequisicao(u.delegado, id, null);
     const r = (await rq.obterRequisicao(u.sol, id))!;
     expect(r.itens.map((i) => [i.qtd_estoque, i.qtd_compra])).toEqual([[1, 2]]);
     expect(r.historico.find((h) => h.acao === "aprovar")!.detalhes.ajustes_de_estoque).toEqual([{ item: 1, pedido_estoque: 3, reservado: 1 }]);
@@ -140,12 +141,14 @@ describe.skipIf(!URL)("requisição de compra no banco", () => {
     await rq.cancelarRequisicao(u.sol, id, "Comprado por doação");
     expect((await rq.obterRequisicao(u.sol, id))!.historico.at(-1)).toMatchObject({ acao: "cancelar", motivo: "Comprado por doação" });
     const id2 = await rq.criarRequisicao(u.sol, entrada(), true);
-    await rq.recusarRequisicao(u.exec, id2, "Fora do orçamento do mês");
+    await rq.recusarRequisicao(u.delegado, id2, "Fora do orçamento do mês");
     expect((await rq.obterRequisicao(u.sol, id2))!.status).toBe("recusada");
     const grande = new File([new Uint8Array(3 * 1024 * 1024 + 1)], "x.pdf", { type: "application/pdf" });
     const id3 = await rq.criarRequisicao(u.sol, entrada(), false);
     await expect(rq.anexar(u.sol, id3, grande)).rejects.toThrow(/3 MB/);
-    await rq.anexar(u.sol, id3, new File([new Uint8Array([37, 80, 68, 70])], "orcamento.pdf", { type: "application/pdf" }));
+    await expect(rq.anexar(u.sol, id3, new File([new Uint8Array([37, 80, 68, 70])], "orcamento.pdf", { type: "application/pdf" }))).rejects.toThrow(/Assinatura/);
+    // Anexo preexistente para testar permissão de leitura sem exigir o antivírus na máquina de testes.
+    await db.query("INSERT INTO cmp_requisicao_anexos(requisicao_id,nome,mime,tamanho,conteudo,enviado_por) VALUES($1,'orcamento.pdf','application/pdf',1,'x',$2)",[id3,u.sol.id]);
     expect((await rq.obterRequisicao(u.sol, id3))!.anexos.map((a) => a.nome)).toEqual(["orcamento.pdf"]);
     expect(await rq.lerAnexo(u.fin, id3, (await rq.obterRequisicao(u.sol, id3))!.anexos[0].id)).toBeNull();
   });

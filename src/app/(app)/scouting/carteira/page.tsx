@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { latestByKeys, listReports, listWatch, scoutContext } from "@/scouting/queries";
 import { removeWatch } from "@/scouting/actions";
@@ -24,7 +25,7 @@ export default async function CarteiraPage() {
         return (
           <section key={list} className="card table-wrap" style={{ marginBottom: 16 }}>
             <div className="sc-card-head"><h2>{LIST_LABEL[list]} <span className="muted">({items.length})</span></h2><span className="small muted">{HELP[list]}</span></div>
-            <table>
+            <Acervo><table>
               <thead><tr><th>Atleta</th><th>Pos</th><th>Dado mais recente</th><th className="num">Idade</th><th className="num">Contrato</th><th className="num">Nota</th><th>Último parecer</th><th>Observação</th><th /></tr></thead>
               <tbody>
                 {items.map((w) => {
@@ -45,7 +46,7 @@ export default async function CarteiraPage() {
                   );
                 })}
               </tbody>
-            </table>
+            </table></Acervo>
           </section>
         );
       })}

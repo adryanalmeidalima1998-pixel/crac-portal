@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { hasRoyalWorkspace, watchPlace } from "@/scouting/royal-workspace";
 import { notFound, redirect } from "next/navigation";
@@ -26,8 +27,8 @@ const scorerColumns:Column[]=[["Atleta",person],["Jogos","jogos"],["Titularidade
 function Table({columns,rows}:{columns:Column[];rows:Row[]|null}){
   if(!rows) return <p className="br-detail-note">Dados ainda indisponíveis.</p>;
   if(!rows.length) return <p className="br-detail-note">Nenhum registro encontrado neste recorte.</p>;
-  return <div className="br-table"><table><thead><tr>{columns.map(([label])=><th key={label} scope="col">{label}</th>)}</tr></thead>
-    <tbody>{rows.map((r,i)=><tr key={i}>{columns.map(([label,cell])=><td key={label}>{typeof cell==="function"?cell(r):format(r[cell])}</td>)}</tr>)}</tbody></table></div>;
+  return <div className="br-table"><Acervo><table><thead><tr>{columns.map(([label])=><th key={label} scope="col">{label}</th>)}</tr></thead>
+    <tbody>{rows.map((r,i)=><tr key={i}>{columns.map(([label,cell])=><td key={label}>{typeof cell==="function"?cell(r):format(r[cell])}</td>)}</tr>)}</tbody></table></Acervo></div>;
 }
 function Panel({title,children,action}:{title:string;children:ReactNode;action?:ReactNode}){
   return <section className="br-panel"><div className="br-panelhead"><h2>{title}</h2>{action}</div>{children}</section>;

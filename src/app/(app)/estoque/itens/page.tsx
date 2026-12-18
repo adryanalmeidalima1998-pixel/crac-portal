@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -38,7 +39,7 @@ export default async function Itens({ searchParams }: { searchParams: Promise<{ 
       </form>
       {itens.length === 0 ? <Vazio titulo="Nenhum item cadastrado" /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo nome="itens" buscaExterna><table>
             <thead><tr><th>Código</th><th>Item</th><th>Saldo por local</th><th className="num">Físico</th><th className="num">Reservado</th><th className="num">Disponível</th><th className="num">Custo ref.</th></tr></thead>
             <tbody>
               {itens.map((i) => (
@@ -53,7 +54,7 @@ export default async function Itens({ searchParams }: { searchParams: Promise<{ 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

@@ -13,6 +13,7 @@ const COOKIE = "crac_sessao";
 const DIAS = 7;
 
 export const PERFIS: Record<Perfil, string> = {
+  fisioterapia:"Fisioterapia por equipe",
   admin: "Administrador",
   presidencia: "Presidência",
   financeiro: "Financeiro",

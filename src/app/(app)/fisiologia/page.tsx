@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -56,7 +57,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       <div className="card stack">
         <div className="card-head"><h2>Sessões de GPS</h2></div>
         {!sessoes.length ? <Vazio titulo="Nenhuma sessão importada">{podeFis(u, "importar") ? "Importe o CSV do Catapult em Importar GPS." : "As sessões aparecem aqui quando a fisiologia importar o GPS."}</Vazio> : (
-          <div className="table-wrap"><table>
+          <div className="table-wrap"><Acervo><table>
             <thead><tr><th>Data</th><th>Sessão</th><th>Equipe</th><th>Tipo</th><th className="num">Atletas</th><th className="num">Distância média</th></tr></thead>
             <tbody>{sessoes.map((s) => (
               <tr key={s.id}>
@@ -64,7 +65,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                 <td className="small">{s.equipe}</td><td className="small">{s.tipo}</td><td className="num">{s.atletas}</td><td className="num">{formatar(s.distancia_media, "m")}</td>
               </tr>
             ))}</tbody>
-          </table></div>
+          </table></Acervo></div>
         )}
       </div>
     </>

@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -38,7 +39,7 @@ export default async function Movimentos({ searchParams }: { searchParams: Promi
       </form>
       {lista.length === 0 ? <Vazio titulo="Nenhum movimento" /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Nº</th><th>Data</th><th>Tipo</th><th>Item</th><th>Local</th><th className="num">Quantidade</th><th>Origem / destino</th><th>Usuário</th></tr></thead>
             <tbody>
               {lista.map((m) => (
@@ -60,7 +61,7 @@ export default async function Movimentos({ searchParams }: { searchParams: Promi
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

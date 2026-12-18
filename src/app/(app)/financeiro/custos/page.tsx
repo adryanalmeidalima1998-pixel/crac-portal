@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { podeLegado } from "@/server/finance/escopo-legado";
 import { redirect as redirecionarLegado } from "next/navigation";
 import { SeletorTemporada } from "@/components/temporada-financeira";
@@ -53,7 +54,7 @@ export default async function Custos({ searchParams }: { searchParams: Promise<R
       <div className="grid grid-2" style={{ marginBottom: 14 }}>
         <div className="card table-wrap">
           <div className="card-head"><h2>Despesa por centro de custo</h2><Link className="small" href={`/financeiro/orcamento?de=${p.de}&ate=${p.ate}`}>Comparar com o orçamento</Link></div>
-          <table>
+          <Acervo matriz><table>
             <thead><tr><th>Centro</th><th className="num">Comprometido</th><th className="num">Realizado</th><th className="num">Total</th></tr></thead>
             <tbody>
               {linhasCc.map((l) => (
@@ -62,12 +63,12 @@ export default async function Custos({ searchParams }: { searchParams: Promise<R
               ))}
               {!linhasCc.length && <tr><td colSpan={4} className="muted small">Sem despesas no período.</td></tr>}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
         <div className="card table-wrap">
           <div className="card-head"><h2>Folha por grupo</h2><span className="card-note">Total do grupo, sem nomes nem salários</span></div>
           {meses.length ? (
-            <table>
+            <Acervo matriz><table>
               <thead><tr><th>Grupo</th><th>Centro de custo</th>{meses.slice(-4).map((m) => <th key={m} className="num">{mesCurto(m)}</th>)}</tr></thead>
               <tbody>
                 {grupos.filter((g) => folha.some((f) => f.grupo === g)).map((g) => {
@@ -79,7 +80,7 @@ export default async function Custos({ searchParams }: { searchParams: Promise<R
                   );
                 })}
               </tbody>
-            </table>
+            </table></Acervo>
           ) : <p className="muted small">Nenhuma folha no período.</p>}
           <p className="small muted" style={{ marginTop: 8 }}>O detalhe por pessoa fica em <Link href="/folha">Folha e custos</Link>, só para presidência, financeiro e administrador. O pagamento da folha entra nos custos acima quando é lançado ou baixado no financeiro; esta tabela é a apuração da folha.</p>
         </div>

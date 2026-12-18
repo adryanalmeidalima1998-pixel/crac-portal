@@ -2,6 +2,7 @@
 import { useActionState, useMemo, useState } from "react";
 import { salvarRequisicaoAction } from "@/server/actions/compras";
 import type { Prefill } from "@/lib/assistente/parametros";
+import {textoDDL} from "@/lib/ddl";
 import { dividirAtendimento, valorCompra } from "@/lib/compras/requisicoes";
 
 type Op = { id: string; nome: string };
@@ -10,7 +11,7 @@ type Linha = {
   modo: "catalogo" | "livre"; item_id: string; descricao: string; unidade: string; quantidade: string; valor: string; centro_custo_id: string;
   justificativa: string; data_necessidade: string; usar_estoque: boolean; local_atendimento_id: string;
 };
-export type InicialRequisicao = {
+export type InicialRequisicao = {destino?:string|null;vinculo?:string|null;fonte_id?:string|null;rubrica_id?:string|null;
   id: string; entidade_id: string; area_id: string; data_necessidade: string; prioridade: string; justificativa: string;
   itens: { item_id: string | null; descricao: string; unidade: string; quantidade: number; valor_unitario_estimado: number | null; centro_custo_id: string;
     justificativa: string | null; data_necessidade: string | null; qtd_estoque: number; local_atendimento_id: string | null }[];
@@ -26,9 +27,11 @@ export function RequisicaoForm({ chave, hoje, opcoes, inicial, manutencao, suges
   chave: string; hoje: string; inicial: InicialRequisicao | null;
   /** Requisição aberta por uma ordem de manutenção: nasce vinculada a ela. */
   manutencao?: { id: string; numero: string; titulo: string; local: string | null } | null;
-  opcoes: { entidades: (Op & { curto: string })[]; centros: Op[]; catalogo: Catalogo[] };
+  opcoes: { prazos?:Awaited<ReturnType<typeof import("@/server/compras/opcoes").opcoesRequisicao>>["prazos"]; recursos?:Op[]; entidades: (Op & { curto: string })[]; centros: Op[]; catalogo: Catalogo[] };
 }) {
   const [estado, acao, pendente] = useActionState(salvarRequisicaoAction, null);
+  const [entidade,Ent]=useState(inicial?.entidade_id??opcoes.entidades[0]?.id);
+  const [fonte,Fonte]=useState(inicial?.fonte_id??null);
   const [area, setArea] = useState(inicial?.area_id ?? "");
   const vazia = (): Linha => ({ modo: "livre", item_id: "", descricao: "", unidade: "un", quantidade: "", valor: "", centro_custo_id: area, justificativa: "",
     data_necessidade: "", usar_estoque: false, local_atendimento_id: "" });
@@ -73,7 +76,7 @@ export function RequisicaoForm({ chave, hoje, opcoes, inicial, manutencao, suges
         <div className="form-row">
           {opcoes.entidades.length > 1 ? (
             <label>Entidade
-              <select name="entidade_id" defaultValue={inicial?.entidade_id ?? opcoes.entidades[0]?.id}>
+              <select name="entidade_id" onChange={e=>Ent(e.target.value)} defaultValue={inicial?.entidade_id ?? opcoes.entidades[0]?.id}>
                 {opcoes.entidades.map((e) => <option key={e.id} value={e.id}>{e.curto}</option>)}
               </select>
             </label>
@@ -95,6 +98,13 @@ export function RequisicaoForm({ chave, hoje, opcoes, inicial, manutencao, suges
             </select>
           </label>
         </div>
+        <div className="form-row"><label>Local de entrega<input name="destino" required defaultValue={inicial?.destino??""}/></label><label>Partida, manutenção ou cardápio<input name="vinculo" placeholder="Referência interna" defaultValue={inicial?.vinculo??""}/></label>
+<label>Fonte e rubrica<select name="origem_recurso" onChange={e=>Fonte(e.target.value.split("/")[0]||null)} defaultValue={inicial?.fonte_id?inicial.fonte_id+"/"+(inicial.rubrica_id??""):""}><option value="">Sem vinculação específica</option>{opcoes.recursos?.map(x=><option key={x.id} value={x.id}>{x.nome}</option>)}</select></label></div>
+<section aria-live="polite"><b>Condições para informar ao fornecedor</b>
+{["material","servico"].map(n=>{
+ const r=opcoes.prazos?.find(p=>p.entidade_id===entidade&&p.fonte_id===fonte&&p.natureza===n&&+p.minimo<=total&&+p.maximo>=total);
+ return <p key={n}>{n==="material"?"Material":"Serviço"} · {total<=0?"Informe o valor estimado":r?textoDDL({...r,feriados:[]})+" · mínimo de "+r.propostas+" propostas":"Sem política vigente para essa combinação"}</p>
+})}<a target="_blank" href="/compras/politicas">Ver políticas e exceções</a></section>
         <label>Justificativa<textarea name="justificativa" rows={2} required minLength={5} maxLength={2000} defaultValue={inicial?.justificativa ?? (manutencao ? `Manutenção ${manutencao.numero}: ${manutencao.titulo}${manutencao.local ? ` (${manutencao.local})` : ""}.` : sugestao?.finalidade==="proximo_jogo"?"Material para o próximo jogo.":"")}
           placeholder="Para que serve a compra e por que agora" /></label>
       </div>

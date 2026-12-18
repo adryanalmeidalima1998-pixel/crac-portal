@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
@@ -41,8 +42,8 @@ export default async function Cardapio({ params, searchParams }: { params: Promi
         <div key={r.id} className="card stack table-wrap" style={{ marginBottom: 14 }}>
           <div className="card-head"><h2>{REFEICOES[r.tipo]}{r.horario ? ` · ${r.horario}` : ""}</h2><span className="card-note">{r.porcoes_previstas} porções previstas{r.confirmada ? " · preparo confirmado" : ""}</span></div>
           <p className="small">{r.preparos.map((p) => `${p.ficha} (${CATEGORIAS_FICHA[p.categoria].toLowerCase()}, ${p.porcoes} porções)`).join(" · ")}</p>
-          <table><thead><tr><th>Ingrediente</th><th className="num">Necessidade</th></tr></thead>
-            <tbody>{r.ingredientes.map((i) => <tr key={i.item_id}><td>{i.descricao} <span className="small muted">{i.codigo}</span></td><td className="num">{q(i.previsto)} {i.unidade}</td></tr>)}</tbody></table>
+          <Acervo><table><thead><tr><th>Ingrediente</th><th className="num">Necessidade</th></tr></thead>
+            <tbody>{r.ingredientes.map((i) => <tr key={i.item_id}><td>{i.descricao} <span className="small muted">{i.codigo}</span></td><td className="num">{q(i.previsto)} {i.unidade}</td></tr>)}</tbody></table></Acervo>
         </div>
       ))}
       {k.historico.length > 0 && <div className="card"><div className="card-head"><h2>Histórico</h2></div>

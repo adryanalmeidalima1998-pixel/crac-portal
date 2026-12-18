@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import {
   ArrowDownLeft, ArrowRight, ArrowUpRight, CalendarDays, ChartColumnIncreasing, CheckCircle2, ChevronRight,
@@ -98,14 +99,14 @@ function Alertas({ pendencias }: { pendencias: Pendencia[] | null }) {
   const render = (p: Pendencia) => <Linha key={p.id} titulo={p.titulo} detalhe={p.detalhe} valor={numero(p.qtd)} href={p.href} alerta={p.nivel === "alerta"} />;
   return <>
     {!pendencias ? <Vazio>Não foi possível consultar as pendências.</Vazio> : <>
-      {lista.length ? lista.slice(0, 5).map(render) : <Vazio>Nenhum alerta operacional identificado.</Vazio>}
-      {lista.length > 5 && <details className={styles.detalhes}><summary>Ver mais {lista.length - 5} alertas</summary>{lista.slice(5).map(render)}</details>}
+      {lista.length ? <Acervo lista nome="alertas" limite={5}>{lista.map(render)}</Acervo> : <Vazio>Nenhum alerta operacional identificado.</Vazio>}
+
       {config.length > 0 && <Linha titulo="Decisões de implantação" detalhe="Configurações e políticas que aguardam definição do clube." valor={String(config.length)} href="/configuracoes" />}
     </>}
   </>;
 }
 
-export function PainelPresidencia({ d, nome }: { d: DadosPresidencia; nome: string }) {
+export function PainelPresidencia({ d }: { d: DadosPresidencia }) {
   const f = d.futebol;
   const c = d.comercial;
   const m = d.montagem;
@@ -117,20 +118,26 @@ export function PainelPresidencia({ d, nome }: { d: DadosPresidencia; nome: stri
   const itensCompra = d.compras ? Object.values(d.compras.pendencias).reduce((s, a) => s + a.qtd, 0) : null;
   return <div className={styles.painel}>
     <header className={styles.hero}>
-      <div><p className={styles.kicker}>CRAC · PRESIDÊNCIA · TEMPORADA {d.ano}</p><h1>Painel da Presidência</h1><p>Olá, {nome}. Acompanhe o clube, as prioridades e a situação de cada departamento.</p></div>
+      <div><h1>Presidência</h1><p>{data(d.hoje)} · Temporada {d.ano}</p></div>
       <div className={styles.periodo}>
-        <span><CalendarDays size={15} aria-hidden /> {data(d.hoje)}</span>
+        
         <form action="/" method="get"><label htmlFor="mes-presidencia">Referência financeira</label><div><select name="mes" id="mes-presidencia" defaultValue={d.mes}>
           {mesesDoPainel(d.ano).map((mes) => <option key={mes} value={mes}>{mesLongo(mes)}</option>)}
         </select><button type="submit">Aplicar</button></div></form>
-        <small>Temporada atual · Histórico no Financeiro</small>
+        
       </div>
     </header>
+    <nav className="toolbar" aria-label="Ações rápidas da Presidência">
+      <Link className="btn btn-ghost" href="/processos?tipo=urgencia">Urgência operacional</Link>
+      <Link className="btn btn-ghost" href="/processos?tipo=entrevista">Preparar entrevista</Link>
+      <Link className="btn btn-ghost" href="/processos?tipo=proposta">Propostas do elenco</Link>
+      <Link className="btn btn-ghost" href="/financeiro/fontes">Recursos por CNPJ</Link>
+    </nav>
 
     <Link href="/futebol/profissional" className={styles.elencoAtalho}><span className={styles.elencoIcon}><Users size={26} aria-hidden/></span><span><strong>Elenco profissional</strong><small>Fotos, campograma e ficha 360° de cada atleta · {f?f.total+" cadastrados":"Consultar atletas"}</small></span><ArrowRight size={19} aria-hidden/></Link>
     <div className={styles.tituloFaixa}><h2>Visão financeira</h2><span>{periodo}</span></div>
     <div className={styles.indicadores}>
-      <Indicador icone={Wallet} titulo="Saldo em caixa" valor={valor(d.caixa?.saldo)} detalhe={d.caixa ? d.caixa.contas ? `Saldo registrado até hoje · ${d.caixa.contas} conta(s)` : "Nenhuma conta ativa cadastrada" : "Consulta indisponível"} href={`/fluxo-de-caixa?${baseFin}`} />
+      <Indicador icone={Wallet} titulo="Saldo em caixa" valor={valor(d.caixa?.saldo)} detalhe={d.caixa ? d.caixa.contas ? `Saldo registrado até hoje · ${d.caixa.contas} ${d.caixa.contas===1?"conta":"contas"}` : "Nenhuma conta ativa cadastrada" : "Consulta indisponível"} href={`/fluxo-de-caixa?${baseFin}`} />
       <Indicador icone={ArrowDownLeft} titulo="Receitas do mês" valor={valor(d.fin?.receitas)} detalhe={d.fin ? d.fin.receitas === null ? "Sem movimentação realizada" : "Valores recebidos até hoje" : "Consulta indisponível"} href={`/financeiro?${periodoFin}`} tom="verde" />
       <Indicador icone={ArrowUpRight} titulo="Despesas do mês" valor={valor(d.fin?.despesas)} detalhe={d.fin ? d.fin.despesas === null ? "Sem movimentação realizada" : "Valores pagos até hoje" : "Consulta indisponível"} href={`/financeiro?${periodoFin}`} tom="vermelho" />
       <Indicador icone={ChartColumnIncreasing} titulo="Orçamento disponível" valor={valor(d.fin?.selecao.saldo)} detalhe={d.fin ? d.fin.selecao.orcado === null ? "Orçamento do mês a definir" : "Orçado menos despesas e compromissos" : "Consulta indisponível"} href={`/financeiro/orcamento?${periodoFin}`} tom={d.fin?.selecao.saldo != null && d.fin.selecao.saldo < 0 ? "vermelho" : "azul"} />

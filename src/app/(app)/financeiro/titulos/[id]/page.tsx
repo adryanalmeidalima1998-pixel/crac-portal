@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -85,7 +86,7 @@ export default async function Titulo({ params, searchParams }: { params: Promise
 
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <div className="card-head"><h2>Parcelas</h2><span className="card-note">{t.lista_parcelas.length} parcela(s)</span></div>
-        <table>
+        <Acervo><table>
           <thead><tr><th>Parcela</th><th>Vencimento</th><th>Situação</th><th className="num">Valor</th><th className="num">{pagar ? "Pago" : "Recebido"}</th><th className="num">Saldo</th><th /></tr></thead>
           <tbody>
             {t.lista_parcelas.map((p) => (
@@ -100,25 +101,25 @@ export default async function Titulo({ params, searchParams }: { params: Promise
                   {ativo && p.saldo > 0 && pode("baixar") && (
                     <details className="acao">
                       <summary className="btn btn-sm">{pagar ? "Pagar" : "Receber"}</summary>
-                      <BaixaForm parcelaId={p.id} saldo={p.saldo} chave={randomUUID()} hoje={hoje} contas={contas} pagar={pagar} />
+                      {pagar ? <Link href={"/financeiro/tesouraria?titulo="+t.id}>Abrir autorização e baixa</Link> : <BaixaForm parcelaId={p.id} saldo={p.saldo} chave={randomUUID()} hoje={hoje} contas={contas} pagar={pagar} />}
                     </details>
                   )}
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></Acervo>
       </div>
 
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <div className="card-head"><h2>Baixas</h2><span className="card-note">Pagamentos e recebimentos, inclusive os estornados</span></div>
         {t.baixas.length === 0 ? <p className="muted small">Nenhuma baixa registrada.</p> : (
-          <table>
+          <Acervo><table>
             <thead><tr><th>Data</th><th>Parcela</th><th>Forma · conta</th><th className="num">Principal</th><th className="num">Juros/multa</th><th className="num">Desconto</th><th>Registro</th><th /></tr></thead>
             <tbody>
               {t.baixas.map((b) => (
                 <tr key={b.id} className={b.estornada_em ? "linha-estornada" : undefined}>
-                  <td>{data(b.data_baixa)}</td>
+                  <td>{data(b.data_baixa)} {t.origem_tipo==="folha"&&!b.estornada_em&&<a href={"/api/recibo?baixa="+b.id}>Recibo da baixa</a>}</td>
                   <td>{b.parcela}</td>
                   <td className="small">{b.forma ? FORMA[b.forma] : "-"}{b.conta ? ` · ${b.conta}` : ""}{b.observacao && <div className="muted">{b.observacao}</div>}</td>
                   <td className="num">{moeda(b.valor)}</td>
@@ -136,7 +137,7 @@ export default async function Titulo({ params, searchParams }: { params: Promise
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         )}
       </div>
 

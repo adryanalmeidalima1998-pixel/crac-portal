@@ -1,3 +1,4 @@
+import {idsEntidades} from "../entidades"
 import "server-only";
 import { z } from "zod";
 import { one, query, transaction } from "../db";
@@ -28,7 +29,7 @@ export async function listarMontagens(u: Usuario) {
             COALESCE((SELECT json_agg(json_build_object('posicao', v.posicao, 'papel', v.papel, 'ordem', v.ordem, 'salario', v.salario::float, 'moradia', v.moradia::float,
               'comissao', v.comissao::float, 'observacao', v.observacao)) FROM fut_montagem_vagas v WHERE v.montagem_id = m.id), '[]') vagas
      FROM fut_montagens m LEFT JOIN usuarios us ON us.id = COALESCE(m.atualizado_por, m.criado_por)
-     ORDER BY m.arquivado, m.temporada DESC, m.atualizado_em DESC`);
+     WHERE m.entidade_id IS NULL OR m.entidade_id=ANY($1::uuid[]) ORDER BY m.arquivado, m.temporada DESC, m.atualizado_em DESC`,[await idsEntidades(u)]);
   return ms.map((m) => ({ ...m, resumo: resumir(m.vagas) }));
 }
 
@@ -38,7 +39,7 @@ export async function obterMontagem(u: Usuario, id: string): Promise<Montagem | 
   const m = await one<Omit<Montagem, "vagas">>(
     `SELECT m.id, m.nome, m.temporada, m.formacao, m.meses, m.observacao, m.versao, m.arquivado,
             to_char(m.atualizado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') atualizado_em, us.nome atualizado_por
-     FROM fut_montagens m LEFT JOIN usuarios us ON us.id = COALESCE(m.atualizado_por, m.criado_por) WHERE m.id = $1`, [id]);
+     FROM fut_montagens m LEFT JOIN usuarios us ON us.id = COALESCE(m.atualizado_por, m.criado_por) WHERE m.id = $1 AND (m.entidade_id IS NULL OR m.entidade_id=ANY($2::uuid[]))`, [id,await idsEntidades(u)]);
   if (!m) return null;
   const vagas = await query<Vaga>(
     `SELECT posicao, papel, ordem, salario::float salario, moradia::float moradia, comissao::float comissao, observacao
@@ -71,13 +72,14 @@ export async function salvarMontagem(u: Usuario, id: string, versao: number, ent
   const e = conferirVagas(d.vagas);
   if (e) throw new ErroMontagem(e);
   return transaction(async (c) => {
-    const ant = (await c.query<{ versao: number; nome: string }>("SELECT versao, nome FROM fut_montagens WHERE id = $1 FOR UPDATE", [id])).rows[0];
+    const ant = (await c.query<{ versao: number; nome: string }>("SELECT versao, nome FROM fut_montagens WHERE id = $1 AND (entidade_id IS NULL OR entidade_id=ANY($2::uuid[])) FOR UPDATE", [id,await idsEntidades(u)])).rows[0];
     if (!ant) throw new ErroMontagem("Cenário não encontrado.");
     if (ant.versao !== versao) throw new ErroMontagem("Outra pessoa salvou este cenário enquanto você editava. Recarregue a página para ver a versão atual.");
     const antes = resumir((await c.query<Vaga>("SELECT posicao, papel, ordem, salario::float salario, moradia::float moradia, comissao::float comissao FROM fut_montagem_vagas WHERE montagem_id = $1", [id])).rows);
     await c.query(
       `UPDATE fut_montagens SET nome = $2, temporada = $3, meses = $4, observacao = $5, versao = versao + 1, atualizado_por = $6, atualizado_em = now() WHERE id = $1`,
       [id, d.nome, d.temporada, d.meses, d.observacao, u.id]);
+    if((await c.query("SELECT 1 FROM fut_reservas r JOIN fut_montagem_vagas v ON v.id=r.vaga WHERE v.montagem_id=$1",[id])).rowCount)throw new ErroMontagem("Cenário com histórico de reservas. Copie como nova versão.")
     await c.query("DELETE FROM fut_montagem_vagas WHERE montagem_id = $1", [id]);
     for (const v of d.vagas)
       await c.query(`INSERT INTO fut_montagem_vagas (montagem_id, posicao, papel, ordem, salario, moradia, comissao, observacao) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,

@@ -1,3 +1,6 @@
+import {autorizarTeste} from "./tesouraria-fixture"
+import {hoje} from "./compra-fixture"
+import {pagarTeste} from "./tesouraria-fixture"
 /**
  * Teste com banco real (Postgres local de teste). Roda só com TEST_DATABASE_URL apontando para
  * um banco descartável com as migrations aplicadas. Nunca aponte para produção.
@@ -41,6 +44,19 @@ describe.skipIf(!URL)("títulos no banco", () => {
   });
   afterAll(async () => { await db?.encerrarPool(); });
 
+  it("bloqueia sem decisão, compara dados e serializa duas baixas concorrentes",async()=>{
+    const t=await fin.criarTitulo(u.fin,novo())
+    const p=(await fin.obterTitulo(u.fin,t.id))!.lista_parcelas[0].id
+    const d=fin.NovaBaixa.parse({parcela_id:p,data_baixa:hoje(),valor:100,forma:"pix",chave_envio:randomUUID()})
+    await expect(fin.baixarParcela(u.fin,d)).rejects.toThrow(/autorização/)
+    const a=await autorizarTeste(u.fin,d)
+    expect((await fin.obterTitulo(u.fin,t.id))!.baixado).toBe(0)
+    await expect(fin.baixarParcela(u.fin,{...a,valor:99})).rejects.toThrow(/aprovado/)
+    await expect(fin.baixarParcela(u.fin,{...a,favorecido:"0"})).rejects.toThrow(/divergentes/)
+    const resultado=await Promise.allSettled([fin.baixarParcela(u.fin,a),fin.baixarParcela(u.fin,{...a,chave_envio:randomUUID()})])
+    expect(resultado.filter(r=>r.status==="fulfilled")).toHaveLength(1)
+    expect((await fin.obterTitulo(u.fin,t.id))!.baixado).toBe(100)
+  })
   const novo = (extra: Partial<Parameters<Mod["criarTitulo"]>[1]> = {}) => ({
     tipo: "pagar" as const, entidade_id: entCrac, parceiro_id: parceiro, natureza_id: natureza, centro_custo_id: centro,
     descricao: "Bolas e coletes", documento: "NF 123", competencia: "2027-01-01", temporada: "2027", valor_total: 1000,
@@ -62,9 +78,9 @@ describe.skipIf(!URL)("títulos no banco", () => {
     // 2) Baixa parcial de 250 na 1ª parcela: pago parcialmente, ainda em atraso.
     const p1 = d.lista_parcelas[0].id;
     const chave = randomUUID();
-    await fin.baixarParcela(u.fin, { parcela_id: p1, data_baixa: "2027-01-15", valor: 250, juros: 5, multa: 0, desconto: 0, conta_id: null, forma: "pix", observacao: null, chave_envio: chave });
+    await pagarTeste(u.fin, { parcela_id: p1, data_baixa: "2027-01-15", valor: 250, juros: 5, multa: 0, desconto: 0, conta_id: null, forma: "pix", observacao: null, chave_envio: chave });
     // Reenvio do mesmo formulário (mesma chave) não duplica.
-    const rep = await fin.baixarParcela(u.fin, { parcela_id: p1, data_baixa: "2027-01-15", valor: 250, juros: 5, multa: 0, desconto: 0, conta_id: null, forma: "pix", observacao: null, chave_envio: chave });
+    const rep = await pagarTeste(u.fin, { parcela_id: p1, data_baixa: "2027-01-15", valor: 250, juros: 5, multa: 0, desconto: 0, conta_id: null, forma: "pix", observacao: null, chave_envio: chave });
     expect(rep.repetido).toBe(true);
     d = (await fin.obterTitulo(u.fin, t.id))!;
     expect(d.situacao).toBe("parcial");
@@ -82,8 +98,8 @@ describe.skipIf(!URL)("títulos no banco", () => {
       .rejects.toThrow(/saldo/);
 
     // 3) Quitação das duas parcelas.
-    await fin.baixarParcela(u.fin, { parcela_id: p1, data_baixa: "2027-01-20", valor: 350, juros: 0, multa: 0, desconto: 0, conta_id: null, forma: "pix", observacao: null, chave_envio: randomUUID() });
-    await fin.baixarParcela(u.fin, { parcela_id: d.lista_parcelas[1].id, data_baixa: "2027-01-20", valor: 400, juros: 0, multa: 0, desconto: 10, conta_id: null, forma: "boleto", observacao: null, chave_envio: randomUUID() });
+    await pagarTeste(u.fin, { parcela_id: p1, data_baixa: "2027-01-20", valor: 350, juros: 0, multa: 0, desconto: 0, conta_id: null, forma: "pix", observacao: null, chave_envio: randomUUID() });
+    await pagarTeste(u.fin, { parcela_id: d.lista_parcelas[1].id, data_baixa: "2027-01-20", valor: 400, juros: 0, multa: 0, desconto: 10, conta_id: null, forma: "boleto", observacao: null, chave_envio: randomUUID() });
     d = (await fin.obterTitulo(u.fin, t.id))!;
     expect(d.situacao).toBe("quitado");
     expect(d.saldo).toBe(0);

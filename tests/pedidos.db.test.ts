@@ -1,3 +1,5 @@
+import {delegadoTeste} from "./compra-fixture";
+import * as fix from "./compra-fixture"
 /**
  * Pedido de compra com banco real (TEST_DATABASE_URL, banco descartável com as migrations).
  */
@@ -7,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const URL = process.env.TEST_DATABASE_URL;
 if (URL) process.env.DATABASE_URL = URL;
 
-type U = { id: string; email: string; nome: string; perfil: "presidencia" | "executivo" | "comissao" | "financeiro" | "compras"; trocar_senha: boolean };
+type U = { id: string; email: string; nome: string; perfil: "presidencia" | "administrativo" | "executivo" | "comissao" | "financeiro" | "compras"; trocar_senha: boolean };
 
 describe.skipIf(!URL)("pedido de compra no banco", () => {
   let db: typeof import("@/server/db");
@@ -30,7 +32,7 @@ describe.skipIf(!URL)("pedido de compra no banco", () => {
       return { id: r!.id, email: "", nome, perfil, trocar_senha: false } as U;
     };
     u.sol = await mk("comissao", "Solicitante Comissão");
-    u.exec = await mk("executivo", "Executivo");
+    u.delegado = await delegadoTeste(await mk("administrativo", "Delegado de compras"));
     u.fin = await mk("financeiro", "Financeiro");
     u.comp = await mk("compras", "Comprador");
     u.pres = await mk("presidencia", "Presidente");
@@ -50,7 +52,7 @@ describe.skipIf(!URL)("pedido de compra no banco", () => {
       itens: [{ item_id: null, descricao: "Bandagem elástica 5 cm", unidade: "rl", quantidade: 20, valor_unitario_estimado: 30, centro_custo_id: cc,
         justificativa: null, data_necessidade: null, usar_estoque: false, local_atendimento_id: null }],
     }, true);
-    await rq.aprovarRequisicao(u.exec, reqId, null);
+    await rq.aprovarRequisicao(u.delegado, reqId, null);
     reqItem = (await db.one<{ id: string }>("SELECT id FROM cmp_requisicao_itens WHERE requisicao_id = $1", [reqId]))!.id;
   });
   afterAll(async () => { await db?.encerrarPool(); });
@@ -72,7 +74,7 @@ describe.skipIf(!URL)("pedido de compra no banco", () => {
     // O mesmo formulário reenviado não cria outro pedido.
     expect(await pd.criarPedido(u.comp, d1, false)).toEqual({ id: p1, repetido: true });
     const a = (await pd.obterPedido(u.comp, p1))!;
-    expect(a.numero).toMatch(/^PC-\d{4}-\d{4}$/);
+    expect(a.numero).toMatch(/^MIN-/);
     expect(a.origem).toBe("requisicao");
     expect(a.itens[0]).toMatchObject({ requisicao_id: reqId, requisicao_ordem: 1, descricao: "Bandagem elástica 5 cm", quantidade: 12, valor_total: 358.8 });
     expect(await statusItem()).toBe("em_cotacao");
@@ -93,20 +95,21 @@ describe.skipIf(!URL)("pedido de compra no banco", () => {
   });
 
   it("aprovação por alçada, sem autoaprovação, e a mesma confirmação reenviada não grava de novo", async () => {
+    await fix.instruir(p1,u.comp,u.delegado);
     await pd.enviarParaAprovacao(u.comp, p1);
     await expect(pd.aprovarPedido(u.fin, p1, null, randomUUID())).rejects.toThrow(/alçada/);
     await expect(pd.aprovarPedido(u.comp, p1, null, randomUUID())).rejects.toThrow(/montou/);
-    expect((await pd.listarPedidos(u.exec, { escopo: "aprovar" })).map((x) => x.id)).toContain(p1);
+    expect((await pd.listarPedidos(u.delegado, { escopo: "aprovar" })).map((x) => x.id)).toContain(p1);
     const chave = randomUUID();
-    expect(await pd.aprovarPedido(u.exec, p1, "ok", chave)).toEqual({ repetido: false });
-    expect(await pd.aprovarPedido(u.exec, p1, "ok", chave)).toEqual({ repetido: true });
-    const a = (await pd.obterPedido(u.exec, p1))!;
+    expect(await pd.aprovarPedido(u.delegado, p1, "ok", chave)).toEqual({ repetido: false });
+    expect(await pd.aprovarPedido(u.delegado, p1, "ok", chave)).toEqual({ repetido: true });
+    const a = (await pd.obterPedido(u.delegado, p1))!;
     expect(a.status).toBe("aprovado");
     expect(a.historico.filter((h) => h.acao === "aprovar")).toHaveLength(1);
     expect(await statusItem()).toBe("em_cotacao"); // 12 de 20 comprometidos
 
     // Presidência montando e aprovando o próprio pedido: bloqueado.
-    const pp = (await pd.criarPedido(u.pres, pedido([direto(2, 50)], { justificativa_direto: "Teste de autoaprovação no fluxo" }), true)).id;
+    const pp = await fix.minuta(u.pres,u.delegado,pedido([direto(2,50)]));
     await expect(pd.aprovarPedido(u.pres, pp, null, randomUUID())).rejects.toThrow(/montou/);
     await pd.cancelarPedido(u.pres, pp, "Era só teste");
   });
@@ -125,8 +128,9 @@ describe.skipIf(!URL)("pedido de compra no banco", () => {
   });
 
   it("aprovar o restante conclui a requisição; cancelar um pedido aprovado reabre e devolve o saldo", async () => {
+    await fix.instruir(p2,u.comp,u.delegado);
     await pd.enviarParaAprovacao(u.comp, p2);
-    await pd.aprovarPedido(u.exec, p2, null, randomUUID());
+    await pd.aprovarPedido(u.delegado, p2, null, randomUUID());
     expect(await statusItem()).toBe("comprado");
     expect(await statusReq()).toBe("concluida");
     await expect(pd.cancelarPedido(u.comp, p2, "Fornecedor sem estoque", randomUUID())).rejects.toThrow(/presidência/);
@@ -137,41 +141,16 @@ describe.skipIf(!URL)("pedido de compra no banco", () => {
     expect([saldo.autorizado, saldo.em_pedidos, saldo.saldo]).toEqual([20, 12, 8]);
   });
 
-  it("pedido direto segue a regra do clube; cotação exigida pelo valor", async () => {
-    // Sem justificativa: salva como rascunho, mas não vai para aprovação.
-    const sem = (await pd.criarPedido(u.comp, pedido([direto(10, 50)]), false)).id;
-    await expect(pd.enviarParaAprovacao(u.comp, sem)).rejects.toThrow(/justificativa/);
-    // Acima do limite de pedido direto (R$ 2.000).
-    const alto = (await pd.criarPedido(u.comp, pedido([direto(100, 25)], { justificativa_direto: "Reposição urgente de gelo" }), false)).id;
-    await expect(pd.enviarParaAprovacao(u.comp, alto)).rejects.toThrow(/até R\$/);
-    // R$ 1.500 direto: permitido, mas pede 3 cotações (a partir de R$ 1.000).
-    const d = pedido([direto(60, 25)], { justificativa_direto: "Reposição urgente de gelo" });
-    const p = (await pd.criarPedido(u.comp, d, false)).id;
-    await expect(pd.enviarParaAprovacao(u.comp, p)).rejects.toThrow(/3 cotações/);
-    const cot = [
-      { fornecedor_id: f1, valor_total: 1500, escolhida: true, prazo_entrega_dias: 2, condicao_pagamento: "28 dias" },
-      { fornecedor_id: f2, valor_total: 1450, escolhida: false },
-      { fornecedor_id: f3, valor_total: 1620, escolhida: false },
-    ];
-    await pd.atualizarPedido(u.comp, p, pd.PedidoEntrada.parse({ ...d, cotacoes: cot }));
-    await expect(pd.enviarParaAprovacao(u.comp, p)).rejects.toThrow(/menor valor/);
-    await pd.atualizarPedido(u.comp, p, pd.PedidoEntrada.parse({ ...d, cotacoes: cot, cotacao_justificativa: "Entrega em 2 dias; a mais barata entrega em 10" }));
-    await pd.enviarParaAprovacao(u.comp, p);
-    await pd.aprovarPedido(u.exec, p, null, randomUUID());
-    expect((await pd.obterPedido(u.comp, p))!.cotacoes.find((c) => c.escolhida)?.fornecedor_id).toBe(f1);
-    // Clube proíbe pedido direto.
-    await db.query("UPDATE cmp_parametros SET pedido_direto_permitido = false WHERE id");
-    const proibido = (await pd.criarPedido(u.comp, pedido([direto(1, 10)], { justificativa_direto: "Reposição urgente de gelo" }), false)).id;
-    await expect(pd.enviarParaAprovacao(u.comp, proibido)).rejects.toThrow(/não permite/);
-    await db.query("UPDATE cmp_parametros SET pedido_direto_permitido = true WHERE id");
-  });
+  it("pedido direto vedado em qualquer valor, mesmo com parâmetro antigo e justificativa",async()=>{
+    for(const q of [1,10,100])await expect(pd.criarPedido(u.comp,pedido([direto(q,25)],{justificativa_direto:"Reposição urgente de gelo"}),false)).rejects.toThrow(/direto/)
+  })
 
   it("totais apurados no servidor com centavos exatos e rateio entre centros", async () => {
     const d = pedido([
       { ...direto(3, 33.333), desconto: 0.99, rateio: [{ centro_custo_id: cc, percentual: 33.33 }, { centro_custo_id: cc2, percentual: 66.67 }] },
       direto(2.5, 10),
     ], { frete: 17.35, desconto_geral: 5, justificativa_direto: "Teste de totais exatos" });
-    const p = (await pd.criarPedido(u.comp, d, false)).id;
+    const p = (await pd.criarPedido(u.comp, await fix.requisitar(d,u.delegado), false)).id;
     const a = (await pd.obterPedido(u.comp, p))!;
     expect([a.subtotal, a.desconto_itens, a.desconto_geral, a.frete, a.total]).toEqual([125, 0.99, 5, 17.35, 136.36]);
     const soma = await db.one<{ itens: string; rateio: string }>(

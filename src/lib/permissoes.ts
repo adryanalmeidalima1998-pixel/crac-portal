@@ -3,10 +3,10 @@
  * Arquivo puro (sem servidor) para servir ao menu, às telas e aos testes. A validação
  * de verdade acontece no servidor, que chama estas mesmas funções.
  */
-export type Perfil = "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado" | "juridico" | "comercial" | "nutricao" | "cozinha" | "fisiologia";
+export type Perfil = "fisioterapia" | "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado" | "juridico" | "comercial" | "nutricao" | "cozinha" | "fisiologia";
 
 /**
- * Áreas (módulos). "dm" é o departamento médico (Saúde e admin editam; Executivo consulta); "fisiologia" é
+ * Áreas (módulos). "dm" é o departamento médico (Saúde e admin); "fisiologia" é
  * GPS, bem-estar, maturação e a disponibilidade esportiva; "usuarios" é Configurações.
  */
 export type Area =
@@ -22,13 +22,13 @@ const TODAS_EDITAR: Partial<Record<Area, Nivel>> = {
 const { dm: _clinico, ...SEM_CLINICO } = TODAS_EDITAR; // eslint-disable-line @typescript-eslint/no-unused-vars
 
 const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
+  fisioterapia: {},
   admin: { ...TODAS_EDITAR, usuarios: "editar" },
-  presidencia: { ...SEM_CLINICO, dm: "ler", fisiologia: "ler" },
+  presidencia: { ...SEM_CLINICO, fisiologia: "ler" },
   // "compras: ler" dá acesso às requisições (abrir e acompanhar as próprias); o que cada um faz lá dentro
   // é decidido pelas ações abaixo e pelas alçadas de aprovação.
   financeiro: { financeiro: "editar", compras: "ler", juridico: "ler", comercial: "ler", patrimonio: "ler" },
-  // Executivo consulta o módulo médico, além da disponibilidade e carga; a comissão consulta a situação esportiva.
-  executivo: { dm: "ler", fisiologia: "ler", elenco: "editar", scouting: "editar", compras: "ler", juridico: "ler" },
+  executivo: { fisiologia: "ler", elenco: "editar", scouting: "editar" },
   saude: { dm: "editar", fisiologia: "editar", nutricao: "editar" },
   comissao: { fisiologia: "ler", elenco: "ler", compras: "ler" },
   // Fisiologista / preparação física: importa GPS, registra bem-estar e maturação. Não vê o prontuário.
@@ -84,7 +84,7 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
     compras: ["solicitar", "ver_todas", "comprar"],
     almoxarifado: ["solicitar", "ver_todas"],
     financeiro: ["solicitar"],
-    executivo: ["solicitar"],
+
     comissao: ["solicitar"],
     administrativo: ["solicitar"],
     nutricao: ["solicitar"],
@@ -151,7 +151,7 @@ const ACOES: Record<Recurso, Partial<Record<Perfil, Acao[]>>> = {
   // "fisiologia" (GPS, acumulado, nota de bem-estar e PSE), "importar" (CSV do Catapult e da planilha de bem-estar),
   // "bem_estar_ver" (consulta das respostas esportivas do questionário), "bem_estar" (registro e detalhes clínicos legados),
   // "maturacao" (avaliar), "materiais"
-  // (consumo do DM baixando o estoque). O executivo consulta ainda o módulo DM; a comissão acompanha
+  // (consumo do DM baixando o estoque). A comissão acompanha
   // as equipes em que está (mesma regra do Futebol).
   // Financeiro gerencial: orçamento, fluxo, custos, conciliação e relatórios. Orçar é decisão da presidência;
   // o financeiro concilia o extrato com os lançamentos.
@@ -191,7 +191,7 @@ export const permite = (perfil: Perfil, recurso: Recurso, acao: Acao) => ACOES[r
 export const veTodasEntidades = (perfil: Perfil) => perfil === "admin";
 
 /** Módulo de cada tipo de contrato -> quem elabora a minuta (além de jurídico, presidência e administrador). */
-const ELABORA: Record<string, Perfil[]> = { comercial: ["comercial"], patrimonio: ["administrativo"], futebol: ["executivo"], administrativo: [] };
+const ELABORA: Record<string, Perfil[]> = { comercial: ["comercial"], patrimonio: ["administrativo"], futebol: [], administrativo: [] };
 export const elaboraTipo = (perfil: Perfil, modulo: string) =>
   perfil === "admin" || perfil === "presidencia" || perfil === "juridico" || (ELABORA[modulo] ?? []).includes(perfil);
 

@@ -18,6 +18,7 @@ export default async function Montagens() {
   return (
     <>
       <PageHead titulo="Montagem do elenco" kicker="Estimativa do custo mensal do elenco por posição" />
+      <div className="toolbar"><Link href="/processos?tipo=cenario">Planejar cenário</Link><Link href="/processos?tipo=proposta">Propostas e reservas</Link></div>
       <div className="grid grid-2" style={{ alignItems: "start" }}>
         <div className="stack">
           {ms.length ? ms.map((m) => (

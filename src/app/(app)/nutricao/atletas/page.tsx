@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,7 +18,7 @@ export default async function Atletas() {
     <>
       <PageHead titulo="Acompanhamento nutricional" kicker="Dados individuais: acesso só dos profissionais da nutrição e da saúde" />
       {l.length === 0 ? <Vazio titulo="Nenhum atleta no elenco" /> : (
-        <div className="card table-wrap"><table>
+        <div className="card table-wrap"><Acervo><table>
           <thead><tr><th>Atleta</th><th>Posição</th><th>Última avaliação</th><th className="num">Peso</th><th className="num">% gordura</th><th>Plano ativo</th><th>Alertas</th></tr></thead>
           <tbody>{l.map((a) => (
             <tr key={a.id} style={a.ativo ? undefined : { opacity: 0.55 }}>
@@ -27,7 +28,7 @@ export default async function Atletas() {
               <td>{a.hidratacao_alerta && <span className="badge badge-alerta">perda de peso &gt; 2% (7 dias)</span>} {a.dispensacoes_pendentes > 0 && <span className="badge badge-atencao">{a.dispensacoes_pendentes} suplemento(s) a entregar</span>}</td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></Acervo></div>
       )}
     </>
   );

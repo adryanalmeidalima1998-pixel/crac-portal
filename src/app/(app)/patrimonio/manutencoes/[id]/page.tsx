@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
@@ -120,7 +121,7 @@ export default async function Manutencao({ params, searchParams }: { params: Pro
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <div className="card-head"><h2>Origem do custo</h2><span className="card-note">requisição → pedido → recebimento → documento fiscal → título</span></div>
         {m.origem.length ? (
-          <table>
+          <Acervo><table>
             <thead><tr><th>Requisição</th><th>Pedido</th><th>Item</th><th className="num">Valor no pedido</th><th>Recebimento</th><th>Documento</th><th>Título</th></tr></thead>
             <tbody>{m.origem.map((o, n) => (
               <tr key={n}>
@@ -134,7 +135,7 @@ export default async function Manutencao({ params, searchParams }: { params: Pro
                   {o.titulo && o.titulo_valor ? <div className="small muted">{moeda(o.titulo_baixado ?? 0)} de {moeda(o.titulo_valor)} pago</div> : null}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></Acervo>
         ) : <p className="small muted">Ainda não há pedido de compra para as requisições desta ordem.</p>}
       </div>
 

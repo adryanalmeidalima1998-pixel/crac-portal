@@ -13,7 +13,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   const u = await usuarioAtual();
   if (!u) return new Response("Entre no portal.", { status: 401 });
   const r = await obterPedido(u, (await ctx.params).id);
-  if (!r) return new Response("Não encontrado.", { status: 404 });
+  if (!r||!["aprovado","enviado"].includes(r.status)) return new Response("Não encontrado.", { status: 404 });
   const doc = createElement(PedidoPdf, { p: r, gerado: geradoEm() }) as unknown as ReactElement<DocumentProps>;
   const buf = await renderToBuffer(doc);
   await registrar(u.id, "pedido.pdf", r.numero);

@@ -17,6 +17,7 @@ async function atletaDo(data) {
   return atletaPeloNome(null, data.jogador)
 }
 
+import {permiteDm} from "@/server/saude/fisio"
 async function PUT_(request, context) {
   try {
     const { id: rawId } = await context.params
@@ -26,6 +27,7 @@ async function PUT_(request, context) {
 
     if (type === 'log') {
       const atletaLog = await atletaDo(data)
+    if(!await permiteDm(type,id,atletaLog??null))return new NextResponse(null,{status:403})
       const result = await sql`
         UPDATE dm_logs SET
           atleta_id      = ${atletaLog},
@@ -48,6 +50,7 @@ async function PUT_(request, context) {
     }
 
     const atleta = await atletaDo(data)
+    if(!await permiteDm(type,id,atleta??null))return new NextResponse(null,{status:403})
     const antes = (await sql`SELECT atleta_id FROM dm_cases WHERE id = ${id}`).rows[0]
     const result = await sql`
       UPDATE dm_cases SET
@@ -94,6 +97,7 @@ async function DELETE_(request, context) {
     const id   = parseInt(rawId)
     const { searchParams } = new URL(request.url)
     const type = searchParams.get('type') || 'case'
+    if(!await permiteDm(type,id))return new NextResponse(null,{status:403})
 
     if (type === 'log') {
       await sql`DELETE FROM dm_logs WHERE id = ${id}`

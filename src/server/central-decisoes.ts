@@ -30,6 +30,14 @@ export async function filaDecisoes(u: Usuario) {
        AND NOT EXISTS (SELECT 1 FROM est_inventario_itens i WHERE i.inventario_id=v.id AND i.contado_por=$2) GROUP BY v.id,l.nome,e.nome_curto,u.nome`,[ents,u.id]).then(xs=>xs.map((v):ItemDecisao=>({tipo:"inventario",id:v.id,numero:v.numero,titulo:v.local,detalhe:v.divergentes+" divergência(s) · valor líquido estimado",responsavel:v.enviado??"Não informado",entidade:v.entidade,valor:v.valor,prazo:null,prioridade:"normal",href:"/estoque/gestao?inventario="+v.id}))),
     pendenciasConfiguracao().then(xs=>xs.map((p):ItemDecisao=>({tipo:"configuracao",id:p.chave,numero:"Definição",titulo:p.titulo,detalhe:p.descricao,responsavel:p.responsavel,entidade:"Portal",valor:null,prazo:p.prazo,prioridade:"normal",href:"/configuracoes"}))),
   ]);
+  const detalhes=await query(`SELECT p.id,p.excecao,p.cotacao_justificativa,(SELECT count(*) FROM fin_dossie WHERE pedido_id=p.id) arquivos,
+  (SELECT string_agg(DISTINCT f.nome,', ') FROM fin_fonte_rateios r JOIN fin_fontes f ON f.id=r.fonte_id WHERE pedido_id=p.id) fontes,
+  (SELECT string_agg(a.nome||' R$ '||q.valor_total||' / '||q.prazo_entrega_dias||'d',' · ' ORDER BY q.valor_total) FROM cmp_cotacoes q JOIN parceiros a ON a.id=q.fornecedor_id WHERE pedido_id=p.id) opcoes
+  FROM cmp_pedidos p WHERE p.entidade_id=ANY($1::uuid[]) AND status='aguardando_aprovacao'`,[ents])
+  for(const fila of fontes)if(fila.status==="fulfilled")for(const it of fila.value)if(it.tipo==="pedido"){
+    const d=detalhes.find(x=>x.id===it.id)
+    if(d){it.detalhe=[it.detalhe,d.fontes??"Sem fonte vinculada",d.arquivos+" anexos",d.opcoes,d.cotacao_justificativa,d.excecao&&"Exceção para assinatura · "+d.excecao.motivo].filter(Boolean).join(" · ");it.href+="#propostas"}
+  }
   const tipos: TipoDecisao[]=["requisicao","pedido","contrato","inventario","configuracao"];
   return { itens: fontes.flatMap(s=>s.status==="fulfilled"?s.value:[]).sort((a,b)=>({urgente:0,alta:1,normal:2,baixa:3}[a.prioridade]??2)-({urgente:0,alta:1,normal:2,baixa:3}[b.prioridade]??2)||(a.prazo??"9999").localeCompare(b.prazo??"9999")),
     falhas:tipos.filter((_,i)=>fontes[i].status==="rejected") };

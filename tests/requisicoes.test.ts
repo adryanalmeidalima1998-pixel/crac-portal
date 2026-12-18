@@ -4,7 +4,7 @@ import { modulosDo } from "@/lib/modulos";
 import { permite } from "@/lib/permissoes";
 
 const alc = (p: Partial<Alcada>): Alcada => ({ perfil: null, usuario_id: null, valor_maximo: null, centro_custo_id: null, ativo: true, ...p });
-const ALCADAS = [alc({ perfil: "executivo", valor_maximo: 10000 }), alc({ perfil: "presidencia" }), alc({ usuario_id: "u-dm", valor_maximo: 500, centro_custo_id: "cc-sau" })];
+const ALCADAS = [alc({ perfil: "administrativo", valor_maximo: 10000 }), alc({ perfil: "presidencia" }), alc({ usuario_id: "u-dm", valor_maximo: 500, centro_custo_id: "cc-sau" })];
 
 describe("divisão estoque x compra", () => {
   it("usa o disponível e compra só o que falta", () => {
@@ -25,7 +25,7 @@ describe("divisão estoque x compra", () => {
 });
 
 describe("alçadas e quem decide", () => {
-  const exec = { id: "u-exec", perfil: "executivo" };
+  const exec = { id: "u-exec", perfil: "administrativo" };
   const pres = { id: "u-pres", perfil: "presidencia" };
   const saude = { id: "u-dm", perfil: "saude" };
   const req = (p: Partial<Parameters<typeof podeExecutar>[2]> = {}) => ({ status: "aguardando_aprovacao" as const, solicitante_id: "u-sol", valor: 2000, centros: ["cc-fut"], ...p });

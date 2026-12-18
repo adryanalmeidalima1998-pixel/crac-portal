@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { datasetPlayers, listDatasets, scoutContext } from "@/scouting/queries";
 import { TACTICAL_PROFILES, rankTacticalProfile } from "@/scouting/tactical-profiles";
@@ -62,7 +63,7 @@ export default async function RankingPerfis({ searchParams }: { searchParams: Pr
           </details>
         </section>
         {rows.length ? <section className="card table-wrap sc-table">
-          <table>
+          <Acervo matriz><table>
             <thead><tr><th>Posição</th><th>Atleta</th><th>Idade</th><th>Min</th><th>Nota do perfil</th><th>Percentil</th><th>Cobertura</th><th /></tr></thead>
             <tbody>{rows.slice((page - 1) * 100, page * 100).map((p) => <tr key={p.id}>
               <td>{p.rank}º</td><td><PlayerLink id={p.id} name={p.name} sub={`${p.team} · ${p.positions}`} /></td>
@@ -71,7 +72,7 @@ export default async function RankingPerfis({ searchParams }: { searchParams: Pr
               <td>{Math.round(p.coverage * 100)}%</td>
               <td><Link href={`/scouting/atleta/${p.id}#comparacao`}>Comparar</Link></td>
             </tr>)}</tbody>
-          </table>
+          </table></Acervo>
           {totalPages > 1 && <nav className="toolbar" aria-label="Páginas do ranking" style={{ marginTop: 10 }}>
             {page > 1 && <Link href={href(page - 1)} className="btn btn-ghost">Anterior</Link>}
             <span className="small">Página {page} de {totalPages}</span>

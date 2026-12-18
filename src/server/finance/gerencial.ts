@@ -33,7 +33,7 @@ export async function movimentos(f: { entidade?: string | null } = {}): Promise<
               GREATEST(0, p.total - COALESCE((SELECT SUM(df.valor_total) FROM fin_documentos_fiscais df
                 WHERE df.id IN (SELECT r.documento_fiscal_id FROM cmp_recebimentos r WHERE r.pedido_id = p.id AND r.status = 'confirmado')), 0))::float residual
        FROM cmp_pedidos p JOIN parceiros pa ON pa.id = p.fornecedor_id
-       WHERE p.status IN ('aprovado', 'enviado') AND p.status_recebimento <> 'recebido'`),
+       WHERE p.status IN ('aprovado', 'enviado') AND p.status_recebimento <> 'recebido' AND NOT EXISTS(SELECT 1 FROM fin_adiantamentos a JOIN fin_titulos t ON t.id=a.titulo_id WHERE a.pedido_id=p.id AND t.cancelado_em IS NULL)`),
     // Nota recebida, título ainda não gerado (pendente). "Dispensado" não é obrigação financeira.
     query<{ id: string; numero: string; entidade_id: string; data_emissao: string; valor: number; pedido_id: string | null; fornecedor: string }>(
       `SELECT df.id, df.numero, df.entidade_id, df.data_emissao::text data_emissao, df.valor_total::float valor, COALESCE(pa.nome_fantasia, pa.nome) fornecedor,
@@ -46,13 +46,13 @@ export async function movimentos(f: { entidade?: string | null } = {}): Promise<
       `SELECT t.id titulo_id, t.numero, t.tipo, t.entidade_id, t.centro_custo_id, t.natureza_id, (CASE WHEN t.origem_tipo IN ('contrato', 'patrocinio') THEN date_trunc('month', p.vencimento)::date ELSE t.competencia END)::text competencia, t.descricao,
               p.numero parcela, p.vencimento::text vencimento,
               (p.valor - COALESCE((SELECT SUM(b.valor) FROM fin_baixas b WHERE b.parcela_id = p.id AND b.estornada_em IS NULL), 0))::float saldo,
-              CASE WHEN t.origem_tipo = 'documento_fiscal' THEN (SELECT r.pedido_id::text FROM cmp_recebimentos r WHERE r.documento_fiscal_id::text = t.origem_id AND r.status = 'confirmado' ORDER BY r.criado_em LIMIT 1) END pedido_id
+              CASE WHEN t.origem_tipo='pedido_compra' THEN t.origem_id WHEN t.origem_tipo = 'documento_fiscal' THEN (SELECT r.pedido_id::text FROM cmp_recebimentos r WHERE r.documento_fiscal_id::text=split_part(t.origem_id,'#',1) AND r.status = 'confirmado' ORDER BY r.criado_em LIMIT 1) END pedido_id
        FROM fin_parcelas p JOIN fin_titulos t ON t.id = p.titulo_id WHERE t.cancelado_em IS NULL`),
     query<{ baixa_id: string; titulo_id: string; numero: string; tipo: "pagar" | "receber"; entidade_id: string; centro_custo_id: string; natureza_id: string; competencia: string;
       descricao: string; parcela: number; data_baixa: string; caixa: number; pedido_id: string | null }>(
       `SELECT b.id baixa_id, t.id titulo_id, t.numero, t.tipo, t.entidade_id, t.centro_custo_id, t.natureza_id, (CASE WHEN t.origem_tipo IN ('contrato', 'patrocinio') THEN date_trunc('month', p.vencimento)::date ELSE t.competencia END)::text competencia, t.descricao, p.numero parcela,
               b.data_baixa::text data_baixa, COALESCE(l.valor, b.valor + b.juros + b.multa - b.desconto)::float caixa,
-              CASE WHEN t.origem_tipo = 'documento_fiscal' THEN (SELECT r.pedido_id::text FROM cmp_recebimentos r WHERE r.documento_fiscal_id::text = t.origem_id AND r.status = 'confirmado' ORDER BY r.criado_em LIMIT 1) END pedido_id
+              CASE WHEN t.origem_tipo='pedido_compra' THEN t.origem_id WHEN t.origem_tipo = 'documento_fiscal' THEN (SELECT r.pedido_id::text FROM cmp_recebimentos r WHERE r.documento_fiscal_id::text=split_part(t.origem_id,'#',1) AND r.status = 'confirmado' ORDER BY r.criado_em LIMIT 1) END pedido_id
        FROM fin_baixas b JOIN fin_parcelas p ON p.id = b.parcela_id JOIN fin_titulos t ON t.id = p.titulo_id LEFT JOIN lancamentos l ON l.id = b.lancamento_id
        WHERE b.estornada_em IS NULL`),
     // Lançamentos da planilha ou manuais (não os gerados por baixa de título).

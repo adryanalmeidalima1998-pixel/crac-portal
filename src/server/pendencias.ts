@@ -1,3 +1,4 @@
+import {alertasProcessos} from "./governanca/alertas"
 import "server-only";
 import { cache } from "react";
 import { query } from "./db";
@@ -206,11 +207,14 @@ export const minhasPendencias = cache(async (u: Usuario): Promise<Pendencia[]> =
     const n = (await query<{ n: number }>("SELECT count(*)::int n FROM fis_importacoes WHERE status = 'previa'").catch(() => [{ n: 0 }]))[0].n;
     if (n) out.push({ id: "fis-previas", modulo: "Fisiologia", nivel: "atencao", qtd: n, titulo: "Importações aguardando conferência", detalhe: `${n} prévia(s) de GPS ou bem-estar`, href: "/fisiologia" });
   }
+  const avisos=await query(`SELECT DISTINCT ON(a.pedido_id) a.id,a.pedido_id,a.texto FROM cmp_avisos a JOIN cmp_pedidos p ON p.id=a.pedido_id WHERE destinatario=$1 AND p.entidade_id=ANY($2::uuid[]) AND a.criado_em>now()-interval '7 days' ORDER BY a.pedido_id,a.id DESC`,[u.id,await idsEntidades(u)])
+  for(const a of avisos)out.push({id:"aviso-"+a.id,titulo:"Andamento da compra",detalhe:a.texto,href:"/compras/pedidos/"+a.pedido_id,nivel:"info",qtd:1,modulo:"Compras"})
   if (permite(u.perfil, "cfg.config", "pendencias")) {
     for (const p of await pendenciasConfiguracao())
       out.push({ id: `cfg-${p.chave}`, modulo: "Configurações", nivel: "info", qtd: 1, titulo: p.titulo, detalhe: p.descricao,
         href: "/configuracoes" });
   }
+  out.push(...await alertasProcessos(u));
   out.push(...await alertasOperacao(u).catch(() => []));
   if(podeRH(u.perfil)){const r=await resumoRH(u).catch(()=>null);if(r?.docs_vencidos)out.push({id:"rh-doc-vencidos",titulo:"Documentos de RH vencidos",detalhe:"Confira os documentos dos colaboradores ativos.",href:"/rh",modulo:"RH",nivel:"alerta",qtd:r.docs_vencidos});if(r?.docs_vencendo)out.push({id:"rh-doc-vencendo",titulo:"Documentos de RH próximos do vencimento",detalhe:"Providencie renovação.",href:"/rh",modulo:"RH",nivel:"atencao",qtd:r.docs_vencendo});}
   if(podeComunicacao(u.perfil)){const r=await resumoComunicacao(u,await temporadaAtual()).catch(()=>[]);const n=r.find(x=>x.status==="revisao")?.n??0;if(n)out.push({id:"com-revisao",titulo:"Pautas aguardando revisão",detalhe:"Revise o calendário editorial.",href:"/comercial/comunicacao?status=revisao",modulo:"Comunicação",nivel:"atencao",qtd:n});}

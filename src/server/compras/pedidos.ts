@@ -1,4 +1,9 @@
+import {recalcularOrigem} from "./saldo-pedido"
 import "server-only";
+import {textoDDL} from "@/lib/ddl"
+import { randomUUID } from "node:crypto"
+import {conferirRegras,avisar} from "./politica"
+import { verificarCompra, ErroFornecedor } from "../fornecedores/regras";
 import { verificarPedidoFonte } from "../finance/fontes";
 import type { PoolClient } from "pg";
 import { z } from "zod";
@@ -6,13 +11,13 @@ import { one, query, transaction } from "../db";
 import type { Usuario } from "../auth";
 import { entidadesDoUsuario, idsEntidades } from "../entidades";
 import { proximoNumero } from "../numeracao";
-import { concluirSeAtendida } from "../estoque";
+
 import { alcadasAtivas, ErroCompras } from "./requisicoes";
 import { hojeBR } from "@/lib/periodo";
 import { permite } from "@/lib/permissoes";
 import {
-  apurarPedido, ATIVOS, COMPROMETIDOS, conferirCotacoes, conferirDireto, conferirSaldo, podeExecutarPedido, proximaAcaoPedido, reais,
-  statusCompraItem, type AcaoPedido, type ParametrosCompra, type StatusPedido, type StatusRecebimento,
+  apurarPedido, ATIVOS, conferirSaldo, podeExecutarPedido, proximaAcaoPedido, reais,
+  type AcaoPedido, type ParametrosCompra, type StatusPedido, type StatusRecebimento,
 } from "@/lib/compras/pedidos";
 
 const podeComprar = (u: Usuario) => permite(u.perfil, "cmp.pedidos", "incluir");
@@ -23,7 +28,7 @@ export const parametrosCompra = async (c?: PoolClient): Promise<ParametrosCompra
   const sql = `SELECT cotacoes_minimas, cotacao_a_partir_de::float cotacao_a_partir_de, pedido_direto_permitido, pedido_direto_limite::float pedido_direto_limite
                FROM cmp_parametros WHERE id`;
   const r = c ? (await c.query<ParametrosCompra>(sql)).rows[0] : await one<ParametrosCompra>(sql);
-  return r ?? { cotacoes_minimas: 3, cotacao_a_partir_de: 1000, pedido_direto_permitido: false, pedido_direto_limite: 0 };
+  return r ?? { cotacoes_minimas: 2, cotacao_a_partir_de: 0, pedido_direto_permitido: false, pedido_direto_limite: 0 };
 };
 
 async function historico(c: PoolClient, u: Usuario, pedido: string, acao: string, de: string | null, para: string | null, motivo: string | null, detalhes: object = {}, chave: string | null = null) {
@@ -31,6 +36,7 @@ async function historico(c: PoolClient, u: Usuario, pedido: string, acao: string
     "INSERT INTO cmp_pedido_historico (pedido_id, acao, de_status, para_status, motivo, detalhes, chave, usuario_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)",
     [pedido, acao, de, para, motivo, JSON.stringify(detalhes), chave, u.id],
   );
+  if(para && para!==de)await avisar(c,pedido,para.replaceAll("_"," "))
   await c.query("INSERT INTO auditoria (usuario_id, acao, alvo, detalhes) VALUES ($1, $2, (SELECT numero FROM cmp_pedidos WHERE id = $3), $4)",
     [u.id, `pedido.${acao}`, pedido, JSON.stringify({ de, para, motivo, ...detalhes })]);
 }
@@ -117,32 +123,6 @@ async function conferirOrigem(c: PoolClient, entidade: string, itens: PedidoEntr
  * Situação de compra dos itens de requisição a partir dos pedidos, e da requisição: conclui quando
  * nada mais falta, reabre se um pedido comprometido foi cancelado.
  */
-async function recalcularOrigem(c: PoolClient, u: Usuario, reqItens: string[]) {
-  if (!reqItens.length) return;
-  const r = await c.query<{ id: string; requisicao_id: string; qtd_compra: number; ativos: number; comprometido: number }>(
-    `SELECT ri.id, ri.requisicao_id, ri.qtd_compra::float qtd_compra,
-            COALESCE(SUM(pi.quantidade) FILTER (WHERE p.status = ANY($2::text[])), 0)::float ativos,
-            COALESCE(SUM(pi.quantidade) FILTER (WHERE p.status = ANY($3::text[])), 0)::float comprometido
-     FROM cmp_requisicao_itens ri LEFT JOIN cmp_pedido_itens pi ON pi.requisicao_item_id = ri.id LEFT JOIN cmp_pedidos p ON p.id = pi.pedido_id
-     WHERE ri.id = ANY($1::uuid[]) GROUP BY ri.id`,
-    [reqItens, ATIVOS, COMPROMETIDOS],
-  );
-  for (const x of r.rows)
-    await c.query("UPDATE cmp_requisicao_itens SET status_compra = $2 WHERE id = $1", [x.id, statusCompraItem(x.qtd_compra, x.ativos, x.comprometido)]);
-  for (const req of new Set(r.rows.map((x) => x.requisicao_id))) {
-    const s = await c.query<{ status: string; pend: boolean }>(
-      `SELECT status, EXISTS (SELECT 1 FROM cmp_requisicao_itens WHERE requisicao_id = $1 AND qtd_compra > 0 AND status_compra IN ('pendente','em_cotacao')) pend
-       FROM cmp_requisicoes WHERE id = $1`, [req]);
-    if (s.rows[0]?.status === "concluida" && s.rows[0].pend) {
-      await c.query("UPDATE cmp_requisicoes SET status = 'aprovada', atualizado_em = now() WHERE id = $1", [req]);
-      await c.query("INSERT INTO cmp_requisicao_historico (requisicao_id, acao, de_status, para_status, motivo, usuario_id) VALUES ($1,'reabrir','concluida','aprovada',$2,$3)",
-        [req, "Pedido de compra cancelado: o item voltou para a fila de compras.", u.id]);
-    } else await concluirSeAtendida(c, u, req);
-  }
-}
-
-// ---------------------------------------------------------------- gravação
-
 async function gravarConteudo(c: PoolClient, u: Usuario, pedidoId: string | null, d: PedidoEntrada) {
   const ents = await idsEntidades(u);
   if (!ents.includes(d.entidade_id)) throw new ErroCompras("Entidade fora do seu acesso.");
@@ -159,6 +139,7 @@ async function gravarConteudo(c: PoolClient, u: Usuario, pedidoId: string | null
   const vinculados = d.itens.filter((i) => i.requisicao_item_id).length;
   if (vinculados && vinculados < d.itens.length)
     throw new ErroCompras("Um pedido é todo de requisição ou todo direto. Faça um pedido separado para os itens sem requisição.");
+  if(!vinculados) throw new ErroCompras("Inicie pelas necessidades de uma requisição aprovada. Pedido direto desativado.");
   const origem = vinculados ? "requisicao" : "direto";
   const catalogo = d.itens.map((i) => i.item_id).filter(Boolean) as string[];
   if (catalogo.length) {
@@ -172,7 +153,7 @@ async function gravarConteudo(c: PoolClient, u: Usuario, pedidoId: string | null
 
   let id = pedidoId;
   if (!id) {
-    const numero = await proximoNumero(c, "PC", hojeBR().a);
+    const numero = "MIN-"+randomUUID().slice(0,12);
     const r = await c.query<{ id: string }>(
       `INSERT INTO cmp_pedidos (numero, entidade_id, fornecedor_id, origem, condicao_pagamento, criado_por, chave_envio) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
       [numero, d.entidade_id, d.fornecedor_id, origem, d.condicao_pagamento, u.id, d.chave_envio],
@@ -207,10 +188,14 @@ async function gravarConteudo(c: PoolClient, u: Usuario, pedidoId: string | null
       `INSERT INTO cmp_cotacoes (pedido_id, fornecedor_id, valor_total, prazo_entrega_dias, condicao_pagamento, validade, observacao, escolhida) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
       [id, q.fornecedor_id, q.valor_total, q.prazo_entrega_dias, q.condicao_pagamento, q.validade, q.observacao, q.escolhida],
     );
+  await validarHabilitacao(c,id!);
   await recalcularOrigem(c, u, [...new Set([...antes, ...dadosOrigem.keys()])]);
   return { id: id!, total: a.total };
 }
 
+async function validarHabilitacao(c:PoolClient,id:string,autorizar=false){
+  try{await verificarCompra(c,id,autorizar)}catch(e){if(e instanceof ErroFornecedor)throw new ErroCompras(e.message);throw e}
+}
 const exigirCompras = (u: Usuario) => {
   if (!podeComprar(u)) throw new ErroCompras("Só a equipe de Compras monta pedidos.");
 };
@@ -263,26 +248,11 @@ export async function atualizarPedido(u: Usuario, id: string, d: PedidoEntrada) 
   exigirCompras(u);
   await transaction(async (c) => {
     const p = await checar(c, u, id, "editar");
+    if(p.entidade_id!==d.entidade_id) throw new ErroCompras("Preserve a entidade da minuta.");
+    await c.query("UPDATE cmp_pedidos SET excecao=NULL,regra=NULL WHERE id=$1",[id]);
     const g = await gravarConteudo(c, u, id, d);
     await historico(c, u, id, "editar", p.status, p.status, null, { total: reais(g.total) });
   });
-}
-
-/** Regras do clube na hora de pedir a aprovação: cotações e pedido direto. */
-async function conferirRegras(c: PoolClient, id: string) {
-  const p = (await c.query<{ origem: string; fornecedor_id: string; total_c: string; justificativa_direto: string | null; cotacao_justificativa: string | null }>(
-    "SELECT origem, fornecedor_id, round(total * 100)::bigint::text total_c, justificativa_direto, cotacao_justificativa FROM cmp_pedidos WHERE id = $1", [id])).rows[0];
-  const total = Number(p.total_c);
-  const par = await parametrosCompra(c);
-  if (p.origem === "direto") {
-    const e = conferirDireto(par, total, p.justificativa_direto);
-    if (e) throw new ErroCompras(e);
-  }
-  const cot = (await c.query<{ fornecedor_id: string; valor_total: number; escolhida: boolean }>(
-    "SELECT fornecedor_id, valor_total::float valor_total, escolhida FROM cmp_cotacoes WHERE pedido_id = $1", [id])).rows;
-  const e = conferirCotacoes(par, total, p.fornecedor_id, cot, p.cotacao_justificativa);
-  if (e) throw new ErroCompras(e);
-  if (total <= 0) throw new ErroCompras("O pedido está sem valor.");
 }
 
 export async function enviarParaAprovacao(u: Usuario, id: string) {
@@ -290,6 +260,7 @@ export async function enviarParaAprovacao(u: Usuario, id: string) {
   await transaction(async (c) => {
     const p = await checar(c, u, id, "enviar_aprovacao");
     await conferirRegras(c, id);
+    await validarHabilitacao(c,id);
     await c.query("UPDATE cmp_pedidos SET status='aguardando_aprovacao', enviado_para_aprovacao_em=now(), atualizado_em=now() WHERE id=$1", [id]);
     await historico(c, u, id, "enviar_aprovacao", p.status, "aguardando_aprovacao", null, { total: reais(p.total) });
   });
@@ -302,14 +273,16 @@ export async function aprovarPedido(u: Usuario, id: string, observacao: string |
     if (await jaConfirmado(c, chave)) return { repetido: true };
     const x = podeExecutarPedido("aprovar", u, p, await alcadasAtivas("pedido"), podeComprar(u));
     if (!x.ok) throw new ErroCompras(x.motivo);
-    await conferirRegras(c, id);
+    const snapshot=await conferirRegras(c,id,u);
+    await validarHabilitacao(c,id,true);
+    await c.query("UPDATE cmp_pedidos SET data_pedido=$2 WHERE id=$1",[id,hojeBR().iso]);
     await verificarPedidoFonte(c,id);
     const itens = (await c.query<{ requisicao_item_id: string | null; quantidade: number; descricao: string; unidade: string }>(
       "SELECT requisicao_item_id, quantidade::float quantidade, descricao, unidade FROM cmp_pedido_itens WHERE pedido_id = $1", [id])).rows;
     const ent = (await c.query<{ e: string }>("SELECT entidade_id e FROM cmp_pedidos WHERE id = $1", [id])).rows[0].e;
     await conferirOrigem(c, ent, itens.map((i) => ({ ...i, item_id: null, valor_unitario: 0, desconto: 0, rateio: [] })), id);
-    await c.query("UPDATE cmp_pedidos SET status='aprovado', aprovador_id=$2, decidido_em=now(), atualizado_em=now() WHERE id=$1", [id, u.id]);
-    await historico(c, u, id, "aprovar", p.status, "aprovado", observacao, { total: reais(p.total) }, chave);
+    await c.query("UPDATE cmp_pedidos SET numero=$3,data_pedido=$4,status='aprovado', aprovador_id=$2, decidido_em=now(), atualizado_em=now() WHERE id=$1", [id,u.id,await proximoNumero(c,'PC',hojeBR().a),hojeBR().iso]);
+    await historico(c, u, id, "aprovar", p.status, "aprovado", observacao, { ...snapshot,total: reais(p.total) }, chave);
     await recalcularOrigem(c, u, itens.map((i) => i.requisicao_item_id).filter(Boolean) as string[]);
     return { repetido: false };
   });
@@ -322,6 +295,7 @@ async function decidir(u: Usuario, id: string, acao: "devolver" | "recusar" | "c
   return transaction(async (c) => {
     const p = await travar(c, u, id);
     if (await jaConfirmado(c, chave)) return { repetido: true };
+    if(acao==="cancelar"&&(await c.query("SELECT 1 FROM fin_adiantamentos a JOIN fin_titulos t ON t.id=a.titulo_id WHERE a.pedido_id=$1 AND t.cancelado_em IS NULL",[id])).rowCount)throw new ErroCompras("Cancele o título do adiantamento antes do pedido.");
     const x = podeExecutarPedido(acao, u, p, await alcadasAtivas("pedido"), podeComprar(u));
     if (!x.ok) throw new ErroCompras(x.motivo);
     await c.query(
@@ -513,7 +487,8 @@ export async function opcoesPedido(u: Usuario) {
       "SELECT id, codigo, descricao, unidade, custo_referencia::float custo_referencia FROM est_itens WHERE ativo ORDER BY codigo"),
     parametrosCompra(),
   ]);
-  return { entidades: entidades.map((e) => ({ id: e.id, nome: e.nome_curto })), fornecedores, cotaveis: parceiros, centros, catalogo, parametros };
+  const regras=await query("SELECT entidade_id,natureza,dias,uteis,feriados,base,minimo::float de,maximo::float ate FROM cmp_politicas WHERE entidade_id=ANY($1::uuid[]) AND $2::date BETWEEN inicio AND fim",[entidades.map(e=>e.id),hojeBR().iso])
+  return { prazos:regras.map(r=>({entidade:r.entidade_id,natureza:r.natureza,valor:textoDDL(r as any),de:r.de,ate:r.ate})),entidades: entidades.map((e) => ({ id: e.id, nome: e.nome_curto })), fornecedores, cotaveis: parceiros, centros, catalogo, parametros };
 }
 
 /** Pedidos ligados a uma requisição (para a página da requisição). */
@@ -545,7 +520,7 @@ export async function salvarParametros(u: Usuario, d: ParametrosCompra & { natur
     await c.query(
       `UPDATE cmp_parametros SET cotacoes_minimas=$1, cotacao_a_partir_de=$2, pedido_direto_permitido=$3, pedido_direto_limite=$4, atualizado_em=now(), atualizado_por=$5,
          natureza_padrao_id=COALESCE($6, natureza_padrao_id) WHERE id`,
-      [d.cotacoes_minimas, d.cotacao_a_partir_de, d.pedido_direto_permitido, d.pedido_direto_limite, u.id, d.natureza_padrao_id ?? null]);
+      [2, 0, false, null, u.id, d.natureza_padrao_id ?? null]);
     if (d.natureza_padrao_id) {
       const ok = await c.query("SELECT 1 FROM categorias WHERE id = $1 AND tipo = 'despesa' AND ativo", [d.natureza_padrao_id]);
       if (!ok.rowCount) throw new ErroCompras("A natureza padrão precisa ser uma despesa ativa.");

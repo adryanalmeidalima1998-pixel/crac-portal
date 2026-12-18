@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Kpi, PageHead, Vazio } from "@/components/ui";
@@ -39,6 +40,7 @@ export async function TitulosLista({ tipo, sp }: { tipo: TipoTitulo; sp: Record<
     const s = p.toString();
     return s ? `?${s}` : "";
   };
+  const contar = (n:number)=>n===1?"1 título":n+" títulos";
   const totalLista = linhas.reduce((a, t) => a + t.valor_total, 0);
   const saldoLista = linhas.reduce((a, t) => a + t.saldo, 0);
   return (
@@ -48,11 +50,11 @@ export async function TitulosLista({ tipo, sp }: { tipo: TipoTitulo; sp: Record<
       </PageHead>
       <AvisoGravacao />
       <div className="grid grid-4" style={{ marginBottom: 14 }}>
-        <Kpi label="Em aberto" valor={moeda(soma((t) => t.situacao === "aberto"))} foot={`${qtd((t) => t.situacao === "aberto")} título(s)`} />
+        <Kpi label="Em aberto" valor={moeda(soma((t) => t.situacao === "aberto"))} foot={`${contar(qtd((t) => t.situacao === "aberto"))}`} />
         <Kpi label="Vencido" valor={<span className={soma((t) => t.vencida || t.situacao === "vencido") ? "neg" : undefined}>{moeda(soma((t) => t.vencida || t.situacao === "vencido"))}</span>}
-          foot={`${qtd((t) => t.vencida || t.situacao === "vencido")} título(s)`} cor="#b42318" />
-        <Kpi label="Pago parcialmente" valor={moeda(soma((t) => t.situacao === "parcial"))} foot={`saldo de ${qtd((t) => t.situacao === "parcial")} título(s)`} cor="#986400" />
-        <Kpi label={pagar ? "Quitados" : "Recebidos"} valor={qtd((t) => t.situacao === "quitado")} foot="título(s)" cor="#147d53" />
+          foot={`${contar(qtd((t) => t.vencida || t.situacao === "vencido"))}`} cor="#b42318" />
+        <Kpi label="Pago parcialmente" valor={moeda(soma((t) => t.situacao === "parcial"))} foot={`saldo de ${contar(qtd((t) => t.situacao === "parcial"))}`} cor="#986400" />
+        <Kpi label={pagar ? "Quitados" : "Recebidos"} valor={qtd((t) => t.situacao === "quitado")} foot="Liquidação completa" cor="#147d53" />
       </div>
 
       <div className="card no-print" style={{ marginBottom: 14, padding: 12 }}>
@@ -64,13 +66,14 @@ export async function TitulosLista({ tipo, sp }: { tipo: TipoTitulo; sp: Record<
         </div>
         <form className="toolbar" action={base}>
           {sp.situacao && <input type="hidden" name="situacao" value={sp.situacao} />}
-          <input name="q" placeholder="Nº, descrição, documento ou parceiro" defaultValue={sp.q ?? ""} style={{ minWidth: 220 }} aria-label="Buscar" />
+          <input name="q" placeholder="Número, descrição, documento ou parceiro" defaultValue={sp.q ?? ""} style={{ minWidth: 220 }} aria-label="Buscar" />
           {entidades.length > 1 && (
             <select name="entidade" defaultValue={sp.entidade ?? ""} aria-label="Entidade">
               <option value="">Todas as entidades</option>
               {entidades.map((e) => <option key={e.id} value={e.id}>{e.nome_curto}</option>)}
             </select>
           )}
+          <details className="filtros-extras" open={!!(sp.natureza||sp.centro||sp.vencDe||sp.vencAte||sp.compDe||sp.compAte)}><summary>Mais filtros</summary><div>
           <select name="natureza" defaultValue={sp.natureza ?? ""} aria-label="Natureza">
             <option value="">Todas as naturezas</option>
             {naturezas.filter((n) => n.tipo === (pagar ? "despesa" : "receita")).map((n) => <option key={n.id} value={n.id}>{n.nome}</option>)}
@@ -83,6 +86,7 @@ export async function TitulosLista({ tipo, sp }: { tipo: TipoTitulo; sp: Record<
           <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>a<input type="month" name="compAte" defaultValue={sp.compAte ?? ""} aria-label="Competência até" /></label>
           <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>Vencimento<input type="date" name="vencDe" defaultValue={sp.vencDe ?? ""} aria-label="Vencimento de" /></label>
           <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>a<input type="date" name="vencAte" defaultValue={sp.vencAte ?? ""} aria-label="Vencimento até" /></label>
+          </div></details>
           <button className="btn btn-dark btn-sm">Filtrar</button>
           <Link className="btn btn-ghost btn-sm" href={base}>Limpar</Link>
         </form>
@@ -95,13 +99,13 @@ export async function TitulosLista({ tipo, sp }: { tipo: TipoTitulo; sp: Record<
         </Vazio>
       ) : (
         <div className="card table-wrap">
-          <table>
+          <Acervo nome="títulos" buscaExterna><table className="titulos-financeiros">
             <thead>
               <tr><th>Nº</th><th>Parceiro / descrição</th><th>Entidade</th><th>Natureza · centro</th><th>Competência</th><th>Próx. vencimento</th><th>Situação</th><th className="num">Valor</th><th className="num">Saldo</th></tr>
             </thead>
             <tbody>
               {linhas.map((t) => (
-                <tr key={t.id}>
+                <tr key={t.id} data-vencido={t.vencida||t.situacao==="vencido"}>
                   <td style={{ whiteSpace: "nowrap" }}><Link href={`/financeiro/titulos/${t.id}`}><strong>{t.numero}</strong></Link></td>
                   <td className="ellipsis">
                     <Link href={`/financeiro/titulos/${t.id}`}>{t.parceiro}</Link>
@@ -118,9 +122,9 @@ export async function TitulosLista({ tipo, sp }: { tipo: TipoTitulo; sp: Record<
               ))}
             </tbody>
             <tfoot>
-              <tr><td colSpan={7}><strong>{linhas.length} título(s)</strong></td><td className="num"><strong>{moeda(totalLista)}</strong></td><td className="num"><strong>{moeda(saldoLista)}</strong></td></tr>
+              <tr><td colSpan={7}><strong>{contar(linhas.length)}</strong></td><td className="num"><strong>{moeda(totalLista)}</strong></td><td className="num"><strong>{moeda(saldoLista)}</strong></td></tr>
             </tfoot>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

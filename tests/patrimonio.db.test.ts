@@ -1,3 +1,6 @@
+import {delegadoTeste} from "./compra-fixture";
+import {pagarTeste} from "./tesouraria-fixture"
+import * as fix from "./compra-fixture"
 /**
  * Etapa 7 com banco real (TEST_DATABASE_URL): CRAC Propriedades. Locação a receber (clube locador) e a pagar
  * (clube locatário) ligadas ao contrato do Jurídico e ao título do Financeiro, manutenção vinculada a uma
@@ -50,7 +53,7 @@ describe.skipIf(!URL)("CRAC Propriedades no banco", () => {
     u.jur = await mk("juridico", "Advogada");
     u.pres = await mk("presidencia", "Presidente");
     u.fin = await mk("financeiro", "Financeiro");
-    u.exec = await mk("executivo", "Executivo");
+    u.delegado = await delegadoTeste(await mk("administrativo", "Delegado de compras"));
     u.comp = await mk("compras", "Comprador");
     u.com = await mk("comercial", "Comercial");
     cc = (await db.one<{ id: string }>("SELECT id FROM centros_custo WHERE codigo = 'FUT'"))!.id;
@@ -174,7 +177,7 @@ describe.skipIf(!URL)("CRAC Propriedades no banco", () => {
       itens: [{ item_id: null, descricao: "Troca do compressor (serviço)", unidade: "sv", quantidade: 4, valor_unitario_estimado: 250, centro_custo_id: cc,
         justificativa: null, data_necessidade: null, usar_estoque: false, local_atendimento_id: null }],
     }, true, om);
-    await rq.aprovarRequisicao(u.exec, req, null);
+    await rq.aprovarRequisicao(u.delegado, req, null);
     let m = (await mn.obterManutencao(u.adm, om))!;
     expect(m.situacao).toBe("aguardando_compra");
     expect(m.requisicoes.map((r) => r.id)).toEqual([req]);
@@ -183,12 +186,12 @@ describe.skipIf(!URL)("CRAC Propriedades no banco", () => {
     await expect(mn.vincularRequisicao(u.adm, om2, req)).rejects.toThrow(/outra ordem/);
 
     const ri = (await db.one<{ id: string }>("SELECT id FROM cmp_requisicao_itens WHERE requisicao_id = $1", [req]))!.id;
-    pedido = (await pd.criarPedido(u.comp, pd.PedidoEntrada.parse({
+    pedido = await fix.minuta(u.comp,u.delegado,pd.PedidoEntrada.parse({
       entidade_id: ent, fornecedor_id: fornecedor, condicao_pagamento: "30 dias", frete: 0, desconto_geral: 0, natureza: "servico", cotacoes: [], chave_envio: randomUUID(),
       itens: [{ requisicao_item_id: ri, descricao: "Troca do compressor", unidade: "sv", quantidade: 4, valor_unitario: 300, desconto: 0, rateio: [{ centro_custo_id: cc, percentual: 100 }] }],
-    }), true)).id;
-    await pd.aprovarPedido(u.exec, pedido, null, randomUUID());
-    await pd.marcarEnvio(u.comp, pedido, { meio: "email", destinatario: null, observacao: null, chave: randomUUID() });
+    }));
+    await pd.aprovarPedido(u.delegado, pedido, null, randomUUID());
+    await fix.enviar(pedido,u.comp);
     pedidoItem = (await db.one<{ id: string }>("SELECT id FROM cmp_pedido_itens WHERE pedido_id = $1", [pedido]))!.id;
     m = (await mn.obterManutencao(u.adm, om))!;
     expect(m.custo).toMatchObject({ previsto: 1000, comprometido: 1200, efetivo: 0, pago: 0 });
@@ -196,23 +199,23 @@ describe.skipIf(!URL)("CRAC Propriedades no banco", () => {
     // Aceite parcial (1 de 4) com a nota: o efetivo vem do recebido, não do pedido.
     const NF = String(200000 + Math.floor(Math.random() * 700000));
     const r1 = await rc.registrarRecebimento(u.comp, rc.RecebimentoEntrada.parse({
-      pedido_id: pedido, data_recebimento: dia(0), chave_envio: randomUUID(), documento: { tipo: "nfse", numero: NF, data_emissao: dia(0), valor_total: 1200 },
+      pedido_id: pedido, data_recebimento: dia(0), chave_envio: randomUUID(), documento: { tipo: "nfse",municipio:"Catalão", numero: NF, data_emissao: dia(0), valor_total: 1200 },
       itens: [{ pedido_item_id: pedidoItem, quantidade: 1 }], parcelas: [{ vencimento: dia(30), valor: 1200 }],
     }));
-    expect(r1.titulo_situacao).toBe("gerado");
+    expect(r1.titulo_situacao).toBe("pendente");
     m = (await mn.obterManutencao(u.adm, om))!;
-    expect(m.custo).toMatchObject({ comprometido: 1200, efetivo: 300, pago: 0, sem_titulo: 0 });
+    expect(m.custo).toMatchObject({ comprometido: 1200, efetivo: 300, pago: 0, sem_titulo: 300 });
     expect(m.origem[0]).toMatchObject({ pedido: expect.stringMatching(/^PC-/), recebimento: r1.numero, documento: `NFSE ${NF}`, titulo: r1.titulo });
     // Com compra em andamento a ordem não é cancelada.
     await expect(mn.mudarSituacao(u.adm, om, "cancelada", { motivo: "Freezer será trocado" })).rejects.toThrow(/compra em andamento/);
 
     // Resto do serviço aceito; financeiro paga metade do título.
     await rc.registrarRecebimento(u.comp, rc.RecebimentoEntrada.parse({
-      pedido_id: pedido, data_recebimento: dia(0), chave_envio: randomUUID(), documento: { tipo: "nfse", numero: NF, data_emissao: dia(0), valor_total: 1200 },
+      pedido_id: pedido, data_recebimento: dia(0), chave_envio: randomUUID(), documento: { tipo: "nfse",municipio:"Catalão", numero: NF, data_emissao: dia(0), valor_total: 1200 },
       itens: [{ pedido_item_id: pedidoItem, quantidade: 3 }],
     }));
-    const parcela = (await db.one<{ id: string }>("SELECT p.id FROM fin_parcelas p JOIN fin_titulos t ON t.id = p.titulo_id WHERE t.numero = $1", [r1.titulo]))!.id;
-    await fin.baixarParcela(u.fin, fin.NovaBaixa.parse({ parcela_id: parcela, data_baixa: dia(0), valor: 600, chave_envio: randomUUID() }));
+    const tituloId=await fix.revisar(r1.id,u.fin);const parcela=(await db.one("SELECT id FROM fin_parcelas WHERE titulo_id=$1",[tituloId]))!.id;
+    await pagarTeste(u.fin, fin.NovaBaixa.parse({ ...await fix.prova(tituloId,u.fin),parcela_id: parcela, data_baixa: dia(0), valor: 600, chave_envio: randomUUID() }));
     m = (await mn.obterManutencao(u.adm, om))!;
     expect(m.custo).toMatchObject({ previsto: 1000, comprometido: 1200, efetivo: 1200, pago: 600, desvio: 200, desvio_pct: 20 });
     // Requisição com pedido não é desvinculada (o custo é desta ordem).

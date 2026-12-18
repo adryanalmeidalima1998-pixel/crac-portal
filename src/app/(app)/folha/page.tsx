@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { podeLegado } from "@/server/finance/escopo-legado";
 import { redirect as redirecionarLegado } from "next/navigation";
 import { SeletorTemporada } from "@/components/temporada-financeira";
@@ -188,7 +189,7 @@ function TabelaGrupo({ grupo, itens, competencia, editavel }: { grupo: string; i
         </span>
       </div>
       {!itens.length ? <p className="muted small">Nenhuma linha neste grupo.</p> : (
-      <table>
+      <Acervo><table>
         <thead>
           <tr>
             <th>{elenco ? "Posição" : grupo === "Outras despesas" ? "Despesa" : "Função"}</th>
@@ -239,7 +240,7 @@ function TabelaGrupo({ grupo, itens, competencia, editavel }: { grupo: string; i
             {editavel && <td />}
           </tr>
         </tfoot>
-      </table>
+      </table></Acervo>
       )}
     </div>
   );

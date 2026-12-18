@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -37,14 +38,14 @@ export async function CollectionsPage({ kind, sp }: { kind: CollectionKind; sp: 
         <section className="card no-print">
           <h2>{shadow ? "Seus times" : "Suas listas"}</h2>
           {collections.length ? <div className="table-wrap">
-            <table><thead><tr><th>Nome</th>{shadow && <th>Formação</th>}<th className="num">Atletas</th><th>Atualizado</th></tr></thead>
+            <Acervo><table><thead><tr><th>Nome</th>{shadow && <th>Formação</th>}<th className="num">Atletas</th><th>Atualizado</th></tr></thead>
               <tbody>{collections.map((c) => (
                 <tr key={c.id} className={selected?.collection.id === c.id ? "sc-current" : undefined}>
                   <td><Link href={href(c.id)}><b>{c.name}</b></Link></td>
                   {shadow && <td>{c.formation}</td>}<td className="num">{c.athleteCount}</td><td>{c.updatedAt.toLocaleDateString("pt-BR")}</td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></Acervo>
           </div> : <p className="small muted">{shadow ? "Nenhum time criado." : "Nenhuma lista criada."}</p>}
           {canWrite && <details open={!collections.length} style={{ marginTop: 12 }}>
             <summary>{shadow ? "Criar time" : "Criar lista"}</summary>

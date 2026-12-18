@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { podeLegado } from "@/server/finance/escopo-legado";
 import { redirect as redirecionarLegado } from "next/navigation";
 import { SeletorTemporada } from "@/components/temporada-financeira";
@@ -113,7 +114,7 @@ export default async function Indicadores({ searchParams }: { searchParams: SP }
       {acoes.length > 0 && (
         <div className="card table-wrap">
           <div className="card-head"><h2>O que pede ação</h2><Link className="small" href={`/folha?mes=${m.competencia}`}>Abrir a folha do mês</Link></div>
-          <table>
+          <Acervo matriz><table>
             <thead><tr><th>Tipo</th><th>Grupo</th><th>Quem</th><th>Anotação</th></tr></thead>
             <tbody>
               {acoes.map((p, i) => (
@@ -125,7 +126,7 @@ export default async function Indicadores({ searchParams }: { searchParams: SP }
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

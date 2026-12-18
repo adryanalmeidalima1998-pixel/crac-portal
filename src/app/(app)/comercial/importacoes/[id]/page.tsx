@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
@@ -36,7 +37,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
         ))}
       </div>
       <div className="card table-wrap">
-        <table>
+        <Acervo><table>
           <thead><tr><th>Aba · linha</th><th>Resultado</th><th>Oportunidade</th><th>Detalhe</th><th>Linha original</th></tr></thead>
           <tbody>
             {l.resultado.map((r) => (
@@ -54,7 +55,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></Acervo>
       </div>
     </>
   );

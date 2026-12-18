@@ -2,24 +2,33 @@ import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth-forms";
 import { InstalarNoLogin } from "@/components/instalar-app";
 import { usuarioAtual } from "@/server/auth";
-
+import { ArrowUpRight } from "lucide-react";
 export const metadata = { title: "Entrar" };
-
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ erro?: string }>;
+}) {
   if (await usuarioAtual()) redirect("/");
   const { erro } = await searchParams;
   return (
-    <main className="auth">
-      <div className="auth-card">
-        <div className="auth-head">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/crac-escudo-256.png" alt="Escudo do CRAC" />
-          <h1>Portal de Gestão</h1>
-          <p className="muted small">Clube Recreativo e Atlético Catalano</p>
+    <main className="entrada">
+      <section>
+        <div>
+          <img
+            src="/brand/crac-escudo-256.png"
+            alt="Escudo do CRAC"
+            className="marca-acesso"
+          />
+          <h1>Portal de gestão</h1>
+          <p>Entre com sua conta do clube.</p>
+          <LoginForm erro={erro} />
+          <InstalarNoLogin />
+          <a href="/forneca">
+            Forneça para o CRAC <ArrowUpRight size={16} />
+          </a>
         </div>
-        <LoginForm erro={erro} />
-        <InstalarNoLogin />
-      </div>
+      </section>
     </main>
   );
 }

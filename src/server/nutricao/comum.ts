@@ -43,14 +43,14 @@ export async function parametros(): Promise<Parametros> {
 }
 
 /** Saldo (físico, reservado, disponível) de itens em locais, sem trava (consulta). */
-export async function saldos(itens: string[], locais: string[]) {
+export async function saldos(itens: string[], locais: string[], dia?:string) {
   if (!itens.length || !locais.length) return new Map<string, { fisico: number; disponivel: number }>();
   const r = await query<{ item_id: string; local_id: string; fisico: number; disponivel: number }>(
     `WITH m AS (SELECT item_id, local_id, SUM(CASE WHEN tipo IN ('entrada','ajuste_entrada') THEN quantidade ELSE -quantidade END) f
-                FROM est_movimentos WHERE item_id = ANY($1::uuid[]) AND local_id = ANY($2::uuid[]) GROUP BY 1, 2),
+                FROM est_movimentos WHERE item_id = ANY($1::uuid[]) AND local_id = ANY($2::uuid[]) AND (validade IS NULL OR validade>=coalesce($3::date,current_date)) GROUP BY 1, 2),
           r AS (SELECT item_id, local_id, SUM(quantidade) q FROM est_reservas WHERE status = 'ativa' AND item_id = ANY($1::uuid[]) AND local_id = ANY($2::uuid[]) GROUP BY 1, 2)
      SELECT COALESCE(m.item_id, r.item_id) item_id, COALESCE(m.local_id, r.local_id) local_id, COALESCE(m.f, 0)::float fisico, (COALESCE(m.f, 0) - COALESCE(r.q, 0))::float disponivel
-     FROM m FULL JOIN r ON r.item_id = m.item_id AND r.local_id = m.local_id`, [itens, locais]);
+     FROM m FULL JOIN r ON r.item_id = m.item_id AND r.local_id = m.local_id`, [itens, locais,dia??null]);
   return new Map(r.map((x) => [`${x.item_id}:${x.local_id}`, { fisico: x.fisico, disponivel: x.disponivel }]));
 }
 

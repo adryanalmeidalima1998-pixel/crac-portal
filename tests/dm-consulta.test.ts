@@ -17,31 +17,31 @@ import { rotaSaude } from "@/server/saude/sql";
 
 const perfil = (perfil: Perfil) => ({ id: "teste", email: "teste@example.org", nome: "Teste", perfil, trocar_senha: false });
 
-describe("DM em modo de consulta para Executivo e Presidência", () => {
-  it.each(["executivo","presidencia"] as const)("abre o Departamento médico de %s sem edição", (p) => {
-    expect(podeArea(p, "dm")).toBe(true);
+describe("DM restrito para Executivo e Presidência", () => {
+  it.each(["executivo","presidencia"] as const)("limita %s à disponibilidade", (p) => {
+    expect(podeArea(p, "dm")).toBe(false);
     expect(podeArea(p, "dm", "editar")).toBe(false);
     const modulo = modulosDo(p).find((m) => m.id === "saude")!;
-    expect(modulo.inicio).toBe("/dm");
+    expect(modulo.inicio).toBe("/saude/disponibilidade");
     const telas = modulo.grupos.flatMap((g) => g.telas.map((t) => t.href));
-    expect(telas).toContain("/dm");
+    expect(telas).not.toContain("/dm");
     expect(telas).toContain("/saude/disponibilidade");
     expect(telas).not.toContain("/dm/materiais");
   });
 
   it.each(["dm", "historico", "recuperacao", "cmj", "pcr", "forca"])(
-    "permite consulta e recusa POST, PUT e DELETE dos gestores em %s",
+    "recusa consulta e POST, PUT e DELETE dos gestores em %s",
     async (recurso) => {
       const handler = vi.fn(async () => new Response("ok"));
       const rota = rotaSaude(handler, recurso);
       for (const p of ["executivo", "presidencia"] as const) {
         vi.mocked(usuarioAtual).mockResolvedValue(perfil(p));
-        expect((await rota(new Request("https://portal.test/api/dm"), {})).status).toBe(200);
+        expect((await rota(new Request("https://portal.test/api/dm"), {})).status).toBe(404);
         for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
-          expect((await rota(new Request("https://portal.test/api/dm", { method }), {})).status).toBe(403);
+          expect((await rota(new Request("https://portal.test/api/dm", { method }), {})).status).toBe(404);
         }
       }
-      expect(handler).toHaveBeenCalledTimes(2);
+      expect(handler).toHaveBeenCalledTimes(0);
       vi.mocked(usuarioAtual).mockResolvedValue(perfil("comissao"));
       expect((await rota(new Request("https://portal.test/api/dm"), {})).status).toBe(404);
       vi.mocked(usuarioAtual).mockResolvedValue(perfil("saude"));

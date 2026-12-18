@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -36,13 +37,13 @@ export default async function Treinos({ searchParams }: { searchParams: Promise<
         <button className="btn btn-dark btn-sm">Filtrar</button>
       </form>
       {itens.length === 0 ? <Vazio titulo="Nada programado no período" /> : (
-        <div className="card table-wrap"><table>
+        <div className="card table-wrap"><Acervo><table>
           <thead><tr><th>Data</th><th>Equipe</th><th>Tipo</th><th>Descrição</th><th /><th>Situação</th></tr></thead>
           <tbody>{itens.map((x) => (
             <tr key={x.k}><td>{data(x.data)}{x.hora ? <div className="small muted">{x.hora}</div> : null}</td><td>{x.equipe}</td><td><span className={`badge ${x.tipo === "Jogo" ? "badge-info" : "badge-muted"}`}>{x.tipo}</span></td>
               <td><Link href={x.href}>{x.desc}</Link></td><td className="small">{x.extra}</td><td className="small">{x.status}</td></tr>
           ))}</tbody>
-        </table></div>
+        </table></Acervo></div>
       )}
     </>
   );

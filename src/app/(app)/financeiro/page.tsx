@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { podeLegado } from "@/server/finance/escopo-legado";
 import { redirect as redirecionarLegado } from "next/navigation";
 import { SeletorTemporada } from "@/components/temporada-financeira";
@@ -157,7 +158,7 @@ function TabelaVenc({ itens }: { itens: Awaited<ReturnType<typeof vencimentos>> 
   if (!itens.length) return <p className="muted small">Nada em aberto.</p>;
   return (
     <div className="table-wrap">
-      <table>
+      <Acervo matriz><table>
         <thead><tr><th>Vencimento</th><th>Descrição</th><th>Categoria</th><th className="num">Valor</th></tr></thead>
         <tbody>
           {itens.map((v) => (
@@ -172,7 +173,7 @@ function TabelaVenc({ itens }: { itens: Awaited<ReturnType<typeof vencimentos>> 
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></Acervo>
     </div>
   );
 }
@@ -201,7 +202,7 @@ function PainelFolha({ meses, ano }: { meses: MesResumo[]; ano: number }) {
         </div>
         <div className="card table-wrap">
           <div className="card-head"><h2>Mês a mês</h2><Link className="small" href={`/folha?temporada=${ano}`}>Abrir a folha</Link></div>
-          <table>
+          <Acervo matriz><table>
             <thead><tr><th>Mês</th>{GRUPOS.map((g) => <th key={g} className="num">{g}</th>)}<th className="num">Custo líquido</th><th className="num">Entradas</th><th className="num">Saldo</th></tr></thead>
             <tbody>
               {meses.map((m) => {
@@ -217,7 +218,7 @@ function PainelFolha({ meses, ano }: { meses: MesResumo[]; ano: number }) {
                 );
               })}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       </div>
     </>

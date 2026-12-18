@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { FormCfg } from "@/components/config-forms";
 import { PageHead } from "@/components/ui";
 import { exigirConfig } from "@/server/auth";
@@ -14,7 +15,7 @@ export default async function Numeracao() {
       <PageHead titulo="Numeração de documentos" kicker="Prefixo, ano e último número usado em cada tipo de documento" />
       <p className="alert alert-info" style={{ marginBottom: 14 }}>Cada documento recebe o próximo número da sua sequência no momento em que é gravado, dentro da mesma transação: não há número repetido nem pulado por envio duplo. Avançar serve para continuar a numeração de um controle anterior; voltar não é permitido.</p>
       <div className="card table-wrap">
-        <table>
+        <Acervo><table>
           <thead><tr><th>Documento</th><th>Prefixo</th><th>Ano</th><th className="num">Último</th><th>Próximo</th><th>Avançar para</th></tr></thead>
           <tbody>
             {lista.map((n) => (
@@ -29,7 +30,7 @@ export default async function Numeracao() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></Acervo>
       </div>
     </>
   );

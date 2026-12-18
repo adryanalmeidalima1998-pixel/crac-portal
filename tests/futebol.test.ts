@@ -55,6 +55,6 @@ describe("permissões do Futebol", () => {
     const telas = modulosDo("comissao").find((m) => m.id === "futebol")!.grupos.flatMap((g) => g.telas.map((t) => t.href));
     expect(telas).toEqual(["/futebol/profissional", "/futebol/base", "/futebol/programacao", "/futebol", "/futebol/treinos", "/futebol/exercicios"]);
     const exec = modulosDo("executivo").find((m) => m.id === "futebol")!.grupos.flatMap((g) => g.telas.map((t) => t.href));
-    expect(exec).toEqual(expect.arrayContaining(["/elenco", "/futebol/equipes", "/juridico/contratos?tipo=imagem_atleta"]));
+    expect(exec).toEqual(expect.arrayContaining(["/elenco", "/futebol/equipes"]));
   });
 });

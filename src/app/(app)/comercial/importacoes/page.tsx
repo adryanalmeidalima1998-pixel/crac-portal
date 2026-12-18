@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { PageHead, Vazio } from "@/components/ui";
 import { permite } from "@/lib/permissoes";
@@ -16,7 +17,7 @@ export default async function Importacoes() {
       </PageHead>
       {lista.length === 0 ? <Vazio titulo="Nenhuma importação ainda" /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Lote</th><th>Arquivo</th><th>Temporada</th><th className="num">Criadas</th><th className="num">Atualizadas</th><th className="num">Sem alteração</th><th className="num">Rejeitadas</th><th>Por</th></tr></thead>
             <tbody>
               {lista.map((i) => (
@@ -28,7 +29,7 @@ export default async function Importacoes() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

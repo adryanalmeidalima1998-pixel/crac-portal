@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -27,7 +28,7 @@ export default async function Imoveis({ searchParams }: { searchParams: Promise<
       </form>
       {l.length === 0 ? <Vazio titulo="Nenhum imóvel encontrado"><p className="small">Cadastre o estádio, o CT, a sede e os espaços que o clube usa ou aluga.</p></Vazio> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Código</th><th>Imóvel</th><th>Categoria</th><th>Vínculo</th><th>Responsável</th><th>Situação</th><th className="num">Espaços</th><th className="num">Bens</th><th className="num">Locações</th><th className="num">Manut.</th><th className="num">Docs</th></tr></thead>
             <tbody>{l.map((i) => (
               <tr key={i.id}>
@@ -42,7 +43,7 @@ export default async function Imoveis({ searchParams }: { searchParams: Promise<
                 <td className="num">{i.docs_alerta ? <span className="badge badge-atencao">{i.docs_alerta}</span> : "-"}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

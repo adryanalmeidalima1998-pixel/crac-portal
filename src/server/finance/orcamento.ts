@@ -1,4 +1,6 @@
 import "server-only";
+import {cifrar} from "../fiscal/arquivos"
+import {abrir,sha} from "../governanca/base"
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { one, query, transaction } from "../db";
@@ -109,7 +111,7 @@ async function acessoConta(u:Usuario,id:string){
  if(!e||(e.entidade_id?!(await idsEntidades(u)).includes(e.entidade_id):u.perfil!=="admin"))throw new ErroGerencial("Conta fora do seu acesso.");
 }
 async function acessoExtrato(u:Usuario,id:string){const l=await one<{conta_id:string}>("SELECT conta_id FROM fin_extrato_linhas WHERE id=$1",[id]);if(!l)throw new ErroGerencial("Linha não encontrada.");await acessoConta(u,l.conta_id);}
-export async function importarExtrato(u: Usuario, contaId: string, arquivoNome: string, texto: string) {
+export async function importarExtrato(u: Usuario, contaId: string, arquivoNome: string, texto: string, original?:Buffer) {
   exigirGerencial(u, "conciliar");
   uuid.parse(contaId);
   await acessoConta(u,contaId);
@@ -119,8 +121,9 @@ export async function importarExtrato(u: Usuario, contaId: string, arquivoNome: 
   const formato = /<OFX>/i.test(texto) ? "ofx" : "csv";
   const lido = formato === "ofx" ? lerOfx(texto) : lerCsvExtrato(texto);
   if (!Array.isArray(lido)) throw new ErroGerencial(lido.erro);
-  const hash = createHash("sha256").update(texto).digest("hex");
+  const hash = createHash("sha256").update(original??texto).digest("hex");
   return transaction(async (c) => {
+    await c.query("SELECT 1 FROM contas WHERE id=$1 FOR UPDATE",[contaId])
     const dup = await c.query("SELECT 1 FROM fin_extratos WHERE conta_id = $1 AND arquivo_hash = $2", [contaId, hash]);
     if (dup.rowCount) throw new ErroGerencial("Esse extrato já foi importado nesta conta.");
     const datas = lido.map((l) => l.data).sort();
@@ -130,6 +133,7 @@ export async function importarExtrato(u: Usuario, contaId: string, arquivoNome: 
     for (const l of lido as LinhaExtrato[]) {
       const r = await c.query(`INSERT INTO fin_extrato_linhas (extrato_id, conta_id, data, valor, descricao, identificador) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (conta_id, identificador) DO NOTHING`,
         [ext, contaId, l.data, l.valor, l.descricao, l.identificador]);
+      if(!r.rowCount&&(await c.query("SELECT 1 FROM fin_extrato_linhas WHERE conta_id=$1 AND identificador=$2 AND (valor<>$3 OR data<>$4)",[contaId,l.identificador,l.valor,l.data])).rowCount)throw new ErroGerencial("FITID repetido com valor ou data diferente. Confira o arquivo.")
       novas += r.rowCount ?? 0;
     }
     await c.query("UPDATE fin_extratos SET linhas = $2 WHERE id = $1", [ext, novas]);
@@ -227,4 +231,54 @@ export async function painelConciliacao(u: Usuario, contaId: string | null) {
   const pend = linhas.filter((l) => l.situacao === "pendente").map((l) => l.data).sort();
   const livres = pend.length ? await lancamentosLivres(conta.id, pend[0], pend.at(-1)!) : [];
   return { contas, conta, linhas, livres };
+}
+
+function converter(buf:Buffer){
+const texto=buf.toString("utf8")
+return texto.includes("�")?buf.toString("latin1"):texto
+}
+export async function previaExtrato(u:Usuario,conta:string,f:File){
+exigirGerencial(u,"conciliar");await acessoConta(u,conta)
+const b=f.size<=3145728?Buffer.from(await f.arrayBuffer()):Buffer.alloc(0)
+const hash=sha(b)
+try{
+if(!b.length||!(/\.(csv|ofx)$/i.test(f.name)))throw new ErroGerencial("Use CSV ou OFX de até 3 MiB.")
+const t=converter(b),ofx=/<OFX>/i.test(t)
+const a=await one("SELECT numero_conta,conta_digito,codigo_banco FROM contas WHERE id=$1 AND ativo AND verificada_em IS NOT NULL",[conta])
+if(!a)throw new ErroGerencial("Valide a conta antes de importar.")
+const n=t.match(/<ACCTID>\s*([^<\r\n]+)/i)?.[1],banco=t.match(/<BANKID>\s*([^<\r\n]+)/i)?.[1]
+const norm=(v:string)=>v.replace(/\D/g,"").replace(/^0+/,"")
+if(ofx&&((n&&(!a.numero_conta||![norm(a.numero_conta),norm(a.numero_conta+(a.conta_digito??""))].includes(norm(n))))||(banco&&a.codigo_banco&&norm(banco)!==norm(a.codigo_banco))||(t.match(/<ACCTID>/ig)?.length??0)>1))throw new ErroGerencial("Conta do OFX divergente ou arquivo de várias contas.")
+const l=ofx?lerOfx(t):lerCsvExtrato(t)
+if(!Array.isArray(l))throw new ErroGerencial(l.erro)
+if(new Set(l.map(x=>x.identificador)).size!==l.length)throw new ErroGerencial("Identificador repetido dentro do arquivo. Confira o extrato original.")
+if(l.length>10000||l.length!==(ofx?(t.match(/<STMTTRN>/ig)??[]).length:t.trim().split(/\r?\n/).filter(x=>x.trim()).length-1)||l.some(x=>!z.iso.date().safeParse(x.data).success))throw new ErroGerencial("Há linhas inválidas ou mais de 10 mil movimentos. Confira o extrato.")
+return (await one("INSERT INTO fin_previa_extrato(conta,autor,arquivo,hash,conteudo) VALUES($1,$2,$3,$4,$5) RETURNING id",[conta,u.id,f.name.slice(0,150),hash,cifrar(b,hash)]))!.id as string
+}catch(err){
+await query("INSERT INTO fin_previa_extrato(conta,autor,arquivo,hash,erro) VALUES($1,$2,$3,$4,$5)",[conta,u.id,f.name.slice(0,150),hash,err instanceof ErroGerencial?err.message:"Falha ao abrir o arquivo"])
+throw err}
+}
+export async function consultarPrevia(u:Usuario,conta:string){
+await acessoConta(u,conta)
+const r=await one("SELECT * FROM fin_previa_extrato WHERE autor=$1 AND conta=$2 AND extrato IS NULL AND erro IS NULL AND criado>now()-interval '30 minutes' ORDER BY criado DESC LIMIT 1",[u.id,conta])
+if(!r)return null
+const t=converter(abrir(r.conteudo,r.hash))
+const l=/<OFX>/i.test(t)?lerOfx(t):lerCsvExtrato(t)
+if(!Array.isArray(l))return null
+const ids=new Set((await query("SELECT identificador FROM fin_extrato_linhas WHERE conta_id=$1 AND identificador=ANY($2::text[])",[conta,l.map(x=>x.identificador)])).map(x=>x.identificador))
+const datas=l.map(x=>x.data).sort()
+return {id:r.id,hash:r.hash,nome:r.arquivo,de:datas[0],ate:datas.at(-1),linhas:l,repetidas:l.filter(x=>ids.has(x.identificador)).length}
+}
+export async function confirmarExtrato(u:Usuario,id:string){
+const a=await one("SELECT * FROM fin_previa_extrato WHERE id=$1 AND autor=$2 AND erro IS NULL AND extrato IS NULL AND criado>now()-interval '30 minutes'",[id,u.id])
+if(!a)throw new ErroGerencial("Prévia já usada ou expirada.")
+try{
+const b=abrir(a.conteudo,a.hash)
+if(sha(b)!==a.hash)throw new ErroGerencial("Arquivo inconsistente.")
+const r=await importarExtrato(u,a.conta,a.arquivo,converter(b),b)
+await query("UPDATE fin_previa_extrato SET extrato=$2 WHERE id=$1",[id,r.extrato])
+return r
+}catch(err){
+await query("UPDATE fin_previa_extrato SET erro=$2 WHERE id=$1 AND extrato IS NULL",[id,err instanceof ErroGerencial?err.message:"Falha de importação"])
+throw err}
 }

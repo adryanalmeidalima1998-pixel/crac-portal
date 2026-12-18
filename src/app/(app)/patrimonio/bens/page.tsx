@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -30,7 +31,7 @@ export default async function Bens({ searchParams }: { searchParams: Promise<{ q
       </form>
       {l.length === 0 ? <Vazio titulo="Nenhum bem encontrado" /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Código</th><th>Bem</th><th>Categoria</th><th>Local</th><th>Responsável</th><th>Situação</th><th className="num">Aquisição</th></tr></thead>
             <tbody>{l.map((b) => (
               <tr key={b.id}>
@@ -42,7 +43,7 @@ export default async function Bens({ searchParams }: { searchParams: Promise<{ q
                 <td className="num">{b.valor_aquisicao != null ? moeda(b.valor_aquisicao) : "-"}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

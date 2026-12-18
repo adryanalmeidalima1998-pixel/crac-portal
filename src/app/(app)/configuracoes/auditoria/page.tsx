@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { PageHead } from "@/components/ui";
 import { MODULO_DA_ACAO, moduloDe } from "@/lib/configuracao";
@@ -31,7 +32,7 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
         <button className="btn btn-dark btn-sm">Filtrar</button>
       </form>
       <div className="card table-wrap">
-        <table>
+        <Acervo><table>
           <thead><tr><th>Quando</th><th>Usuário</th><th>Módulo</th><th>Ação</th><th>Documento</th><th>Detalhes</th></tr></thead>
           <tbody>
             {r.linhas.map((l) => (
@@ -44,7 +45,7 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
             ))}
             {!r.linhas.length && <tr><td colSpan={6} className="muted small">Nada encontrado com esses filtros.</td></tr>}
           </tbody>
-        </table>
+        </table></Acervo>
       </div>
       {r.paginas > 1 && (
         <div className="toolbar" style={{ marginTop: 12 }}>

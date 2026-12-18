@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -34,7 +35,7 @@ export default async function Cardapios({ searchParams }: { searchParams: Promis
         <button className="btn btn-dark btn-sm">Filtrar</button>
       </form>
       {l.length === 0 ? <Vazio titulo="Nenhum cardápio no período" /> : (
-        <div className="card table-wrap"><table>
+        <div className="card table-wrap"><Acervo><table>
           <thead><tr><th>Data</th><th>Público</th><th>Refeições (porções)</th><th>Situação</th><th /></tr></thead>
           <tbody>{l.map((k) => (
             <tr key={k.id}>
@@ -45,7 +46,7 @@ export default async function Cardapios({ searchParams }: { searchParams: Promis
               <td>{k.status === "publicado" && <Link className="small" href={`/nutricao/cozinha?data=${k.data}`}>cozinha</Link>}</td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></Acervo></div>
       )}
     </>
   );

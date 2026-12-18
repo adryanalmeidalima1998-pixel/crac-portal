@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -31,7 +32,7 @@ export default async function Locacoes({ searchParams }: { searchParams: Promise
       </div>
       {l.length === 0 ? <Vazio titulo="Nenhuma locação"><p className="small">Abra um imóvel e use Minuta de locação, ou vincule um contrato de locação já existente.</p></Vazio> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Imóvel</th><th>Clube</th><th>Contrato</th><th>Outra parte</th><th>Vigência</th><th>Situação</th><th>Título</th><th className="num">Valor</th><th className="num">Liquidado</th><th className="num">Em aberto</th></tr></thead>
             <tbody>{l.map((x) => (
               <tr key={x.id}>
@@ -44,7 +45,7 @@ export default async function Locacoes({ searchParams }: { searchParams: Promise
                 <td className="num">{moeda(x.valor_total)}</td><td className="num">{moeda(x.liquidado)}</td><td className="num">{moeda(x.em_aberto)}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

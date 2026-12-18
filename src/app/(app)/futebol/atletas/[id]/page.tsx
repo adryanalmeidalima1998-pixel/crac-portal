@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import {FichaAtleta360} from "@/components/ficha-atleta-360";
 import {ficha360} from "@/server/futebol/ficha-360";
 import Link from "next/link";
@@ -93,11 +94,11 @@ export default async function Atleta({ params, searchParams }: { params: Promise
 
       <div className="card stack table-wrap" style={{ marginBottom: 14 }}>
         <div className="card-head"><h2>Equipes e temporadas</h2><span className="card-note">histórico de vínculos</span></div>
-        <table><thead><tr><th>Equipe</th><th>Temporada</th><th>Início</th><th>Fim</th><th>Motivo</th><th>Registrado por</th></tr></thead>
+        <Acervo><table><thead><tr><th>Equipe</th><th>Temporada</th><th>Início</th><th>Fim</th><th>Motivo</th><th>Registrado por</th></tr></thead>
           <tbody>{a.vinculos.map((v) => (
             <tr key={v.id}><td>{v.equipe} <span className="small muted">{v.tipo === "base" ? "base" : "profissional"}</span></td><td>{v.temporada}</td><td>{data(v.inicio)}</td>
               <td>{v.fim ? data(v.fim) : <span className="badge badge-ok">atual</span>}</td><td>{MOTIVOS[v.motivo as Motivo] ?? v.motivo}{v.observacao ? <div className="small muted">{v.observacao}</div> : null}</td><td className="small">{v.usuario ?? "-"}</td></tr>
-          ))}</tbody></table>
+          ))}</tbody></table></Acervo>
         {a.pode_mover && a.equipes.length > 0 && (
           <FormAcao campos={{ acao: "mover", atleta_id: String(a.id) }} chave rotulo={a.atual?.tipo === "base" ? "Registrar (promoção ao Profissional sai como promoção)" : "Registrar movimentação"}>
             <div className="form-row">
@@ -129,7 +130,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
           <p className="small muted">Para ser parte do contrato, o atleta precisa estar no cadastro de parceiros (Financeiro &gt; Parceiros, papel Atleta).</p>
         </div>
       )}
-      {podeRH(u.perfil)&&<div id="alojamento-atleta" className="card" style={{marginBottom:14,scrollMarginTop:90}}><div className="card-head"><h2>Alojamento</h2><Link href="/rh/alojamento" className="btn btn-ghost btn-sm">Gerenciar alojamento</Link></div>{alojamento===null?<p className="small muted">Consulta indisponível.</p>:alojamento.length?<div className="table-wrap"><table><thead><tr><th>Unidade</th><th>Quarto</th><th>Entrada</th><th>Saída exclusiva</th></tr></thead><tbody>{alojamento.map((x,i)=><tr key={i}><td>{x.unidade}</td><td>{x.quarto}</td><td>{data(x.inicio)}</td><td>{data(x.fim)||"Em aberto"}</td></tr>)}</tbody></table></div>:<p className="small muted">Não há ocupação cadastrada. Isso não indica ausência de auxílio-moradia contratual.</p>}</div>}
+      {podeRH(u.perfil)&&<div id="alojamento-atleta" className="card" style={{marginBottom:14,scrollMarginTop:90}}><div className="card-head"><h2>Alojamento</h2><Link href="/rh/alojamento" className="btn btn-ghost btn-sm">Gerenciar alojamento</Link></div>{alojamento===null?<p className="small muted">Consulta indisponível.</p>:alojamento.length?<div className="table-wrap"><Acervo><table><thead><tr><th>Unidade</th><th>Quarto</th><th>Entrada</th><th>Saída exclusiva</th></tr></thead><tbody>{alojamento.map((x,i)=><tr key={i}><td>{x.unidade}</td><td>{x.quarto}</td><td>{data(x.inicio)}</td><td>{data(x.fim)||"Em aberto"}</td></tr>)}</tbody></table></Acervo></div>:<p className="small muted">Não há ocupação cadastrada. Isso não indica ausência de auxílio-moradia contratual.</p>}</div>}
       {a.historico.length > 0 && <div className="card"><div className="card-head"><h2>Histórico</h2></div>
         <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{a.historico.map((x, n) => <li key={n}>{x.quando} · {x.usuario ?? "sistema"} · {MOTIVOS[x.acao as Motivo] ?? x.acao.replace("_", " ")}{x.detalhes.de ? `: ${String(x.detalhes.de)} → ${String(x.detalhes.para)}` : x.detalhes.para ? `: ${String(x.detalhes.para)}` : ""}{x.detalhes.contrato ? ` ${String(x.detalhes.contrato)}` : ""}</li>)}</ul></div>}
     </>

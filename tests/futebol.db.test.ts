@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const URL = process.env.TEST_DATABASE_URL;
 if (URL) process.env.DATABASE_URL = URL;
 
-type Perfil = "executivo" | "comissao" | "juridico" | "saude";
+type Perfil = "presidencia" | "executivo" | "comissao" | "juridico" | "saude";
 type U = { id: string; email: string; nome: string; perfil: Perfil; trocar_senha: boolean };
 
 describe.skipIf(!URL)("futebol no banco", () => {
@@ -38,7 +38,7 @@ describe.skipIf(!URL)("futebol no banco", () => {
     u.t20 = await mk("comissao", "Treinador Sub-20");
     u.tpro = await mk("comissao", "Treinador Profissional");
     u.semEq = await mk("comissao", "Auxiliar sem equipe");
-    u.jur = await mk("juridico", "Advogada");
+    u.pres=await mk("presidencia","Direção");u.jur = await mk("juridico", "Advogada");
     const eq = async (c: string) => (await db.one<{ id: string }>("SELECT id FROM fut_equipes WHERE codigo = $1", [c]))!.id;
     pro = await eq("PRO"); sub20 = await eq("SUB20"); sub17 = await eq("SUB17");
     await el.salvarComissao(u.exec, sub20, u.t20.id, "treinador");
@@ -118,12 +118,13 @@ describe.skipIf(!URL)("futebol no banco", () => {
       [`Lateral Profissional ${suf}`, String(Math.floor(Math.random() * 1e11)).padStart(11, "0")]))!.id;
     await el.definirParceiro(u.exec, outro, parceiro);
     const tipo = (await db.one<{ id: string }>("SELECT id FROM jur_tipos WHERE codigo = 'imagem_atleta'"))!.id;
-    const k = await ct.criarContrato(u.exec, ct.ContratoEntrada.parse({
+    const k = await ct.criarContrato(u.jur, ct.ContratoEntrada.parse({
       tipo_id: tipo, entidade_id: ent, atleta_id: outro, partes: [{ parceiro_id: parceiro, papel: "Cedente" }], objeto: "Cessão de imagem do atleta",
       vigencia_inicio: "2027-01-01", vigencia_fim: "2027-12-31", valor_total: 24000, parcelas_qtd: 12, primeiro_vencimento: "2027-01-10", chave_envio: randomUUID(),
     }));
     const a = (await el.obterAtleta(u.exec, outro))!;
-    expect(a.contratos.map((c) => c.id)).toEqual([k.id]);
-    await expect(el.vincularContrato(u.exec, joia, k.id)).rejects.toThrow(/outro atleta/);
+    expect(a.contratos).toEqual([]);
+    expect((await db.one("SELECT atleta_id FROM fut_contratos_atleta WHERE contrato_id=$1",[k.id]))?.atleta_id).toEqual(outro);
+    await expect(el.vincularContrato(u.pres, joia, k.id)).rejects.toThrow(/outro atleta/);
   });
 });

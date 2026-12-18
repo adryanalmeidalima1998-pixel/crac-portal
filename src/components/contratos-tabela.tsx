@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { data, moeda } from "@/lib/format";
 import { ESPECIES, STATUS_CONTRATO } from "@/lib/juridico/contratos";
@@ -12,7 +13,7 @@ const ATIV: Record<string, { nome: string; badge: string }> = {
 export function ContratosTabela({ lista }: { lista: LinhaContrato[] }) {
   return (
     <div className="card table-wrap">
-      <table>
+      <Acervo><table>
         <thead><tr><th>Nº</th><th>Tipo</th><th>Parte</th><th>Vigência</th><th>Situação</th><th>Financeiro</th><th>Próx. vencimento</th><th className="num">Valor</th></tr></thead>
         <tbody>
           {lista.map((c) => (
@@ -31,7 +32,7 @@ export function ContratosTabela({ lista }: { lista: LinhaContrato[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></Acervo>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
@@ -36,6 +37,7 @@ export default async function PainelPatrimonio() {
         {cad && <Link className="btn" href="/patrimonio/imoveis/novo">Cadastrar imóvel</Link>}
         {permite(u.perfil, "pat.patrimonio", "manutencao") && <Link className="btn btn-ghost" href="/patrimonio/manutencoes/nova">Abrir manutenção</Link>}
       </PageHead>
+      <div className="toolbar"><Link href="/processos?tipo=guarda">Guarda e inventário</Link><Link href="/processos?tipo=depreciacao">Imobilizado por exercício</Link></div>
       {p.parametros.organizacao === "a_confirmar" && (
         <p className="alert alert-info" style={{ marginBottom: 14 }}>
           Organização a confirmar: o clube ainda não decidiu se a CRAC Propriedades é operação interna ou entidade própria. Até lá, as locações saem em nome de <strong>{p.parametros.entidade ?? "entidade não configurada"}</strong>.{" "}
@@ -52,7 +54,7 @@ export default async function PainelPatrimonio() {
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <div className="card-head"><h2>Vigência das locações</h2><span className="card-note">alerta {p.parametros.dias_alerta_locacao} dias antes do fim</span></div>
         {p.locacoes.length ? (
-          <table>
+          <Acervo><table>
             <thead><tr><th>Imóvel</th><th>Clube</th><th>Contrato</th><th>Outra parte</th><th>Vigência</th><th>Situação</th><th className="num">Em aberto</th><th>Próx. vencimento</th></tr></thead>
             <tbody>{p.locacoes.map((l) => (
               <tr key={l.id}>
@@ -67,7 +69,7 @@ export default async function PainelPatrimonio() {
                 <td>{l.proximo_vencimento ? data(l.proximo_vencimento) : "-"}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></Acervo>
         ) : <p className="small muted">Nenhuma locação. Abra o imóvel e use Minuta de locação.</p>}
       </div>
 
@@ -75,7 +77,7 @@ export default async function PainelPatrimonio() {
         <div className="card table-wrap">
           <div className="card-head"><h2>Manutenções abertas</h2><Link className="card-note" href="/patrimonio/manutencoes">todas</Link></div>
           {p.manutencoes.length ? (
-            <table><thead><tr><th>Ordem</th><th>Local</th><th>Responsável</th><th>Prazo</th><th>Situação</th></tr></thead>
+            <Acervo><table><thead><tr><th>Ordem</th><th>Local</th><th>Responsável</th><th>Prazo</th><th>Situação</th></tr></thead>
               <tbody>{p.manutencoes.slice(0, 15).map((m) => (
                 <tr key={m.id}>
                   <td><Link href={`/patrimonio/manutencoes/${m.id}`}>{m.numero}</Link><div className="small">{m.titulo}</div></td>
@@ -83,13 +85,13 @@ export default async function PainelPatrimonio() {
                   <td className={m.atrasada ? "neg" : undefined}>{data(m.prazo)}{m.atrasada ? " · atrasada" : ""}</td>
                   <td><span className={`badge ${SITUACOES_MANUTENCAO[m.situacao].badge}`}>{SITUACOES_MANUTENCAO[m.situacao].nome}</span></td>
                 </tr>
-              ))}</tbody></table>
+              ))}</tbody></table></Acervo>
           ) : <p className="small muted">Nenhuma ordem aberta.</p>}
         </div>
         <div className="card table-wrap">
           <div className="card-head"><h2>Documentos próximos do vencimento</h2><Link className="card-note" href="/patrimonio/documentos">todos</Link></div>
           {p.documentos.length ? (
-            <table><thead><tr><th>Documento</th><th>Imóvel</th><th>Validade</th><th>Situação</th></tr></thead>
+            <Acervo><table><thead><tr><th>Documento</th><th>Imóvel</th><th>Validade</th><th>Situação</th></tr></thead>
               <tbody>{p.documentos.slice(0, 15).map((d) => (
                 <tr key={d.id}>
                   <td>{TIPOS_DOCUMENTO[d.tipo]}{d.numero ? <span className="small muted"> nº {d.numero}</span> : null}</td>
@@ -97,7 +99,7 @@ export default async function PainelPatrimonio() {
                   <td>{d.validade ? data(d.validade) : "-"}</td>
                   <td><span className={`badge ${SITUACAO_DOC[d.situacao].badge}`}>{SITUACAO_DOC[d.situacao].nome}</span> <span className="small muted">{diasTxt(d.dias)}</span></td>
                 </tr>
-              ))}</tbody></table>
+              ))}</tbody></table></Acervo>
           ) : <p className="small muted">Nenhum documento vencido ou vencendo em {p.parametros.dias_alerta_documento} dias.</p>}
         </div>
       </div>

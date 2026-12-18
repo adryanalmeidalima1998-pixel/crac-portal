@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { one, query } from "../db";
+import {conferirCaixa} from "./fontes";
+import { one, query,transaction } from "../db";
 import { idsEntidades } from "../entidades";
 import { registrar, type Usuario } from "../auth";
 
@@ -108,17 +109,31 @@ export async function salvar(u: Usuario, id: string | null, dados: z.infer<typeo
   return r!.id;
 }
 
-export async function darBaixa(u: Usuario, id: string, pagamento: string) {
-  if (!uuid(id) || !dt(pagamento)) throw new Error("Dados inválidos");
-  await query("UPDATE lancamentos SET situacao='realizado', pagamento=$2, atualizado_em=now() WHERE id=$1 AND situacao='previsto' AND origem IS NULL AND NOT EXISTS(SELECT 1 FROM fin_fonte_rateios r WHERE r.lancamento_id=lancamentos.id) AND NOT EXISTS(SELECT 1 FROM contas c WHERE c.id=lancamentos.conta_id AND c.finalidade='fomento')", [id, pagamento]);
-  await registrar(u.id, "lancamento.baixa", id, { pagamento });
+async function movimentar(u:Usuario,id:string,pagamento:string|null){
+ if(!uuid(id)||pagamento!==null&&!dt(pagamento))throw new Error("Dados inválidos");
+ const ents=await idsEntidades(u);
+ return transaction(async c=>{
+ const l=(await c.query("SELECT l.*,s.entidade_id ent FROM lancamentos l JOIN fin_lancamentos_escopo s ON s.id=l.id WHERE l.id=$1 AND l.origem IS NULL FOR UPDATE OF l",[id])).rows[0];
+ if(!l||l.situacao==="cancelado"||pagamento&&l.situacao!=="previsto"||l.ent&&!ents.includes(l.ent))throw new Error("Lançamento indisponível.");
+ if((await c.query("SELECT 1 FROM fin_extrato_linhas WHERE lancamento_id=$1",[id])).rowCount)throw new Error("Desfaça primeiro a conciliação.");
+ const rs=(await c.query(`SELECT f.id,f.entidade_id,f.status,f.conta_id,r.tipo,k.beneficiario_id,coalesce(k.inicio,f.inicio)::text ini,coalesce(k.fim,f.fim)::text fim
+ FROM fin_fonte_rateios r JOIN fin_fontes f ON f.id=r.fonte_id LEFT JOIN fin_rubricas k ON k.id=r.rubrica_id WHERE r.lancamento_id=$1 ORDER BY f.id FOR UPDATE OF f`,[id])).rows;
+ for(const r of rs){
+ if(r.status!=="ativa"||!ents.includes(r.entidade_id)||r.conta_id!==l.conta_id||r.entidade_id!==l.ent)throw new Error("Fonte ou conta incompatível.");
+ if(pagamento){
+ if(pagamento<r.ini||pagamento>r.fim&&r.tipo!=="restituicao"||r.beneficiario_id)throw new Error("Vigência ou beneficiário incompatível.");
+ if(!(await c.query("SELECT 1 FROM contas WHERE id=$1 AND ativo AND verificada_em IS NOT NULL AND entidade_id=$2",[l.conta_id,l.ent])).rowCount)throw new Error("Conta indisponível.");
+ if(r.tipo==="despesa"&&(await c.query("SELECT 1 FROM forn_regras WHERE entidade_id=$1 AND (fonte_id IS NULL OR fonte_id=$2) AND etapa='pagamento' AND contrato IN ('todos','direto') AND ($3::date BETWEEN inicio AND fim OR current_date BETWEEN inicio AND fim)",[l.ent,r.id,pagamento])).rowCount)throw new Error("A política exige um título com beneficiário identificado.");
+ }
+ }
+ if(pagamento)await c.query("UPDATE lancamentos SET situacao='realizado',pagamento=$2,atualizado_em=now() WHERE id=$1",[id,pagamento]);
+ else await c.query("UPDATE lancamentos SET situacao='cancelado',atualizado_em=now() WHERE id=$1",[id]);
+ for(const r of rs)await conferirCaixa(c,r.id);
+ await c.query("INSERT INTO auditoria(usuario_id,acao,alvo,detalhes) VALUES($1,$2,$3,$4)",[u.id,pagamento?"lancamento.baixa":"lancamento.cancelado",id,JSON.stringify({pagamento,valor:l.valor,fontes:rs.map(r=>r.id)})]);
+ });
 }
-
-export async function excluir(u: Usuario, id: string) {
-  if (!uuid(id)) throw new Error("Lançamento inválido");
-  const r = await one<{ descricao: string; valor: string }>("UPDATE lancamentos SET situacao='cancelado',atualizado_em=now() WHERE id=$1 AND origem IS NULL AND NOT EXISTS(SELECT 1 FROM fin_fonte_rateios r WHERE r.lancamento_id=lancamentos.id) AND NOT EXISTS(SELECT 1 FROM fin_extrato_linhas x WHERE x.lancamento_id=lancamentos.id) RETURNING descricao, valor", [id]);
-  if (r) await registrar(u.id, "lancamento.cancelado", id, r);
-}
+export async function darBaixa(u:Usuario,id:string,pagamento:string){return movimentar(u,id,pagamento)}
+export async function excluir(u:Usuario,id:string){return movimentar(u,id,null)}
 
 export async function opcoes() {
   const [categorias, centros, contas] = await Promise.all([

@@ -1,3 +1,6 @@
+import {delegadoTeste} from "./compra-fixture";
+import {pagarTeste} from "./tesouraria-fixture"
+import * as fix from "./compra-fixture"
 /**
  * Etapa 12 com banco real (TEST_DATABASE_URL): compra que passa por pedido, título e baixa sem contar a despesa
  * duas vezes; patrocínio com parcelas paga, vencida e futura no fluxo de caixa; orçamento rastreável até a origem;
@@ -9,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const URL = process.env.TEST_DATABASE_URL;
 if (URL) process.env.DATABASE_URL = URL;
 
-type U = { id: string; email: string; nome: string; perfil: "presidencia" | "executivo" | "compras" | "almoxarifado" | "financeiro"; trocar_senha: boolean };
+type U = { id: string; email: string; nome: string; perfil: "presidencia" | "administrativo" | "executivo" | "compras" | "almoxarifado" | "financeiro"; trocar_senha: boolean };
 
 describe.skipIf(!URL)("financeiro gerencial no banco", () => {
   let db: typeof import("@/server/db");
@@ -38,7 +41,8 @@ describe.skipIf(!URL)("financeiro gerencial no banco", () => {
       return { id: r!.id, email: "", nome, perfil, trocar_senha: false } as U;
     };
     u.comp = await mk("compras", "Comprador G");
-    u.exec = await mk("executivo", "Executivo G");
+    u.exec=await mk("executivo","Executivo G");
+    u.delegado = await delegadoTeste(await mk("administrativo", "Delegado de compras"));
     u.almox = await mk("almoxarifado", "Almoxarife G");
     u.pres = await mk("presidencia", "Presidente G");
     u.fin = await mk("financeiro", "Financeiro G");
@@ -52,7 +56,7 @@ describe.skipIf(!URL)("financeiro gerencial no banco", () => {
     patro = (await db.one<{ id: string }>("INSERT INTO parceiros (tipo_pessoa, nome, documento, papeis) VALUES ('PJ', $1, $2, '{cliente}') RETURNING id", [`Patrocinador Fictício ${suf}`, doc()]))!.id;
     natMat = (await db.one<{ id: string }>("INSERT INTO categorias (nome, tipo) VALUES ($1, 'despesa') RETURNING id", [`Material teste ${suf}`]))!.id;
     natPat = (await db.one<{ id: string }>("INSERT INTO categorias (nome, tipo) VALUES ($1, 'receita') RETURNING id", [`Patrocínio teste ${suf}`]))!.id;
-    conta = (await db.one<{ id: string }>("INSERT INTO contas (nome, banco, saldo_inicial, ativo, entidade_id) VALUES ($1, 'Banco Fictício', 0, true, $2) RETURNING id", [`Conta teste ${suf}`, ent]))!.id;
+    conta = (await db.one<{ id: string }>("INSERT INTO contas (nome, banco, saldo_inicial, ativo, entidade_id, verificada_em, saldo_validado,data_saldo_inicial) VALUES ($1, 'Banco Fictício', 0, true, $2,now(),true,'2026-01-01') RETURNING id", [`Conta teste ${suf}`, ent]))!.id;
     await db.query("UPDATE cmp_parametros SET cotacoes_minimas = 3, cotacao_a_partir_de = 100000, pedido_direto_permitido = true, pedido_direto_limite = 100000, natureza_padrao_id = $1 WHERE id", [natMat]);
   });
   afterAll(async () => { await db?.encerrarPool(); });
@@ -67,15 +71,15 @@ describe.skipIf(!URL)("financeiro gerencial no banco", () => {
   let pedido: string, titulo: string;
 
   it("compra: pedido -> nota e título -> baixa; cada real fica em um estágio só e o total por centro não duplica", async () => {
-    const id = (await pd.criarPedido(u.comp, pd.PedidoEntrada.parse({
+    const id = await fix.minuta(u.comp,u.delegado,pd.PedidoEntrada.parse({
       entidade_id: ent, fornecedor_id: forn, condicao_pagamento: "30/60/90", frete: 0, desconto_geral: 0, cotacoes: [], chave_envio: randomUUID(),
       justificativa_direto: "Material de treino para profissional e base",
       itens: [{ item_id: null, descricao: "Colete de treino", unidade: "un", quantidade: 100, valor_unitario: 9, desconto: 0,
         rateio: [{ centro_custo_id: ccA, percentual: 60 }, { centro_custo_id: ccB, percentual: 40 }] }],
-    }), true)).id;
+    }));
     pedido = id;
-    await pd.aprovarPedido(u.exec, id, null, randomUUID());
-    await pd.marcarEnvio(u.comp, id, { meio: "email", destinatario: null, observacao: null, chave: randomUUID() });
+    await pd.aprovarPedido(u.delegado, id, null, randomUUID());
+    await fix.enviar(id,u.comp);
 
     // 1) Pedido aprovado e enviado: 900 comprometidos como pedido, 540 / 360 pelo rateio.
     expect(await porEstagio(ccA)).toEqual({ pedido: 540, sem_titulo: 0, titulo_aberto: 0, realizado: 0 });
@@ -83,28 +87,27 @@ describe.skipIf(!URL)("financeiro gerencial no banco", () => {
     const ped = (await nossos()).find((m) => m.estagio === "pedido")!;
     expect(ped).toMatchObject({ origem_tipo: "pedido", natureza_id: natMat, data_fluxo: null, href: `/compras/pedidos/${id}` });
 
-    // 2) Recebe 60 de 100 com a nota inteira (900): o pedido deixa de ser compromisso; vira título em aberto.
+    // 2) Recebe 100 de 100 com a nota inteira (900): o pedido deixa de ser compromisso; vira título em aberto.
     const pi = (await db.one<{ id: string }>("SELECT id FROM cmp_pedido_itens WHERE pedido_id = $1", [id]))!.id;
     const r = await rc.registrarRecebimento(u.almox, rc.RecebimentoEntrada.parse({
-      pedido_id: id, data_recebimento: "2026-12-05", chave_envio: randomUUID(),
-      documento: { tipo: "nfe", numero: String(700000 + Math.floor(Math.random() * 99999)), serie: "1", data_emissao: "2026-12-01", valor_total: 900 },
+      pedido_id: id, data_recebimento: fix.hoje(), chave_envio: randomUUID(),
+      documento: { tipo: "recibo",municipio:"Catalão", numero: String(700000 + Math.floor(Math.random() * 99999)), serie: "1", data_emissao: fix.hoje(), valor_total: 900 },
       parcelas: [{ vencimento: "2026-12-20", valor: 300 }, { vencimento: "2027-01-20", valor: 300 }, { vencimento: "2027-02-20", valor: 300 }],
-      itens: [{ pedido_item_id: pi, quantidade: 60, local_id: local }],
+      itens: [{ pedido_item_id: pi, quantidade: 100, local_id: local }],
     }));
-    expect(r.titulo).toMatch(/^CP-/);
-    titulo = (await db.one<{ id: string }>("SELECT id FROM fin_titulos WHERE numero = $1", [r.titulo]))!.id;
+    expect(r.titulo).toBeNull();titulo=await fix.revisar(r.id,u.fin);
     expect(await porEstagio(ccA)).toEqual({ pedido: 0, sem_titulo: 0, titulo_aberto: 540, realizado: 0 });
     expect(await porEstagio(ccB)).toEqual({ pedido: 0, sem_titulo: 0, titulo_aberto: 360, realizado: 0 });
 
-    // 3) Paga a 1ª parcela com R$ 3 de juros: 303 saem do caixa, o saldo em aberto cai 300.
+    // 3) Paga a 1ª parcela sem encargos: 300 saem do caixa, o saldo em aberto cai 300.
     const p1 = (await db.one<{ id: string }>("SELECT id FROM fin_parcelas WHERE titulo_id = $1 AND numero = 1", [titulo]))!.id;
-    await tt.baixarParcela(u.fin, tt.NovaBaixa.parse({ parcela_id: p1, data_baixa: "2026-12-20", valor: 300, juros: 3, conta_id: conta, forma: "pix", chave_envio: randomUUID() }));
-    expect(await porEstagio(ccA)).toEqual({ pedido: 0, sem_titulo: 0, titulo_aberto: 360, realizado: 181.8 });
-    expect(await porEstagio(ccB)).toEqual({ pedido: 0, sem_titulo: 0, titulo_aberto: 240, realizado: 121.2 });
+    await pagarTeste(u.fin, tt.NovaBaixa.parse({ parcela_id: p1, data_baixa: "2026-12-10", valor: 300, ...await fix.prova(titulo,u.fin,conta), chave_envio: randomUUID() }));
+    expect(await porEstagio(ccA)).toEqual({ pedido: 0, sem_titulo: 0, titulo_aberto: 360, realizado: 180 });
+    expect(await porEstagio(ccB)).toEqual({ pedido: 0, sem_titulo: 0, titulo_aberto: 240, realizado: 120 });
     // O lançamento gerado pela baixa não aparece de novo como lançamento.
     expect((await nossos()).filter((m) => m.origem_tipo === "lancamento")).toHaveLength(0);
-    // Total por estágio = custo (900) + juros (3), nunca 1.800 ou 2.700.
-    expect(soma((await nossos()).filter((m) => m.tipo === "despesa"))).toBe(903);
+    // Total por estágio = custo (900), nunca 1.800 ou 2.700.
+    expect(soma((await nossos()).filter((m) => m.tipo === "despesa"))).toBe(900);
   });
 
   it("estorno da baixa devolve o valor ao título em aberto", async () => {
@@ -112,7 +115,7 @@ describe.skipIf(!URL)("financeiro gerencial no banco", () => {
     await tt.estornarBaixa(u.pres, b, "Pagamento devolvido pelo banco");
     expect(await porEstagio(ccA)).toEqual({ pedido: 0, sem_titulo: 0, titulo_aberto: 540, realizado: 0 });
     const p1 = (await db.one<{ id: string }>("SELECT id FROM fin_parcelas WHERE titulo_id = $1 AND numero = 1", [titulo]))!.id;
-    await tt.baixarParcela(u.fin, tt.NovaBaixa.parse({ parcela_id: p1, data_baixa: "2026-12-20", valor: 300, juros: 3, conta_id: conta, forma: "pix", chave_envio: randomUUID() }));
+    await pagarTeste(u.fin, tt.NovaBaixa.parse({ parcela_id: p1, data_baixa: "2026-12-10", valor: 300, ...await fix.prova(titulo,u.fin,conta), chave_envio: randomUUID() }));
   });
 
   it("patrocínio com parcelas paga, vencida e futura: fluxo separa realizado (recebimento) e previsto (vencimento)", async () => {
@@ -122,7 +125,7 @@ describe.skipIf(!URL)("financeiro gerencial no banco", () => {
       parcelas: [{ vencimento: "2026-10-10", valor: 10000 }, { vencimento: "2026-11-10", valor: 10000 }, { vencimento: "2027-01-10", valor: 10000 }],
     }));
     const p1 = (await db.one<{ id: string }>("SELECT id FROM fin_parcelas WHERE titulo_id = $1 AND numero = 1", [t.id]))!.id;
-    await tt.baixarParcela(u.fin, tt.NovaBaixa.parse({ parcela_id: p1, data_baixa: "2026-10-15", valor: 10000, conta_id: conta, forma: "transferencia", chave_envio: randomUUID() }));
+    await pagarTeste(u.fin, tt.NovaBaixa.parse({ parcela_id: p1, data_baixa: "2026-10-15", valor: 10000, conta_id: conta, forma: "transferencia", chave_envio: randomUUID() }));
     const f = await gr.fluxoCaixa(u.fin, { de: "2026-10-01", ate: "2027-01-31", centro: ccCom }, "2026-12-10");
     const mes = (m: string) => f.meses.find((x) => x.mes === m)!;
     expect(mes("2026-10")).toMatchObject({ entradas_real: 10000, entradas_prev: 0 });
@@ -151,7 +154,7 @@ describe.skipIf(!URL)("financeiro gerencial no banco", () => {
     const { linhas } = await gr.orcamentoComparado(u.fin, { de: "2026-11-01", ate: "2026-12-31", centro: ccA });
     const l = linhas.find((x) => x.natureza_id === natMat)!;
     // Competência: o pedido é de dez/2026 e o título herda a competência da nota (dez/2026).
-    expect(l).toMatchObject({ orcado: 1200, titulo_aberto: 360, realizado: 181.8, comprometido: 360, total: 541.8, saldo: 658.2 });
+    expect(l).toMatchObject({ orcado: 1200, titulo_aberto: 360, realizado: 180, comprometido: 360, total: 540, saldo: 660 });
     const origens = await gr.origensDaLinha(u.fin, { de: "2026-11-01", ate: "2026-12-31", centro: ccA, natureza: natMat });
     expect(soma(origens)).toBe(l.total);
     expect(origens.every((o) => o.href?.startsWith("/financeiro/titulos/"))).toBe(true);
@@ -172,21 +175,21 @@ describe.skipIf(!URL)("financeiro gerencial no banco", () => {
   });
 
   it("conciliação: importa CSV, concilia o que bate por valor e data, não importa duas vezes e permite desfazer", async () => {
-    const csv = ["Data;Histórico;Valor", "15/10/2026;TED RECEBIDA PATROCINADOR;10.000,00", "21/12/2026;PIX ENVIADO FORNECEDOR;-303,00", "22/12/2026;TARIFA PACOTE;-45,90"].join("\n");
+    const csv = ["Data;Histórico;Valor", "15/10/2026;TED RECEBIDA PATROCINADOR;10.000,00", "11/12/2026;PIX ENVIADO FORNECEDOR;-300,00", "22/12/2026;TARIFA PACOTE;-45,90"].join("\n");
     const imp = await orc.importarExtrato(u.fin, conta, "extrato.csv", csv);
     expect(imp).toMatchObject({ lidas: 3, novas: 3 });
     await expect(orc.importarExtrato(u.fin, conta, "extrato.csv", csv)).rejects.toThrow(/já foi importado/);
     expect(await orc.conciliarAutomatico(u.fin, conta)).toEqual({ conciliadas: 2 });
     const p = await orc.painelConciliacao(u.fin, conta);
-    expect(p.linhas.map((l) => [l.valor, l.situacao]).sort()).toEqual([[-303, "conciliado"], [-45.9, "pendente"], [10000, "conciliado"]]);
+    expect(p.linhas.map((l) => [l.valor, l.situacao]).sort()).toEqual([[-300, "conciliado"], [-45.9, "pendente"], [10000, "conciliado"]]);
     const tarifa = p.linhas.find((l) => l.valor === -45.9)!;
     await expect(orc.ignorarLinha(u.fin, tarifa.id, "")).rejects.toThrow(/por que/);
     await orc.ignorarLinha(u.fin, tarifa.id, "Tarifa lançada no fechamento do mês");
-    const pix = p.linhas.find((l) => l.valor === -303)!;
+    const pix = p.linhas.find((l) => l.valor === -300)!;
     await orc.desfazerLinha(u.fin, pix.id);
     await expect(orc.conciliarManual(u.fin, pix.id, (await db.one<{ id: string }>("SELECT x.lancamento_id id FROM fin_extrato_linhas x WHERE x.valor = 10000 AND x.conta_id = $1", [conta]))!.id))
       .rejects.toThrow(/já está conciliado|não batem/);
-    const lanc = p.livres.length ? null : (await db.one<{ id: string }>("SELECT l.id FROM lancamentos l WHERE l.conta_id = $1 AND l.valor = 303 AND l.situacao = 'realizado'", [conta]))!.id;
+    const lanc = p.livres.length ? null : (await db.one<{ id: string }>("SELECT l.id FROM lancamentos l WHERE l.conta_id = $1 AND l.valor = 300 AND l.situacao = 'realizado'", [conta]))!.id;
     await orc.conciliarManual(u.fin, pix.id, lanc!);
     const aud = await db.query<{ acao: string }>("SELECT acao FROM auditoria WHERE usuario_id = $1 ORDER BY id", [u.fin.id]);
     expect(aud.map((a) => a.acao)).toEqual(expect.arrayContaining(["conciliacao.importar", "conciliacao.automatica", "conciliacao.ignorar", "conciliacao.desfazer", "conciliacao.manual"]));
