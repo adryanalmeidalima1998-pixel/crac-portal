@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,7 +24,7 @@ export default async function Entregas() {
       <PageHead titulo="Entregas a confirmar" kicker="Requisições aprovadas com atendimento pelo almoxarifado" />
       {lista.length === 0 ? <Vazio titulo="Nenhuma entrega pendente" /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Requisição</th><th>Item</th><th>Local</th><th className="num">Quantidade</th><th className="num">Físico no local</th><th>Necessidade</th><th>{entrega ? "Entregar a" : ""}</th></tr></thead>
             <tbody>
               {lista.map((e) => (
@@ -38,7 +39,7 @@ export default async function Entregas() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

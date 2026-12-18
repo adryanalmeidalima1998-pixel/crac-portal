@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -37,7 +38,7 @@ export default async function Parceiros({ searchParams }: { searchParams: Promis
       </form>
       {lista.length === 0 ? <Vazio titulo="Nenhum parceiro encontrado" /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo nome="parceiros" buscaExterna><table>
             <thead><tr><th>Nome</th><th>CPF / CNPJ</th><th>Papéis</th><th>Cidade</th><th className="num">Títulos</th><th>Situação</th></tr></thead>
             <tbody>
               {lista.map((p) => (
@@ -54,7 +55,7 @@ export default async function Parceiros({ searchParams }: { searchParams: Promis
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

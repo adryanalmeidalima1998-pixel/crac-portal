@@ -19,6 +19,7 @@ export function BaixaForm({ parcelaId, saldo, chave, hoje, contas, pagar }: {
       <Retorno estado={estado} />
       <input type="hidden" name="parcela_id" value={parcelaId} />
       <input type="hidden" name="chave_envio" value={chave} />
+      {pagar&&<details><summary>Pagamento de nota ou guia</summary><p>Use o comprovante anexado na <a href="/financeiro/fiscal" target="_blank">Central fiscal</a>.</p><label>Código do comprovante<input name="comprovante"/></label><label>CNPJ do favorecido no comprovante<input name="favorecido"/></label></details>}
       <div className="form-row">
         <label>Data do {pagar ? "pagamento" : "recebimento"}<input type="date" name="data_baixa" required defaultValue={hoje} /></label>
         <label>Valor (R$)<input name="valor" required inputMode="decimal" defaultValue={brl(saldo)} /></label>

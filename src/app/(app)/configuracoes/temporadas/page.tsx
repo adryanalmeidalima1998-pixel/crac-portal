@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { FormCfg } from "@/components/config-forms";
 import { PageHead } from "@/components/ui";
 import { data } from "@/lib/format";
@@ -16,7 +17,7 @@ export default async function Temporadas() {
       <PageHead titulo="Temporadas" kicker="A temporada atual é o padrão do futebol, do comercial e dos títulos" />
       <div className="grid grid-2">
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Temporada</th><th>Período</th><th>Situação</th><th>Alterar</th></tr></thead>
             <tbody>
               {lista.map((t) => (
@@ -30,7 +31,7 @@ export default async function Temporadas() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
         <div className="card">
           <div className="card-head"><h2>Nova temporada ou ajuste</h2><span className="card-note">Mesmo ano atualiza a existente</span></div>

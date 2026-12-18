@@ -320,6 +320,7 @@ export async function executarAcao(u: Usuario, id: string, acao: Exclude<AcaoCon
     if (acao === "revisar") { params.push(k.versao_atual); extra.push(`versao_revisada = $${params.length}`); }
     if (acao === "assinar") {
       const da = o.data_assinatura;
+      if(process.env.NODE_ENV==="production"&&!(await c.query("SELECT 1 FROM jur_envelopes a JOIN gov_processos g ON g.id=a.id WHERE a.contrato=$1 AND a.versao=$2 AND a.estado='validado' AND g.dados->>'data'=$3",[id,k.versao_atual,da])).rowCount)throw new ErroContrato("Valide o PDF assinado e a trilha desta versão em Processos.")
       if (!da || !/^\d{4}-\d{2}-\d{2}$/.test(da)) throw new ErroContrato("Informe a data da assinatura.");
       if (da > hoje()) throw new ErroContrato("A data da assinatura não pode ser futura.");
       params.push(da); extra.push(`data_assinatura = $${params.length}`);
@@ -367,6 +368,7 @@ async function ativarNaTransacao(c: PoolClient, u: Usuario, id: string, o: { man
     if (situacao !== k.ativacao_situacao) await c.query("UPDATE jur_contratos SET ativacao_situacao = $2 WHERE id = $1", [id, situacao]);
     return { situacao, titulo: null, parcelas_criadas: 0, reaproveitadas: 0, motivo };
   };
+  if ((await c.query("SELECT 1 FROM rh_fechamentos f JOIN gov_processos g ON g.id=f.id WHERE f.contrato=$1 OR g.dados->>'contratoImagem'=$1::uuid::text",[id])).rowCount)return sair("sem_financeiro","Obrigação já atribuída à folha aprovada.")
   if (tipo.financeiro === "nenhum") return sair("sem_financeiro", "Tipo de contrato sem efeito financeiro.");
   const cond = condicaoAtendida(tipo.condicao_ativacao, k.status, k.vi, hoje(), o.manual);
   if (!cond.ok) {
@@ -391,6 +393,11 @@ async function ativarNaTransacao(c: PoolClient, u: Usuario, id: string, o: { man
       throw new ErroContrato("Informe a natureza financeira e o centro de custo do contrato (ou do tipo) antes de ativar.");
     }
     const parte = (await c.query<{ id: string }>("SELECT parceiro_id id FROM jur_partes WHERE contrato_id = $1 ORDER BY ordem LIMIT 1", [id])).rows[0];
+    if(!parte||!Number.isInteger(k.parcelas_qtd)||k.parcelas_qtd<1||k.parcelas_qtd>360) {
+      const msg="Complete a parte e o cronograma do contrato antes de ativar."
+      if(o.silencioso)return sair("nao_ativado",msg)
+      throw new ErroContrato(msg)
+    }
     const parcelas = cronograma(k.vt, k.parcelas_qtd, k.pv ?? k.vi, k.intervalo_meses);
     try {
       const t = await inserirTitulo(c, u, {

@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -43,7 +44,7 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
       {!lista.length ? <Vazio titulo="Nenhum atleta nas suas equipes" /> : grupos.map((g) => (
         <div key={g} className="card stack">
           <div className="card-head"><h2>{g}</h2></div>
-          <div className="table-wrap"><table>
+          <div className="table-wrap"><Acervo><table>
             <thead><tr><th>Atleta</th><th>Posição</th><th>Situação</th><th>Previsão de retorno</th><th>Atualizado</th></tr></thead>
             <tbody>{lista.filter((l) => (l.equipe ?? "Sem equipe") === g).sort((a, b) => ["indisponivel", "restrito", "disponivel"].indexOf(a.situacao) - ["indisponivel", "restrito", "disponivel"].indexOf(b.situacao)).map((l) => (
               <tr id={"atleta-"+l.atleta_id} key={l.atleta_id} data-atleta={l.atleta_id}>
@@ -54,7 +55,7 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
                 <td className="small muted">{l.atualizado_em ? data(l.atualizado_em) : ""}</td>
               </tr>
             ))}</tbody>
-          </table></div>
+          </table></Acervo></div>
         </div>
       ))}
       <p className="small muted">A situação vem dos casos abertos no departamento médico: o DM pode fixá-la no caso; sem isso, vale a regra pelo status e estágio do tratamento. Diagnóstico, evolução e notas clínicas ficam só com os perfis de saúde.</p>

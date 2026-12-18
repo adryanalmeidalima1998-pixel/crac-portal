@@ -1,0 +1,739 @@
+/* O HTML continua legível na impressão e antes de hidratar. */
+@media screen {
+  .portal .acervo {
+    max-width: 100%;
+    min-width: 0;
+    container-type: inline-size;
+    scroll-margin-top: 12px;
+  }
+  .portal .card.table-wrap:has(> .acervo:only-child) {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .portal .itens-acervo {
+    min-width: 0;
+  }
+  .portal .acervo[data-modo="comparar"] .itens-acervo {
+    overflow: auto;
+    max-width: 100%;
+    border-radius: 15px;
+    background: white;
+    box-shadow: var(--shadow);
+  }
+  .portal .acervo[data-modo="comparar"] tr:hover > td {
+    background: #f1f8ff;
+  }
+  .portal .acervo [data-fora] {
+    display: none !important;
+  }
+  .comandos,
+  .rodape-acervo,
+  .paginas,
+  .modos,
+  .filtrar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .comandos,
+  .rodape-acervo {
+    font-size: 0.81rem;
+    color: #50627d;
+    margin: 0 0 14px;
+    flex-wrap: wrap;
+  }
+  .rodape-acervo {
+    margin: 16px 0 0;
+    justify-content: space-between;
+  }
+  .quantos {
+    font-size: 0.87rem;
+    margin-right: auto;
+    color: #41536d;
+    font-weight: 570;
+  }
+  .portal .acervo .filtrar {
+    position: relative;
+    min-width: 140px;
+    width: clamp(144px, 23%, 245px);
+    max-width: 100%;
+    gap: 0;
+  }
+  .portal .acervo .filtrar input[type="search"] {
+    width: 100%;
+    min-height: 39px;
+    font-size: 0.845rem;
+    padding: 8px 35px;
+    border-color: #dfe6ef;
+    border-radius: 11px;
+  }
+  .filtrar input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .filtrar > svg {
+    position: absolute;
+    left: 11px;
+    pointer-events: none;
+  }
+  .portal :is(.comandos, .rodape-acervo) button,
+  .vazio-acervo button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    cursor: pointer;
+    min-width: 34px;
+    height: 34px;
+    gap: 7px;
+    font: 580 0.8rem var(--font);
+    color: #526581;
+    border: none;
+    border-radius: 8px;
+  }
+  .comandos svg,
+  .rodape-acervo svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.9;
+  }
+  .portal .comandos .filtrar button {
+    position: absolute;
+    right: 3px;
+  }
+  .modos,
+  .paginas,
+  .portal .comandos .expandir {
+    background: #fff;
+    border: 1px solid #e0e8f0;
+    border-radius: 12px;
+    gap: 3px;
+    min-height: 40px;
+    padding: 2px;
+  }
+  .portal .comandos .expandir {
+    padding: 5px 12px;
+    gap: 8px;
+  }
+  .paginas span {
+    min-width: 48px;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.77rem;
+    text-align: center;
+  }
+  .portal :is(.comandos, .rodape-acervo) button:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+  .portal
+    :is(.comandos, .rodape-acervo)
+    button:is([aria-pressed="true"], :enabled:hover) {
+    background: #e4f1ff;
+    color: #025fb4;
+  }
+  .portal .vazio-acervo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 18px;
+    color: var(--muted);
+    background: #fff;
+    border-radius: 13px;
+  }
+  .portal .vazio-acervo button {
+    color: var(--accent-strong);
+  }
+  .portal .acervo[data-modo="fichas"] table {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    background: none;
+  }
+  .portal .acervo[data-modo="fichas"] thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .portal .acervo[data-modo="fichas"] tbody,
+  .portal .acervo[data-modo="grade"] > .itens-acervo {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 16px 10px;
+    background: white;
+    border-radius: 18px;
+    border: 1px solid #e6edf5;
+    box-shadow: var(--shadow);
+    padding: 19px;
+    min-width: 0;
+    position: relative;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr:hover {
+    border-color: #c3dbf1;
+    box-shadow: 0 5px 20px #123f6b0b;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr:focus-within {
+    border-color: var(--accent);
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td {
+    display: block;
+    text-align: left;
+    vertical-align: initial;
+    white-space: normal !important;
+    overflow: visible;
+    max-width: 100% !important;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    border: none;
+    font-size: 0.865rem;
+    line-height: 1.45;
+    background: none;
+    color: #253b58;
+    font-weight: 520;
+    font-variant-numeric: tabular-nums;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td:before {
+    content: attr(data-rotulo);
+    display: block;
+    font-size: 0.745rem;
+    color: var(--muted);
+    letter-spacing: 0;
+    font-weight: 450;
+    margin-bottom: 3px;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td[data-campo="titulo"] {
+    grid-column: 1/-1;
+    order: -3;
+    font: 700 1.07rem/1.35 var(--display);
+    color: var(--navy);
+    letter-spacing: -0.025em;
+  }
+  .portal .acervo[data-modo="fichas"] td[data-campo="titulo"] a {
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .portal .acervo[data-modo="fichas"] td[data-campo="titulo"] .small {
+    display: block;
+    font: 450 0.81rem/1.45 var(--font);
+    letter-spacing: normal;
+    margin-top: 4px;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    tbody
+    > tr
+    > td[data-campo="titulo"]:before {
+    display: none;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td[data-sigla]:before {
+    content: attr(data-sigla);
+    display: grid;
+    place-items: center;
+    float: left;
+    width: 42px;
+    height: 42px;
+    background: #e7f1fe;
+    color: #095ca9;
+    letter-spacing: -0.03em;
+    font: 700 0.92rem var(--display);
+    margin: 0 12px 5px 0;
+    border-radius: 14px;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    tbody
+    > tr:nth-child(3n + 2)
+    > td[data-sigla]:before {
+    background: #dcf4f0;
+    color: #087266;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    tbody
+    > tr:nth-child(3n)
+    > td[data-sigla]:before {
+    background: #e9edfa;
+    color: #415780;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td[data-campo="valor"] {
+    font: 700 1.05rem var(--display);
+    letter-spacing: -0.025em;
+    order: -1;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td[data-campo="estado"] {
+    order: -2;
+  }
+  .portal .acervo[data-modo="fichas"] td:has(form, details),
+  .portal .acervo[data-modo="fichas"] td[data-rotulo="Descrição"] {
+    grid-column: 1/-1;
+  }
+  .portal
+    .acervo[data-modo="fichas"][data-expandido="false"]
+    td[data-adicional] {
+    display: none;
+  }
+  .portal .acervo[data-modo="fichas"] tfoot,
+  .portal .acervo[data-modo="fichas"] tfoot tr {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .portal .acervo[data-modo="fichas"] tfoot {
+    border-radius: 13px;
+    background: #e6edf6;
+    margin-top: 12px;
+    padding: 6px 14px;
+  }
+  .portal .acervo[data-modo="fichas"] tfoot td {
+    font-variant-numeric: tabular-nums;
+    white-space: normal;
+    background: none;
+    padding: 7px;
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .portal .acervo[data-modo="lista"] > .itens-acervo {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal .acervo :is(details, article) {
+    min-width: 0;
+  }
+  .portal .acervo[data-modo="lista"] > .itens-acervo > details {
+    padding: 14px 16px;
+    background: #f4f7fb;
+    border-radius: 14px;
+    border: 0;
+    margin: 0;
+  }
+  .portal .acervo[data-modo="lista"] > .itens-acervo > details[open] {
+    background: white;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .portal .acervo[data-modo="lista"] > .itens-acervo > details > summary {
+    padding: 5px 0;
+    font-size: 0.94rem;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .portal .dossies .acervo .parcela-link {
+    display: grid;
+    align-content: space-between;
+    align-items: start;
+    width: 100%;
+    padding: 18px;
+    border: 0;
+    border-radius: 15px;
+    background: #f4f7fb;
+    gap: 17px;
+    min-height: 132px;
+    text-decoration: none;
+    color: var(--navy);
+    font: 700 0.98rem/1.35 var(--display);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .portal .dossies .acervo .parcela-link:hover {
+    background: #e8f4ff;
+  }
+  .portal .parcela-link small {
+    display: block;
+    font: 460 0.81rem/1.5 var(--font);
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .portal .parcela-link b {
+    font-size: 1.22rem;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+    color: #005fab;
+  }
+  .portal .dossies section > h2 {
+    margin: 0 0 17px;
+  }
+  .portal .dossies .nova-acao > p {
+    max-width: 85ch;
+    color: var(--muted);
+    font-size: 0.925rem;
+    line-height: 1.6;
+  }
+  .portal .dossies .nova-acao > details {
+    border: 0;
+    margin-top: 18px;
+  }
+  .portal .dossies .nova-acao > details > summary {
+    padding: 12px 18px;
+    background: var(--accent);
+    color: white;
+    width: fit-content;
+    border-radius: 11px;
+    font-size: 0.9rem;
+  }
+  .portal .lista-processos a {
+    padding: 14px 16px;
+    background: #f2f6fb;
+    color: #294e75;
+    font-weight: 570;
+    border-radius: 12px;
+  }
+  .portal .lista-processos a:hover {
+    background: #e3f1ff;
+  }
+  .portal .menu-processos[open] .lista-processos {
+    display: grid;
+    gap: 9px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    margin-top: 14px;
+  }
+  .portal .dossies .menu-processos {
+    border: 0;
+    border-radius: 15px;
+    box-shadow: var(--shadow);
+    padding: 15px 19px;
+  }
+  .portal .dossies .camposFluxo > div {
+    border: 0;
+    background: #f4f7fb;
+    padding: 13px;
+    border-radius: 11px;
+    overflow-wrap: anywhere;
+  }
+  .portal .dossies .camposFluxo dt {
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 470;
+    font-size: 0.805rem;
+  }
+  @container (max-width:930px) {
+    .portal .acervo[data-modo="fichas"] tbody,
+    .portal .acervo[data-modo="grade"] > .itens-acervo {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+  }
+  @container (max-width:650px) {
+    .portal .comandos .filtrar {
+      order: 5;
+      flex: 1 1 100%;
+      width: 100%;
+    }
+    .quantos {
+      flex-basis: 100%;
+      font-size: 0.82rem;
+    }
+    .comandos .paginas {
+      margin-left: auto;
+    }
+    .portal .acervo[data-modo="fichas"] tbody,
+    .portal .acervo[data-modo="grade"] > .itens-acervo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .portal .acervo[data-modo="fichas"] tbody > tr {
+      padding: 16px;
+      gap: 12px;
+    }
+    .portal .comandos .expandir {
+      padding: 3px 9px;
+      font-size: 0.78rem;
+    }
+    .portal .comandos .expandir svg {
+      display: none;
+    }
+    .portal .comandos {
+      gap: 6px;
+    }
+  }
+}
+.portal .main h2 + .acervo,
+.portal .main p + .acervo {
+  margin-top: 16px;
+}
+.portal .filtros-extras[open] {
+  flex: 1 1 100%;
+}
+.portal .filtros-extras summary {
+  cursor: pointer;
+  padding: 9px 14px;
+  background: var(--canvas);
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 540;
+  width: fit-content;
+}
+.portal .filtros-extras > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 0 4px;
+  align-items: center;
+}
+.portal .filtros-extras > div > * {
+  max-width: 100%;
+}
+.portal .acervo td[data-rotulo="E-mail"] {
+  grid-column: 1/-1;
+}
+.portal .acervo[data-modo="fichas"] tbody tr td.toolbar {
+  display: flex;
+  justify-content: flex-start !important;
+  grid-column: 1/-1;
+}
+@media print {
+  .acervo .no-print {
+    display: none !important;
+  }
+  .acervo .itens-acervo {
+    overflow: visible;
+  }
+}
+@media screen {
+  .acervo[data-modo="fichas"] tfoot [data-rotulo]:not([data-rotulo=""]):before {
+    content: attr(data-rotulo) "  ";
+    color: #526683;
+    font-size: 0.81rem;
+  }
+  .portal .acervo[data-modo="grade"] > .itens-acervo article {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .portal .acervo[data-modo="grade"] > .itens-acervo article strong {
+    display: block;
+  }
+  .portal .acervo[data-modo="grade"] > .itens-acervo article small {
+    display: block;
+    margin-bottom: 6px;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td[data-campo="valor"] {
+    font-variant-numeric: tabular-nums;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td:has(.neg) {
+    color: var(--danger);
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td.neg {
+    color: var(--danger);
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td.pos {
+    color: var(--success);
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td .badge {
+    margin: 1px;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td:empty:after {
+    content: "—";
+    color: var(--muted);
+  }
+  .portal .acervo[data-modo="fichas"] tr.linha-estornada td:not(.sem-risco) {
+    text-decoration: line-through;
+  }
+  @container (max-width:650px) {
+    .portal .acervo .comandos:not(:has(.expandir)) .quantos {
+      flex-basis: auto;
+    }
+    .portal .acervo .comandos:has(.expandir) .quantos {
+      font-size: 0.8rem;
+    }
+  }
+}
+@media screen {
+  .portal .acervo[data-modo="fichas"] tbody > tr {
+    box-shadow: var(--shadow);
+    border: 0;
+    border-radius: 11px;
+    gap: 13px;
+    padding: 19px;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr:focus-within {
+    outline: 2px solid var(--accent);
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td:before {
+    font-weight: 570;
+    font-size: 0.76rem;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td[data-campo="titulo"] {
+    font-size: 1.02rem;
+    font-weight: 780;
+    letter-spacing: -0.022em;
+  }
+  .portal .acervo[data-modo="fichas"] tbody > tr > td[data-campo="valor"] {
+    font-weight: 770;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    tbody
+    > tr:nth-child(n)
+    > td[data-sigla]:before {
+    background: #e7f5fc;
+    color: #006591;
+    border-radius: 50%;
+    height: 37px;
+    width: 37px;
+    font: 740 0.8rem var(--font);
+  }
+  .portal .acervo[data-modo="lista"] > .itens-acervo > details,
+  .portal .acervo[data-modo="comparar"] .itens-acervo {
+    border-radius: 9px;
+  }
+  .portal .acervo .filtrar input[type="search"],
+  .portal .acervo .expandir,
+  .portal .acervo .modos,
+  .portal .acervo .paginas {
+    border-radius: 7px;
+  }
+}
+@media screen {
+  /* O cabeçalho de cada ficha identifica o documento antes dos campos operacionais. */
+  .portal
+    .acervo[data-modo="fichas"]
+    :is(.titulos-financeiros, .requisicoes-compra)
+    tbody
+    > tr
+    > td[data-sigla]:before,
+  .portal
+    .acervo[data-modo="fichas"]
+    :is(.titulos-financeiros, .requisicoes-compra)
+    tbody
+    > tr
+    > td:first-child:before,
+  .portal
+    .acervo[data-modo="fichas"]
+    :is(.titulos-financeiros, .requisicoes-compra)
+    tbody
+    > tr
+    > td[data-rotulo="Status"]:before,
+  .portal
+    .acervo[data-modo="fichas"]
+    .titulos-financeiros
+    tbody
+    > tr
+    > td[data-rotulo="Situação"]:before {
+    display: none;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    :is(.titulos-financeiros, .requisicoes-compra)
+    tbody
+    > tr
+    > td:first-child {
+    order: -5;
+    align-self: center;
+    font-size: 0.79rem;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    :is(.titulos-financeiros, .requisicoes-compra)
+    tbody
+    > tr
+    > td:is([data-rotulo="Status"], [data-rotulo="Situação"]) {
+    order: -4;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    :is(.titulos-financeiros, .requisicoes-compra)
+    tbody
+    > tr
+    > td[data-campo="titulo"] {
+    padding: 2px 0 5px;
+    font-size: 1.09rem;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    .titulos-financeiros
+    tbody
+    > tr
+    > td[data-campo="valor"] {
+    order: -2;
+    letter-spacing: -0.045em;
+    font-size: 1.22rem;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    .titulos-financeiros
+    tbody
+    > tr
+    > td[data-rotulo="Valor"] {
+    order: -1;
+    font-size: 0.97rem;
+    font-weight: 630;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    .titulos-financeiros
+    tbody
+    > tr
+    > td[data-rotulo="Próx. vencimento"] {
+    order: 0;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    .titulos-financeiros
+    tbody
+    > tr[data-vencido="true"]
+    > td[data-rotulo="Próx. vencimento"] {
+    color: var(--danger);
+    font-weight: 750;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    .requisicoes-compra
+    tbody
+    > tr
+    > td:first-child
+    .small {
+    display: inline-block;
+    margin-left: 6px;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    .requisicoes-compra
+    tbody
+    > tr
+    > td[data-rotulo="Prioridade"] {
+    order: -1;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    .requisicoes-compra
+    tbody
+    > tr
+    > td[data-rotulo="Próxima ação"] {
+    order: 1;
+    font-weight: 700;
+  }
+  .portal
+    .acervo[data-modo="fichas"]
+    :is(.titulos-financeiros, .requisicoes-compra)
+    tbody
+    > tr
+    > td
+    a:hover {
+    color: var(--accent-strong);
+    text-decoration: underline;
+  }
+}

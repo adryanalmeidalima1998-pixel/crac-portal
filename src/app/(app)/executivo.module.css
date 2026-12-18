@@ -22,3 +22,18 @@
 @media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:10px}.metric strong{font-size:1.2rem}.row{flex-direction:column}.rowActions{min-width:0;max-width:none;width:100%}.filters label{max-width:none}.hero p{font-size:.77rem}.panel{padding:10px}}
 
 .row b{overflow-wrap:anywhere;max-width:100%}.rowActions input,.rowActions select,.rowActions textarea{min-width:0;width:100%}.rowActions label{min-width:0}.rowActions form{min-width:0}
+.page{gap:20px;grid-template-columns:minmax(0,1fr)}
+.page .hero{border:0;padding:0}
+.page .hero p{font-size:.9rem;margin-top:6px}
+.page .hero small{font-size:.8rem;letter-spacing:0}
+.page .panel,.page .metric{border:0;border-radius:17px;box-shadow:var(--shadow);padding:18px}
+.page .panel h2{font-size:1.12rem}
+.page .metric strong{font:700 1.7rem var(--display)}
+.page .metric small{font-size:.83rem}
+.page .tabs a{border:0;padding:11px 16px;border-radius:12px}
+.page .filters{gap:12px;margin-block:14px}
+.page .row{padding:16px;border:none;background:#f4f7fb;border-radius:14px;gap:14px;flex-wrap:wrap}
+.page .rowBody{min-width:0}
+.page .row small,.page .row p{font-size:.83rem}
+.page .row strong{font:700 1rem var(--display)}
+@media(max-width:650px){.page .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.page .metric{padding:13px}}

@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -44,7 +45,7 @@ export default async function Semanal({ searchParams }: { searchParams: Promise<
           <div className="grid grid-4">{total.filter((t) => ["distancia", "hsr", "sprint", "vel_max"].includes(t.chave)).map((t) => (
             <div key={t.chave} className="card kpi"><span className="small muted">{t.chave === "vel_max" ? "Maior velocidade" : `${t.rotulo}, média por atleta`}</span><strong style={{ fontSize: "1.3rem" }}>{formatar(Math.round(t.v * 10) / 10, t.unidade)}</strong></div>
           ))}</div>
-          <div className="card"><div className="table-wrap"><table>
+          <div className="card"><div className="table-wrap"><Acervo matriz><table>
             <thead><tr><th>Atleta</th><th>Posição</th><th className="num">Sessões</th>{METRICAS.map((m) => <th key={m.chave} className="num">{m.rotulo}{m.unidade ? ` (${m.unidade})` : ""}</th>)}</tr></thead>
             <tbody>{r.atletas.map((a) => (
               <tr key={a.atleta_id} data-atleta={a.atleta_id}>
@@ -52,7 +53,7 @@ export default async function Semanal({ searchParams }: { searchParams: Promise<
                 {METRICAS.map((m) => <td key={m.chave} className="num" data-metrica={m.chave}>{a[m.chave].toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</td>)}
               </tr>
             ))}</tbody>
-          </table></div></div>
+          </table></Acervo></div></div>
           <p className="small muted">Soma da sessão inteira de cada treino e jogo (os blocos não entram para não contar duas vezes). Velocidade máxima é o pico do período.</p>
         </>
       )}

@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { canImportScouting, listDatasets, readFilters, scoutContext, searchPlayers } from "../queries";
 import { archetypeNames } from "../ml-queries";
@@ -85,7 +86,7 @@ export async function SearchView({ sp, preset }: { sp: SP; preset?: "jovens" }) 
         <Empty title="Nenhum atleta com esse filtro">{youth ? "Confira a origem, a liga e a idade selecionadas." : "Sem minutagem informada, vale a minutagem mínima de cada liga."}</Empty>
       ) : (
         <div className="card table-wrap sc-table">
-          <table>
+          <Acervo><table>
             <thead>
               <tr>
                 <th>Atleta</th><th>Liga</th><th>Pos</th><th className="num">Idade</th><th className="num">Min</th>
@@ -110,7 +111,7 @@ export async function SearchView({ sp, preset }: { sp: SP; preset?: "jovens" }) 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
           <p className="small muted" style={{ margin: "10px 4px 0" }}>{rows.length} atletas{more ? " (mostrando os 200 primeiros; refine o filtro)" : ""}. {metric ? `Ordenado pelo percentil em ${metric.label}.` : "Ordenado pela nota do perfil."}</p>
         </div>
       )}

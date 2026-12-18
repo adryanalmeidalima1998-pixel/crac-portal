@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -34,7 +35,7 @@ export default async function Saldos({ searchParams }: { searchParams: Promise<{
       </form>
       {linhas.length === 0 ? <Vazio titulo="Nenhum saldo" /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Código</th><th>Item</th><th>Local</th><th className="num">Físico</th><th className="num">Reservado</th><th className="num">Disponível</th><th>Validade mais próxima</th><th>Último mov.</th><th></th></tr></thead>
             <tbody>
               {linhas.map((l) => (
@@ -54,7 +55,7 @@ export default async function Saldos({ searchParams }: { searchParams: Promise<{
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

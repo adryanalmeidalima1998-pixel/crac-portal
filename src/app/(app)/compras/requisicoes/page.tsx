@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -50,7 +51,7 @@ export default async function Requisicoes({ searchParams }: { searchParams: Prom
           <option value="">Todos os status</option>
           {(Object.keys(STATUS) as StatusRequisicao[]).map((s) => <option key={s} value={s}>{STATUS[s].nome}</option>)}
         </select>
-        <select name="prioridade" defaultValue={sp.prioridade ?? ""} aria-label="Prioridade">
+        <details className="filtros-extras" open={!!(sp.prioridade||sp.area||sp.de||sp.ate)}><summary>Mais filtros</summary><div><select name="prioridade" defaultValue={sp.prioridade ?? ""} aria-label="Prioridade">
           <option value="">Todas as prioridades</option>
           {Object.entries(PRIORIDADES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
@@ -60,7 +61,7 @@ export default async function Requisicoes({ searchParams }: { searchParams: Prom
         </select>
         <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>Necessidade<input type="date" name="de" defaultValue={sp.de ?? ""} aria-label="Necessidade de" /></label>
         <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>a<input type="date" name="ate" defaultValue={sp.ate ?? ""} aria-label="Necessidade até" /></label>
-        <button className="btn btn-dark btn-sm">Filtrar</button>
+        </div></details><button className="btn btn-dark btn-sm">Filtrar</button>
         <Link className="btn btn-ghost btn-sm" href={`${base}?escopo=${escopo}`}>Limpar</Link>
       </form>
       {lista.length === 0 ? (
@@ -69,23 +70,23 @@ export default async function Requisicoes({ searchParams }: { searchParams: Prom
         </Vazio>
       ) : (
         <div className="card table-wrap">
-          <table>
+          <Acervo nome="requisições" buscaExterna><table className="requisicoes-compra">
             <thead><tr><th>Nº</th><th>Solicitante</th><th>Área</th><th>Necessidade</th><th>Prioridade</th><th>Status</th><th>Próxima ação</th><th className="num">A comprar (estim.)</th></tr></thead>
             <tbody>
               {lista.map((r) => (
                 <tr key={r.id}>
-                  <td style={{ whiteSpace: "nowrap" }}><Link href={`${base}/${r.id}`}><strong>{r.numero}</strong></Link><div className="small muted">{r.itens} item(ns)</div></td>
-                  <td>{r.solicitante}{r.solicitante_id === u.id && <span className="small muted"> (você)</span>}</td>
+                  <td style={{ whiteSpace: "nowrap" }}><Link href={`${base}/${r.id}`}><strong>{r.numero}</strong></Link><div className="small muted">{r.itens} {r.itens===1?"item":"itens"}</div></td>
+                  <td><Link href={`${base}/${r.id}`}>{r.solicitante}</Link>{r.solicitante_id === u.id && <span className="small muted"> (você)</span>}</td>
                   <td className="small">{r.area}</td>
                   <td>{data(r.data_necessidade)}</td>
                   <td><span className={`badge ${COR_PRIORIDADE[r.prioridade]}`}>{PRIORIDADES[r.prioridade]}</span></td>
                   <td><span className={`badge ${STATUS[r.status].badge}`}>{STATUS[r.status].nome}</span></td>
-                  <td className="small">{r.pode_aprovar ? <strong>Você (aprovar)</strong> : r.proxima}</td>
+                  <td className="small">{r.pode_aprovar ? <strong>Sua aprovação</strong> : r.proxima}</td>
                   <td className="num">{moeda(r.valor)}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

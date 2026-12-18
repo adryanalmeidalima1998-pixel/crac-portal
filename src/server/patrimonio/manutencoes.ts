@@ -220,8 +220,8 @@ export async function custoDaManutencao(c: { query: PoolClient["query"] } | null
            pi.quantidade::float qtd_pedido, pi.valor_total::float valor_item_pedido,
            r.numero recebimento, to_char(r.data_recebimento,'YYYY-MM-DD') recebimento_data, ri.quantidade::float qtd_recebida,
            CASE WHEN df.id IS NULL THEN NULL ELSE upper(df.tipo) || ' ' || df.numero || CASE WHEN df.serie <> '' THEN '/' || df.serie ELSE '' END END documento,
-           df.titulo_situacao, t.id titulo_id, t.numero titulo, t.valor_total::float titulo_valor, t.cancelado_em IS NOT NULL titulo_cancelado,
-           (SELECT COALESCE(SUM(b.valor),0) FROM fin_baixas b JOIN fin_parcelas fp ON fp.id = b.parcela_id WHERE fp.titulo_id = t.id AND b.estornada_em IS NULL)::float titulo_baixado
+           df.titulo_situacao, t.id titulo_id, t.numero titulo, (CASE WHEN df.estado IN ('conferido','fechado') THEN df.valor_total ELSE t.valor_total END)::float titulo_valor, t.cancelado_em IS NOT NULL titulo_cancelado,
+           (SELECT COALESCE(SUM(b.valor),0) FROM fin_baixas b JOIN fin_parcelas fp ON fp.id = b.parcela_id WHERE (fp.titulo_id=t.id OR fp.titulo_id IN(SELECT titulo_id FROM fin_retencoes WHERE documento_id=df.id)) AND b.estornada_em IS NULL)::float titulo_baixado
     FROM pat_manutencao_requisicoes mr JOIN cmp_requisicoes rq ON rq.id = mr.requisicao_id
     JOIN cmp_requisicao_itens rqi ON rqi.requisicao_id = mr.requisicao_id
     JOIN cmp_pedido_itens pi ON pi.requisicao_item_id = rqi.id JOIN cmp_pedidos pe ON pe.id = pi.pedido_id

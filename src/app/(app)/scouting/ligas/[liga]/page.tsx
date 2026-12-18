@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { canImportScouting, datasetPlayers, listDatasets, scoutContext } from "@/scouting/queries";
@@ -81,7 +82,7 @@ export default async function LigaPage({ params, searchParams }: { params: Promi
 
       {!ranked.length ? <Empty title="Nenhum atleta nesse recorte">Baixe a minutagem mínima ou troque a métrica.</Empty> : (
         <div className="card table-wrap sc-table">
-          <table>
+          <Acervo matriz><table>
             <thead>
               <tr>
                 <th>{group ? "#" : "Pos. na liga"}</th><th>Atleta</th><th className="num">Idade</th><th className="num">Min</th>
@@ -109,7 +110,7 @@ export default async function LigaPage({ params, searchParams }: { params: Promi
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
           <p className="small muted" style={{ margin: "10px 4px 0" }}>
             {ranked.length > 100 ? `${offset + 1}–${Math.min(offset + 100, ranked.length)} de ${ranked.length} atletas. ` : `${ranked.length} atletas. `}
             {metric?.attempts ? `Eficiência só conta com pelo menos ${metric.attempts.min} ${metric.attempts.label}${excluded ? ` (${excluded} ficaram de fora)` : ""}. ` : ""}

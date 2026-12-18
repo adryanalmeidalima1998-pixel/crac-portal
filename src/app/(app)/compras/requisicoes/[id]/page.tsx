@@ -1,3 +1,6 @@
+import { Acervo } from "@/components/acervo";
+import {assinarRequisicao} from "@/server/fiscal/arquivos"
+import {Origem} from "@/components/compra-governada"
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
@@ -62,7 +65,7 @@ export default async function Requisicao({ params, searchParams }: { params: Pro
           <h2>{r.area}</h2>
           <span><span className={`badge ${STATUS[r.status].badge}`}>{STATUS[r.status].nome}</span></span>
         </div>
-        <p style={{ marginBottom: 14 }}>{r.justificativa}</p>
+        <p style={{ marginBottom: 14 }}>{r.justificativa}</p><Origem id={r.id}/>
         <dl className="titulo-cab">
           <div><dt>Solicitante</dt><dd>{r.solicitante}{dono ? " (você)" : ""}</dd></div>
           <div><dt>Necessidade</dt><dd>{data(r.data_necessidade)}</dd></div>
@@ -77,7 +80,7 @@ export default async function Requisicao({ params, searchParams }: { params: Pro
 
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <div className="card-head"><h2>Itens</h2><span className="card-note">{r.itens.length} item(ns){totalEstoque ? ` · ${totalEstoque} com atendimento pelo almoxarifado` : ""}</span></div>
-        <table>
+        <Acervo><table>
           <thead><tr><th>#</th><th>Item</th><th>Centro</th><th className="num">Qtd.</th><th>Almoxarifado</th><th>Compra</th><th className="num">Unit. estim.</th><th className="num">Total a comprar</th></tr></thead>
           <tbody>
             {r.itens.map((i) => (
@@ -113,7 +116,7 @@ export default async function Requisicao({ params, searchParams }: { params: Pro
             ))}
           </tbody>
           <tfoot><tr><td colSpan={7}><strong>Total estimado a comprar</strong></td><td className="num"><strong>{moeda(r.valor)}</strong></td></tr></tfoot>
-        </table>
+        </table></Acervo>
       </div>
 
       {(r.pode.editar || r.pode.enviar || decide || r.pode.cancelar) && (
@@ -138,7 +141,7 @@ export default async function Requisicao({ params, searchParams }: { params: Pro
             <ul className="plano-lista">
               {r.anexos.map((a) => (
                 <li key={a.id} style={{ justifyContent: "space-between" }}>
-                  <a href={`/api/compras/requisicoes/${r.id}/anexos/${a.id}`}>{a.nome}</a>
+                  <a href={`/api/compras/requisicoes/${r.id}/anexos/${a.id}`+assinarRequisicao(a.id,u.id)}>{a.nome}</a>
                   <span className="small muted">{kb(a.tamanho)} · {a.usuario ?? "-"} · {a.quando}</span>
                   {r.pode.editar && (
                     <form action={removerAnexoAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="anexo_id" value={a.id} /><button className="btn btn-ghost btn-sm">Remover</button></form>

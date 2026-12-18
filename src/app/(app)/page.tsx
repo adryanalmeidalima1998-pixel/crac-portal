@@ -1,10 +1,13 @@
+import {redirect} from "next/navigation";
+import {revisoes} from "@/server/previsao";
+import {apurar,moedaCent} from "@/lib/previsao";
+import { FilaInicio } from "./fila-inicio";
 import Link from "next/link";
-import { ArrowRight, Bell, CalendarDays, ChevronRight } from "lucide-react";
-import { ICONES } from "@/components/icones";
-import { ddmm } from "@/lib/futebol/microciclo";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+
 import { inicioPorPerfil } from "@/lib/inicio";
 import { hojeBR } from "@/lib/periodo";
-import { exigirLogin, PERFIS } from "@/server/auth";
+import { exigirLogin } from "@/server/auth";
 import { agendaDoInicio } from "@/server/inicio";
 import { dadosComissao } from "@/server/painel-comissao";
 import { PainelComissao } from "./painel-comissao";
@@ -18,59 +21,83 @@ import { PainelOperacaoExecutivo } from "./painel-operacao-executivo";
 export const metadata = { title: "Início" };
 
 const NIVEL = {
-  alerta: { ordem: 0, label: "Ação" },
-  atencao: { ordem: 1, label: "Atenção" },
-  info: { ordem: 2, label: "Informativo" },
-} satisfies Record<Pendencia["nivel"], { ordem: number; label: string }>;
+  alerta: { ordem: 0 },
+  atencao: { ordem: 1 },
+  info: { ordem: 2 },
+} satisfies Record<Pendencia["nivel"], { ordem: number }>;
 
-function ListaAlertas({ alertas }: { alertas: Pendencia[] }) {
-  return (
-    <ul className={styles.lista}>
-      {alertas.map((p) => (
-        <li key={p.id}>
-          <Link href={p.href} className={styles.alerta}>
-            <span className={styles.alertaTexto}>
-              <span className={styles.metadados}>
-                <span className={styles[`nivel_${p.nivel}`]}>{NIVEL[p.nivel].label}</span>
-                <span>{p.modulo}</span>
-              </span>
-              <strong>{p.titulo}</strong>
-              <span className={styles.detalhe}>{p.detalhe}</span>
-            </span>
-            <ChevronRight aria-hidden size={18} />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export default async function Inicio({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function Inicio({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const u = await exigirLogin();
+  if(u.perfil==="fisioterapia")redirect("/fisioterapia");
+  const [rev]=await revisoes(u,1);
+  const calc=rev&&apurar(rev.dados);
+  const goiano=rev&&<Link className="card toolbar" style={{marginBlock:12,justifyContent:"space-between"}} href="/goiano"><b>Goiano 2027 · Previsão {moedaCent(rev.dados.referencia)}</b><span>{!rev.dados.folha?"Aguardando folha de Guilherme":calc.margem===null?"Conferência pendente":calc.margem<0?"Acima da previsão":calc.alerta?"Faixa de alerta":"Margem projetada "+moedaCent(calc.margem)} ↗</span></Link>;
   if (u.perfil === "presidencia") {
     const d = await dadosPresidencia(u, (await searchParams).mes);
-    return <PainelPresidencia d={d} nome={u.nome.trim().split(/\s+/)[0]} />;
+    return <>{goiano}<PainelPresidencia d={d} /></>;
   }
-  const [pendencias, agenda, operacoes,comissao] = await Promise.all([minhasPendencias(u), u.perfil==="comissao"?null:agendaDoInicio(u).catch(()=>null), u.perfil === "executivo" ? listarOperacoes(u).catch(() => null) : null,u.perfil==="comissao"?dadosComissao(u,true).catch(()=>null):null]);
-  const { titulo, atalhos, areasDeAlerta } = inicioPorPerfil(u.perfil, comissao?.escopo!=null||agenda !== null);
+  const [pendencias, agenda, operacoes, comissao] = await Promise.all([
+    minhasPendencias(u),
+    u.perfil === "comissao" ? null : agendaDoInicio(u).catch(() => null),
+    u.perfil === "executivo" ? listarOperacoes(u).catch(() => null) : null,
+    u.perfil === "comissao" ? dadosComissao(u, true).catch(() => null) : null,
+  ]);
+  const { titulo, atalhos, areasDeAlerta } = inicioPorPerfil(
+    u.perfil,
+    comissao?.escopo != null || agenda !== null,
+  );
   const area = (p: Pendencia) => {
     const indice = areasDeAlerta.indexOf(p.modulo);
     return indice < 0 ? areasDeAlerta.length : indice;
   };
-  const alertas = (comissao?[...pendencias.filter(p=>!p.id.startsWith("comissao-")),...comissao.alertas]:[...pendencias]).sort((a, b) => NIVEL[a.nivel].ordem - NIVEL[b.nivel].ordem || area(a) - area(b));
+  const alertas = (
+    comissao
+      ? [
+          ...pendencias.filter((p) => !p.id.startsWith("comissao-")),
+          ...comissao.alertas,
+        ]
+      : [...pendencias]
+  ).sort(
+    (a, b) => NIVEL[a.nivel].ordem - NIVEL[b.nivel].ordem || area(a) - area(b),
+  );
   const [principal, ...outros] = atalhos;
-  const primeiro = u.nome.trim().split(/\s+/)[0];
+  function mostrarAtalhos(itens: typeof outros) {
+    return (
+      <ul className={styles.atalhos}>
+        {itens.map((t) => {
+          return (
+            <li key={t.href}>
+              <Link href={t.href} className={styles.atalho}>
+                <span>{t.label}</span>
+                <ArrowUpRight aria-hidden size={16} />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   const hoje = hojeBR().iso;
-  const data = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" })
-    .format(new Date(hoje + "T15:00:00Z"));
+  const data = new Intl.DateTimeFormat("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "America/Sao_Paulo",
+  }).format(new Date(hoje + "T15:00:00Z"));
 
   return (
     <div className={styles.inicio}>
       <header className={styles.cabecalho}>
         <div>
-          <p className={styles.perfil}>{PERFIS[u.perfil]} <span aria-hidden>·</span> {data}</p>
           <h1>{titulo}</h1>
-          <p className={styles.saudacao}>Olá, {primeiro}.</p>
+          <time dateTime={hoje} className={styles.data}>
+            {data.charAt(0).toUpperCase() + data.slice(1)}
+          </time>
         </div>
         {principal && (
           <Link href={principal.href} className={styles.principal}>
@@ -80,66 +107,76 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
         )}
       </header>
 
-      {comissao&&<PainelComissao d={comissao}/>}
-      {u.perfil === "executivo" && <PainelOperacaoExecutivo operacoes={operacoes} hoje={hoje} />}
+      {goiano}{comissao && <PainelComissao d={comissao} />}
+      {u.perfil === "executivo" && (
+        <PainelOperacaoExecutivo operacoes={operacoes} hoje={hoje} />
+      )}
 
       <div className={styles.paineis}>
-        <section id="pendencias" className={styles.painel} aria-labelledby="t-pendencias">
-          <h2 id="t-pendencias"><Bell aria-hidden size={18} /> Alertas e pendências</h2>
-          {alertas.length ? <ListaAlertas alertas={alertas.slice(0, 6)} /> : (
-            <p className={styles.vazio}>Nenhum alerta para o seu acesso no momento.</p>
-          )}
-          {alertas.length > 6 && (
-            <details className={styles.mais}>
-              <summary>Ver mais {alertas.length - 6} {alertas.length === 7 ? "alerta" : "alertas"}</summary>
-              <ListaAlertas alertas={alertas.slice(6)} />
-            </details>
-          )}
-        </section>
-
+        <FilaInicio alertas={alertas} />
         {(outros.length > 0 || agenda) && (
           <div className={styles.coluna}>
-            {outros.length > 0 && (
-              <section className={styles.painel} aria-labelledby="t-atalhos">
-                <h2 id="t-atalhos">Atalhos do seu acesso</h2>
-                <ul className={styles.atalhos}>
-                  {outros.map((t) => {
-                    const Icone = ICONES[t.icone];
-                    return (
-                      <li key={t.href}>
-                        <Link href={t.href} className={styles.atalho}>
-                          <span className={styles.icone}><Icone aria-hidden size={18} /></span>
-                          <span>{t.label}</span>
-                          <ChevronRight aria-hidden size={16} />
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            )}
             {agenda && (
-              <section className={styles.painel} aria-labelledby="t-agenda">
+              <section className={styles.programa} aria-labelledby="t-agenda">
                 <div className={styles.agendaTitulo}>
-                  <h2 id="t-agenda"><CalendarDays aria-hidden size={18} /> Agenda do Profissional</h2>
-                  <Link href="/futebol/programacao">Ver programação</Link>
+                  <h2 id="t-agenda">Agenda do profissional</h2>
+                  <Link
+                    href="/futebol/programacao"
+                    aria-label="Abrir programação semanal"
+                  >
+                    <ArrowUpRight size={19} aria-hidden />
+                  </Link>
                 </div>
                 {agenda.length ? (
-                  <ul className={styles.lista}>
-                    {agenda.map((e) => (
-                      <li key={e.href}>
-                        <Link href={e.href} className={styles.evento}>
-                          <time dateTime={e.data}>{e.data === hoje ? "Hoje" : ddmm(e.data)}</time>
-                          <span className={styles.alertaTexto}>
-                            <strong>{e.titulo}</strong>
-                            <small>{[e.tipo, e.hora, e.local].filter(Boolean).join(" · ")}</small>
-                          </span>
-                          <ChevronRight aria-hidden size={18} />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p className={styles.vazio}>Nenhuma atividade programada de hoje até os próximos sete dias.</p>}
+                  agenda.map((e) => (
+                    <Link
+                      className={styles.compromisso}
+                      key={e.href}
+                      href={e.href}
+                    >
+                      <time dateTime={e.data}>
+                        <b>{e.data.slice(-2)}</b>
+                        <span>
+                          {e.data === hoje
+                            ? "Hoje"
+                            : new Intl.DateTimeFormat("pt-BR", {
+                                month: "short",
+                              })
+                                .format(new Date(e.data + "T12:00:00Z"))
+                                .replace(".", "")}
+                        </span>
+                      </time>
+                      <div>
+                        <strong>{e.titulo}</strong>
+                        <small>
+                          {[e.tipo, e.hora, e.local]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                      </div>
+                    </Link>
+                  ))
+                ) : (
+                  <p className={styles.vazio}>
+                    Nenhuma atividade programada de hoje até os próximos sete
+                    dias.
+                  </p>
+                )}
+                <Link className={styles.semana} href="/futebol/programacao">
+                  Programação semanal <ArrowRight size={15} />
+                </Link>
+              </section>
+            )}
+            {outros.length > 0 && (
+              <section className={styles.acessos} aria-labelledby="t-atalhos">
+                <h2 id="t-atalhos">Atalhos</h2>
+                {mostrarAtalhos(outros.slice(0, 4))}
+                {outros.length > 4 && (
+                  <details className={styles.outrosAtalhos}>
+                    <summary>Mais atalhos ({outros.length - 4})</summary>
+                    {mostrarAtalhos(outros.slice(4))}
+                  </details>
+                )}
               </section>
             )}
           </div>

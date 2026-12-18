@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -17,7 +18,7 @@ export default async function Fichas() {
     <>
       <PageHead titulo="Fichas de preparo" kicker="Ingredientes do catálogo do Estoque e rendimento em porções"><Link className="btn" href="/nutricao/fichas/nova">Nova ficha</Link></PageHead>
       {l.length === 0 ? <Vazio titulo="Nenhuma ficha"><p className="small">Cadastre as preparações (arroz, feijão, proteína...) para calcular a necessidade de alimentos dos cardápios.</p></Vazio> : (
-        <div className="card table-wrap"><table>
+        <div className="card table-wrap"><Acervo><table>
           <thead><tr><th>Ficha</th><th>Categoria</th><th className="num">Rendimento</th><th>Ingredientes</th><th className="num">Custo/porção</th></tr></thead>
           <tbody>{l.map((f) => {
             let custo = 0, ok = true;
@@ -31,7 +32,7 @@ export default async function Fichas() {
               </tr>
             );
           })}</tbody>
-        </table></div>
+        </table></Acervo></div>
       )}
     </>
   );

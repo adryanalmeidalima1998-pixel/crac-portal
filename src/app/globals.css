@@ -23,7 +23,7 @@
   --gestao-titulo-peso: 750;
   --gestao-subtitulo: #5b6e7e;
   --gestao-linha: #dce4ea;
-  --font: var(--font-geist-sans), "Geist", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -418,3 +418,53 @@ details.acao[open] > summary { margin-bottom: 10px; }
   .cp-vagas { display: none; }
   .campinho-setores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Compras e conferência fiscal */
+.g56{min-width:0;overflow-wrap:anywhere;margin-bottom:18px;font-variant-numeric:tabular-nums}
+.g56 article,.g56 details{border-top:1px solid var(--line,#d8e1e9);padding:14px 0}
+.g56 p{margin:8px 0 12px;line-height:1.5}
+.g56 summary{cursor:pointer;font-weight:600;padding:8px 0;min-height:40px}
+.g56 .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:14px;align-items:end}
+.g56 :is(select,input:not([type=checkbox]),textarea){min-width:0;max-width:100%;width:100%;min-height:42px}
+.g56 :is(label,details,form,article,.card){min-width:0}
+.g56 label.check56{display:flex;gap:10px;align-items:center;flex-direction:row;padding:8px 0}
+.g56 pre{white-space:pre-wrap;word-break:break-word;font-size:13px}
+.grupo56{border:1px solid var(--line,#d8e1e9);border-radius:10px;padding:16px;min-width:0;display:grid;gap:12px}
+.grupo56 legend{font-weight:650;padding:0 8px}
+.comparar56,.dados56{display:grid;grid-template-columns:2fr 1fr 1fr;align-items:center;gap:20px}
+.dados56{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px}
+.dados56 dt{opacity:.75;font-size:13px}
+.dados56 dd{margin:0}
+.barra56{height:5px;border-radius:5px;background:#e1eaf2;margin:6px 0}
+.barra56 span{height:100%;display:block;background:#197664;border-radius:inherit}
+@media(max-width:680px){.comparar56{grid-template-columns:1fr 1fr;gap:10px}.comparar56>div:first-child{grid-column:1/-1}.g56 input,.g56 select{font-size:16px}}
+.camposFluxo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:14px;align-items:end}
+.camposFluxo label{display:grid;gap:6px;font-weight:550;min-width:0;font-size:13px}
+.camposFluxo :is(input,select,textarea){width:100%;min-width:0;min-height:44px;font:inherit;font-weight:400;padding:9px;border-radius:7px;border:1px solid #879bad;color:#122c42;background:white}
+.protocolo{margin:14px 0}
+.dossies{max-width:1150px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dossies details{padding:16px 0;border-bottom:1px solid #8597a845}
+.dossies summary{font-weight:650;cursor:pointer;padding:9px 0;min-height:44px}
+.dossies .card{padding:clamp(14px,2vw,26px)}
+.dossies .card p{margin:8px 0}
+.dossies :is(h2,h3){margin:8px 0;font-size:1.1rem}
+.dossies a{text-decoration:underline;text-underline-offset:3px}
+.dossies :focus-visible{outline:3px solid #1687cc;outline-offset:3px}
+.atalhos-clube{display:flex;justify-content:flex-end;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.atalhos-clube a,.seletor-entidade a,.lista-processos a{font-weight:600;display:inline-flex;align-items:center;text-decoration:none;min-height:40px;border-radius:8px;font-size:13px;padding:7px 13px;color:var(--accent-strong)}
+.atalhos-clube a:hover,.seletor-entidade a:hover,.lista-processos a:hover,.parcela-link:hover{background:var(--accent-soft)}
+.atalhos-clube a:first-child,.seletor-entidade [aria-current],.lista-processos [aria-current]{background:var(--accent-soft);color:var(--accent-strong)}
+.seletor-entidade{display:flex;gap:4px;flex-wrap:wrap}
+.dossies .menu-processos{padding:0 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.dossies .menu-processos summary{display:list-item;color:var(--navy);font-size:14px;line-height:26px}
+.lista-processos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px;padding-bottom:12px}
+.dossies .nova-acao>details>summary{color:var(--accent-strong);font-size:1rem}
+.dossies .nova-acao>details:last-child{border:0;padding-bottom:0}
+.dossies .parcela-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 6px;color:var(--navy);font-weight:600;border-bottom:1px solid var(--line);text-decoration:none}
+.parcela-link small{display:block;color:#536475;font-size:.82rem;margin-top:4px;font-weight:450}
+.parcela-link b{color:var(--ink);white-space:nowrap}
+.dossies dt{color:#526576;font-size:12px}
+.dossies .btn{min-height:44px}
+@media(max-width:640px){.atalhos-clube{justify-content:space-between}.atalhos-clube a{font-size:12px;padding:6px 8px;min-height:44px}.dossies .card{padding:16px}.dossies .parcela-link{font-size:14px}.seletor-entidade a{min-height:44px}}
+
+@media print{body:has(#relatorio-consulta-dm) *{visibility:hidden!important}#relatorio-consulta-dm,#relatorio-consulta-dm *{visibility:visible!important}#relatorio-consulta-dm{position:absolute;top:0;left:0;width:100%;padding:8mm;color:#142d43}#relatorio-consulta-dm table{width:100%;border-collapse:collapse}#relatorio-consulta-dm td,#relatorio-consulta-dm th{border-bottom:1px solid #ddd;padding:4px}#relatorio-consulta-dm{page:consultaDM}@page consultaDM{size:A4 landscape;margin:8mm}}

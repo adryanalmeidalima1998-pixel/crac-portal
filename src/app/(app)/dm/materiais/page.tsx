@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
 import { AtletaLink } from "@/components/atleta-link";
@@ -37,7 +38,7 @@ export default async function Materiais({ searchParams }: { searchParams: Promis
       <div className="card stack">
         <div className="card-head"><h2>Consumos</h2></div>
         {!lista.length ? <p className="small muted">Nenhum consumo registrado.</p> : (
-          <div className="table-wrap"><table>
+          <div className="table-wrap"><Acervo><table>
             <thead><tr><th>Número</th><th>Data</th><th>Local</th><th>Itens</th><th>Caso</th><th>Situação</th><th></th></tr></thead>
             <tbody>{lista.map((k) => (
               <tr key={k.id} data-numero={k.numero}>
@@ -51,7 +52,7 @@ export default async function Materiais({ searchParams }: { searchParams: Promis
                 )}</td>
               </tr>
             ))}</tbody>
-          </table></div>
+          </table></Acervo></div>
         )}
       </div>
     </>

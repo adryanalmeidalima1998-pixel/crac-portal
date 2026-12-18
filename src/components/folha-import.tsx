@@ -1,4 +1,5 @@
 "use client";
+import { Acervo } from "@/components/acervo";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { lerBicho, resumoMes, totaisPlano, PARAMETROS_PADRAO, type Mes, type Plano } from "@/lib/folha/planilha";
@@ -58,7 +59,7 @@ export function FolhaImport({ arquivo, hash, meses, plano, bicho, abas, anoInici
       </label>
       {meses.length > 0 && (
         <div className="table-wrap">
-          <table>
+          <Acervo matriz><table>
             <thead><tr><th>Mês</th><th className="num">Pessoas</th><th className="num">Custo bruto</th><th className="num">Descontos</th><th className="num">Entradas</th><th className="num">Total que a planilha dava</th><th>Portal</th></tr></thead>
             <tbody>
               {meses.map((m) => {
@@ -76,7 +77,7 @@ export function FolhaImport({ arquivo, hash, meses, plano, bicho, abas, anoInici
                 );
               })}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
       {t && (

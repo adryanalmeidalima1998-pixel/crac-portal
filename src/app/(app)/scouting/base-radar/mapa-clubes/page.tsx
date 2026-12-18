@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { hasRoyalWorkspace } from "@/scouting/royal-workspace";
 import { notFound } from "next/navigation";
@@ -57,7 +58,7 @@ export default async function MarketPage({searchParams}:{searchParams:Promise<Re
     </div>
     <section className="br-panel"><h2>Comparativo de clubes</h2>
       <p className="small muted">A minutagem pode incluir estimativas. Aparições em categoria superior são observadas em súmula. Com uma categoria selecionada, ela representa a categoria de destino.</p>
-      <div className="br-table"><table><thead><tr>{["Clube","UF","Atletas","Minutos","Jogos-atleta estimados","Competições","Outra categoria"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{data.slice((page-1)*24,page*24).map(r=><tr key={r.id}><td><Link href={detailHref("clubes",r.id)}>{r.clube}</Link></td><td>{r.uf??"—"}</td><td>{fmt(r.atletas)}</td><td>{fmt(r.minutos)}</td><td>{fmt(r.estimados??0)}</td><td>{r.competicoes}</td><td>{r.subidas}</td></tr>)}</tbody></table></div>
+      <div className="br-table"><Acervo><table><thead><tr>{["Clube","UF","Atletas","Minutos","Jogos-atleta estimados","Competições","Outra categoria"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{data.slice((page-1)*24,page*24).map(r=><tr key={r.id}><td><Link href={detailHref("clubes",r.id)}>{r.clube}</Link></td><td>{r.uf??"—"}</td><td>{fmt(r.atletas)}</td><td>{fmt(r.minutos)}</td><td>{fmt(r.estimados??0)}</td><td>{r.competicoes}</td><td>{r.subidas}</td></tr>)}</tbody></table></Acervo></div>
       {uf&&<div className="br-pager"><Link href={href("partidas",{uf,temporada:String(season),categoria:category})}>Partidas das competições na UF ›</Link></div>}
       {(page>1||data.length>page*24)&&<nav className="br-pager" aria-label="Páginas de clubes">{page>1&&<Link href={link({pagina:String(page-1)})}>‹ Anterior</Link>}{data.length>page*24&&<Link href={link({pagina:String(page+1)})}>Próxima ›</Link>}</nav>}
     </section>

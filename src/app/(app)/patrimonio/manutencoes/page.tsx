@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -31,7 +32,7 @@ export default async function Manutencoes({ searchParams }: { searchParams: Prom
       </form>
       {l.length === 0 ? <Vazio titulo="Nenhuma ordem encontrada" /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Ordem</th><th>Local ou bem</th><th>Tipo</th><th>Responsável</th><th>Prazo</th><th>Situação</th><th className="num">Previsto</th><th className="num">Requisições</th></tr></thead>
             <tbody>{l.map((m) => (
               <tr key={m.id}>
@@ -44,7 +45,7 @@ export default async function Manutencoes({ searchParams }: { searchParams: Prom
                 <td className="num">{moeda(m.custo_previsto)}</td><td className="num">{m.requisicoes || "-"}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

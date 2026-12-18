@@ -269,7 +269,7 @@ export async function operacaoDoDia(u: Usuario, dia: string) {
   const nec = somarNecessidades(linhas);
   const itens = [...new Set(linhas.map((l) => l.item_id))];
   const locais = [prm.local_cozinha_id, prm.local_almoxarifado_id].filter(Boolean) as string[];
-  const s = await saldos(itens, locais);
+  const s = await saldos(itens, locais,dia);
   const ec = await emCompraDoDia(dia);
   // Abastecimento: só o que ainda vai ser preparado (refeições sem confirmação).
   const pend = new Map<string, { item_id: string; codigo: string; descricao: string; unidade: string; previsto: number; custo_referencia: number | null; controla_lote: boolean }>();

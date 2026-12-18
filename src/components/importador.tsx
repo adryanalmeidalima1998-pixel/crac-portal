@@ -1,4 +1,5 @@
 "use client";
+import { Acervo } from "@/components/acervo";
 import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import Papa from "papaparse";
@@ -245,7 +246,7 @@ export function Importador({ anoInicial, anos }: { anoInicial?: number; anos: nu
             </details>
           )}
           <div className="table-wrap preview">
-            <table>
+            <Acervo matriz><table>
               <thead><tr><th>Linha</th><th>Tipo</th><th>Competência</th><th>Vencimento</th><th>Pago em</th><th>Descrição</th><th>Categoria</th><th>Centro</th><th className="num">Valor</th></tr></thead>
               <tbody>
                 {resultado.lancamentos.slice(0, 30).map((l) => (
@@ -258,7 +259,7 @@ export function Importador({ anoInicial, anos }: { anoInicial?: number; anos: nu
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></Acervo>
             {resultado.lancamentos.length > 30 && <p className="small muted">Mostrando 30 de {resultado.lancamentos.length}.</p>}
           </div>
           <div className="toolbar">

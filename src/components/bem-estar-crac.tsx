@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { FAIXAS } from "@/lib/fisiologia/regras";
 import { data } from "@/lib/format";
 import { DOMINIOS_CRAC, type ProntidaoCrac } from "@/lib/fisiologia/formulario-crac";
@@ -25,7 +26,7 @@ type ResumoBemEstar = Awaited<ReturnType<typeof import("@/server/fisiologia/beme
 export function HistoricoBemEstar({ linhas, detalhe }: { linhas: ResumoBemEstar; detalhe: boolean }) {
   if (!linhas.length) return <p className="small muted">Sem respostas nos últimos 28 dias.</p>;
   return (
-    <div className="table-wrap"><table>
+    <div className="table-wrap"><Acervo><table>
       <thead><tr><th>Data</th><th>Prontidão</th><th className="num">PSE</th><th className="num">Minutos</th>
         <th className="num">Carga (UA)</th>{detalhe && <th>Detalhes do pré</th>}</tr></thead>
       <tbody>{linhas.map((l) => (
@@ -38,6 +39,6 @@ export function HistoricoBemEstar({ linhas, detalhe }: { linhas: ResumoBemEstar;
           {detalhe && <td>{l.crac ? <RespostasPreCrac p={l.crac} /> : l.dor_local || (l.dor != null ? `Dor ${l.dor}/10` : "—")}</td>}
         </tr>
       ))}</tbody>
-    </table></div>
+    </table></Acervo></div>
   );
 }

@@ -101,7 +101,7 @@ export function normalizarDocumento(numero: string, serie: string | null) {
   return { numero: /^\d+$/.test(n) ? String(BigInt(n)) : n, serie: /^\d+$/.test(s) ? String(Number(s)) : s };
 }
 
-export const TIPOS_DOCUMENTO = { nfe: "NF-e", nfse: "NFS-e (serviço)", nfce: "NFC-e", recibo: "Recibo", fatura: "Fatura", outro: "Outro" } as const;
+export const TIPOS_DOCUMENTO = { nfe: "NF-e", nfse: "NFS-e (serviço)", nfce: "NFC-e", rpa:"RPA", recibo: "Recibo", fatura: "Fatura", outro: "Outro" } as const;
 export type TipoDocumento = keyof typeof TIPOS_DOCUMENTO;
 export const rotuloDocumento = (d: { tipo: TipoDocumento; numero: string; serie: string }) => `${TIPOS_DOCUMENTO[d.tipo]} ${d.numero}${d.serie ? ` série ${d.serie}` : ""}`;
 

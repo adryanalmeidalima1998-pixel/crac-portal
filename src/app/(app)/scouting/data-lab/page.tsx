@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { datasetPlayers, listDatasets, scoutContext } from "@/scouting/queries";
 import { fmtMetric, metricOf, POSITION_PROFILE } from "@/scouting/metrics";
@@ -76,22 +77,22 @@ export default async function DataLabPage({ searchParams }: { searchParams: Prom
           </section>
           <section className="card table-wrap" style={{ marginTop: 14 }}>
             <h2>Distribuição da referência</h2>
-            <table><thead><tr><th>Métrica</th><th>N</th><th>Menor valor</th><th>P10</th><th>P25</th><th>Mediana</th><th>P75</th><th>P90</th><th>Maior valor</th><th>Média</th><th>Desvio padrão</th></tr></thead>
+            <Acervo matriz><table><thead><tr><th>Métrica</th><th>N</th><th>Menor valor</th><th>P10</th><th>P25</th><th>Mediana</th><th>P75</th><th>P90</th><th>Maior valor</th><th>Média</th><th>Desvio padrão</th></tr></thead>
               <tbody>{[{ metric: xMetric, stats: xStats }, { metric: yMetric, stats: yStats }].map(({ metric, stats }, i) => (
                 <tr key={i}><td>{metric.label}</td><td>{stats.count}</td>{[stats.min, stats.p10, stats.p25, stats.median, stats.p75, stats.p90, stats.max, stats.mean, stats.sd].map((v, j) => <td key={j} className="num">{fmtMetric(metric, v)}</td>)}</tr>
               ))}</tbody>
-            </table>
+            </table></Acervo>
           </section>
           <section className="card table-wrap" style={{ marginTop: 14 }}>
             <h2>Ranking pela métrica do eixo X</h2>
-            <table><thead><tr><th>Atleta</th><th>Minutos</th><th>{xMetric.label}</th><th>Percentil X</th><th>{yMetric.label}</th><th>Percentil Y</th></tr></thead>
+            <Acervo matriz><table><thead><tr><th>Atleta</th><th>Minutos</th><th>{xMetric.label}</th><th>Percentil X</th><th>{yMetric.label}</th><th>Percentil Y</th></tr></thead>
               <tbody>{ordered.map((p) => (
                 <tr key={p.id}><td><PlayerLink id={p.id} name={p.name} sub={p.team} /></td><td>{p.minutes}</td>
                   <td>{fmtMetric(xMetric, p.metrics[xMetric.key])}</td><td><PctBar value={xPool.length >= 3 ? percentile(p.metrics[xMetric.key], xPool, xMetric.higherIsBetter) : null} benchmark="na referência selecionada" /></td>
                   <td>{fmtMetric(yMetric, p.metrics[yMetric.key])}</td><td><PctBar value={yPool.length >= 3 ? percentile(p.metrics[yMetric.key], yPool, yMetric.higherIsBetter) : null} benchmark="na referência selecionada" /></td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></Acervo>
           </section>
         </> : <Empty title="Sem atletas com as duas métricas">Ajuste a função, a minutagem ou as métricas.</Empty>}
       </>}

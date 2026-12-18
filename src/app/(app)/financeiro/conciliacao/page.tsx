@@ -1,3 +1,5 @@
+import { Acervo } from "@/components/acervo";
+import {Previa} from "@/components/tesouraria"
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormGer } from "@/components/gerencial-forms";
@@ -38,10 +40,10 @@ export default async function Conciliacao({ searchParams }: { searchParams: Prom
         <div className="grid grid-2" style={{ marginBottom: 14 }}>
           <div className="card">
             <div className="card-head"><h2>Importar extrato</h2><span className="card-note">{p.conta.nome}</span></div>
-            <FormGer campos={{ acao: "importar_extrato", conta_id: p.conta.id }} rotulo="Importar e conciliar" arquivo>
+            <FormGer campos={{ acao: "importar_extrato", conta_id: p.conta.id }} rotulo="Gerar prévia" arquivo>
               <label>Arquivo do banco (OFX ou CSV)<input type="file" name="arquivo" accept=".ofx,.csv,text/csv,application/x-ofx" required /></label>
               <p className="small muted">OFX é a exportação padrão do internet banking. No CSV, use as colunas Data, Descrição (ou Histórico) e Valor, com débitos negativos. O mesmo arquivo não entra duas vezes, e linhas repetidas em extratos sobrepostos são ignoradas.</p>
-            </FormGer>
+            </FormGer><Previa u={u} conta={p.conta.id}/>
           </div>
           <div className="card">
             <div className="card-head"><h2>Como a conciliação funciona</h2></div>
@@ -54,7 +56,7 @@ export default async function Conciliacao({ searchParams }: { searchParams: Prom
       <div className="card table-wrap">
         <div className="card-head"><h2>Linhas do extrato</h2><span className="card-note">{pend.length} pendente(s) primeiro</span></div>
         {p.linhas.length ? (
-          <table>
+          <Acervo><table>
             <thead><tr><th>Data</th><th>Descrição no banco</th><th className="num">Valor</th><th>Situação</th>{pode && <th>Ação</th>}</tr></thead>
             <tbody>
               {p.linhas.map((l) => {
@@ -88,7 +90,7 @@ export default async function Conciliacao({ searchParams }: { searchParams: Prom
                 );
               })}
             </tbody>
-          </table>
+          </table></Acervo>
         ) : <p className="muted small">Nenhum extrato importado nesta conta.</p>}
       </div>
     </>

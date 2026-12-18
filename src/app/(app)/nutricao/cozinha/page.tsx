@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { atletasRefeicoesDia } from "@/server/futebol/participacoes";
 import { PorcoesAtletas } from "@/components/participacao-atletas";
 import Link from "next/link";
@@ -52,7 +53,7 @@ export default async function Cozinha({ searchParams }: { searchParams: Promise<
           <div className="card stack table-wrap" style={{ marginBottom: 14 }}>
             <div className="card-head"><h2>Abastecimento</h2><span className="card-note">saldo da cozinha, depois almoxarifado, e compra só do que faltar</span></div>
             {op.abastecimento.length ? (
-              <table>
+              <Acervo><table>
                 <thead><tr><th>Item</th><th className="num">Necessidade</th><th className="num">{p.cozinha ?? "Cozinha"}</th><th className="num">{p.almoxarifado ?? "Almoxarifado"}</th><th className="num">Transferir</th><th className="num">Em compra</th><th className="num">Comprar</th><th>Situação</th></tr></thead>
                 <tbody>{op.abastecimento.map((a) => (
                   <tr key={a.item_id}>
@@ -63,7 +64,7 @@ export default async function Cozinha({ searchParams }: { searchParams: Promise<
                     <td><span className={`badge ${SIT[a.situacao].badge}`}>{SIT[a.situacao].nome}</span></td>
                   </tr>
                 ))}</tbody>
-              </table>
+              </table></Acervo>
             ) : <p className="small muted">Todas as refeições do dia já tiveram o preparo confirmado.</p>}
             {op.pode_produzir && transf.length > 0 && <AbastecerForm dia={dia} itens={transf} />}
             {op.pode_produzir && compra.length > 0 && (
@@ -83,13 +84,13 @@ export default async function Cozinha({ searchParams }: { searchParams: Promise<
                   <p className="small"><span className="badge badge-ok">Confirmado</span> por {r.producao.confirmado_por} em {r.producao.confirmado_em}.
                     {" "}Sobra: {r.producao.sobra_porcoes} porção(ões){r.producao.sobra_destino ? ` (${r.producao.sobra_destino})` : ""} · comida pronta descartada: {q(r.producao.descarte_kg)} kg
                     {r.producao.observacao ? ` · ${r.producao.observacao}` : ""}</p>
-                  <div className="table-wrap"><table>
+                  <div className="table-wrap"><Acervo><table>
                     <thead><tr><th>Ingrediente</th><th className="num">Previsto</th><th className="num">Consumo real</th><th className="num">Perda de insumo</th><th className="num">Diferença</th><th className="num">Custo</th></tr></thead>
                     <tbody>{r.itens_producao.map((i) => (
                       <tr key={i.item_id}><td>{i.descricao}</td><td className="num">{q(i.previsto)} {i.unidade}</td><td className="num">{q(i.consumo)}</td><td className="num">{i.perda ? q(i.perda) : "-"}</td>
                         <td className={`num ${i.consumo + i.perda > i.previsto ? "neg" : ""}`}>{q(Math.round((i.consumo + i.perda - i.previsto) * 1000) / 1000)}</td><td className="num">{i.custo != null ? moeda(i.custo) : "-"}</td></tr>
                     ))}</tbody>
-                  </table></div>
+                  </table></Acervo></div>
                   {op.pode_produzir&&atletasPorcoes.length>0&&["profissional","geral"].includes(r.publico)&&<PorcoesAtletas id={r.producao.id} atletas={atletasPorcoes} servidas={r.producao.porcoes_servidas}/>}
                   {op.pode_estornar && <details><summary className="btn btn-sm btn-ghost">Estornar confirmação</summary>
                     <div style={{ marginTop: 8 }}><FormAcao tipo="cozinha" campos={{ acao: "estornar", dia, producao_id: r.producao.id }} chave perigo rotulo="Estornar e devolver o saldo">

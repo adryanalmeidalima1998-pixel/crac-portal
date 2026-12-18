@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GraficoFluxo } from "@/components/graficos";
@@ -35,7 +36,7 @@ export default async function Fluxo({ searchParams }: { searchParams: Promise<Re
       </div>
       <div className="card" style={{ marginBottom: 14 }}><GraficoFluxo dados={grafico} /></div>
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
-        <table>
+        <Acervo matriz><table>
           <thead><tr><th>Mês</th><th className="num">Entradas realizadas</th><th className="num">Entradas previstas</th><th className="num">Saídas realizadas</th><th className="num">Saídas previstas</th><th className="num">Saldo realizado</th><th className="num">Saldo projetado</th></tr></thead>
           <tbody>
             {fx.saldoInicial !== null && <tr><td colSpan={5} className="muted">Saldo no início do período (contas + realizado anterior)</td><td className="num">{moeda(fx.saldoInicial)}</td><td className="num">{moeda(fx.saldoInicial)}</td></tr>}
@@ -48,13 +49,13 @@ export default async function Fluxo({ searchParams }: { searchParams: Promise<Re
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></Acervo>
         {fx.saldoInicial===null && <p className="alert alert-info">{f.centro?"Filtro por centro: valores representam somente o movimento acumulado do centro.":"Saldo bancário inicial não confirmado para todo o escopo. As colunas de saldo e o gráfico representam apenas movimento acumulado, não disponibilidade bancária."}</p>}
       </div>
       {fx.semData.itens.length > 0 && (
         <div className="card table-wrap">
           <div className="card-head"><h2>Compromissos ainda sem vencimento</h2><span className="card-note">Entram no fluxo quando a nota gerar o título</span></div>
-          <table>
+          <Acervo matriz><table>
             <thead><tr><th>Origem</th><th>Descrição</th><th>Competência</th><th className="num">Valor</th></tr></thead>
             <tbody>
               {fx.semData.itens.slice(0, 40).map((m, i) => (
@@ -65,7 +66,7 @@ export default async function Fluxo({ searchParams }: { searchParams: Promise<Re
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
       <p className="small muted" style={{ marginTop: 12 }}>Como ler: a compra aprovada aparece em “compromissos sem data”; quando a nota chega, vira título e entra no mês do vencimento; quando é paga, sai do previsto e entra no realizado do dia do pagamento. A mesma despesa nunca aparece em dois lugares.</p>

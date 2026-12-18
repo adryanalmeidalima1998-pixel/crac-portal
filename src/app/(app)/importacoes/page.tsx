@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { podeLegado } from "@/server/finance/escopo-legado";
 import { redirect as redirecionarLegado } from "next/navigation";
 import Link from "next/link";
@@ -20,7 +21,7 @@ export default async function Importacoes() {
       <PageHead titulo="Importações" kicker="Histórico das planilhas enviadas"><Link className="btn" href="/importar">Importar planilha</Link></PageHead>
       {rows.length === 0 ? <Vazio titulo="Nenhuma planilha importada ainda" /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Quando</th><th>Arquivo</th><th>Por</th><th className="num">Importadas</th><th className="num">Fora</th><th /></tr></thead>
             <tbody>
               {rows.map((r) => (
@@ -46,7 +47,7 @@ export default async function Importacoes() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

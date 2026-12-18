@@ -69,7 +69,7 @@ export async function mapasDeCotacao(u: Usuario, f: { pedido?: string | null; li
             COALESCE((SELECT json_agg(json_build_object('acao', h.acao, 'para_status', h.para_status, 'motivo', h.motivo, 'usuario', uh.nome,
                       'quando', to_char(h.criado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI')) ORDER BY h.id)
                       FROM cmp_pedido_historico h LEFT JOIN usuarios uh ON uh.id = h.usuario_id WHERE h.pedido_id = p.id), '[]') historico,
-            (SELECT CASE WHEN p.total >= cotacao_a_partir_de THEN cotacoes_minimas ELSE 0 END FROM cmp_parametros WHERE id)::int minimas
+            coalesce((p.regra->>'propostas')::int,2) minimas
      FROM cmp_pedidos p JOIN parceiros pf ON pf.id = p.fornecedor_id LEFT JOIN usuarios uc ON uc.id = p.criado_por LEFT JOIN usuarios ua ON ua.id = p.aprovador_id
      WHERE p.entidade_id=ANY($3) AND ($1::uuid IS NULL OR p.id = $1) AND p.status <> 'cancelado'
        AND ($1::uuid IS NOT NULL OR EXISTS (SELECT 1 FROM cmp_cotacoes c WHERE c.pedido_id = p.id) OR p.cotacao_justificativa IS NOT NULL OR p.justificativa_direto IS NOT NULL)

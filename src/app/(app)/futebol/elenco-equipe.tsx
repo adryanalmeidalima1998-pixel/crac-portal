@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { ElencoProfissional } from "@/components/elenco-profissional";
 import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
@@ -63,7 +64,7 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
             })}
             {l.some((a) => !a.slot) && <div className="campo-caixa"><h3>Sem posição definida</h3>{l.filter((a) => !a.slot).map((a) => <div key={a.id}><AtletaLink id={a.id}>{a.nome}</AtletaLink></div>)}</div>}
           </div>
-          <div className="card table-wrap"><table>
+          <div className="card table-wrap"><Acervo><table>
             <thead><tr><th>Nº</th><th>Atleta</th><th>Posição</th><th className="num">Idade</th><th>Pé</th><th>Na equipe desde</th><th>Contrato até</th></tr></thead>
             <tbody>{l.map((a) => (
               <tr key={a.id} style={a.ativo ? undefined : { opacity: 0.55 }}>
@@ -71,7 +72,7 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
                 <td>{a.pe_dominante ?? "-"}</td><td>{data(a.desde)} <span className="small muted">({a.temporada})</span></td><td>{a.contrato_fim ? data(a.contrato_fim) : "-"}</td>
               </tr>
             ))}</tbody>
-          </table></div>
+          </table></Acervo></div>
         </>
       )}
     </>

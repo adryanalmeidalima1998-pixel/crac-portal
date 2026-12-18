@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -36,7 +37,7 @@ export default async function Sessao({ params, searchParams }: { params: Promise
       )}
       <div className="card stack">
         <div className="card-head"><h2>{bloco || "Sessão inteira"}</h2><span className="small muted">{linhas.length} atletas</span></div>
-        <div className="table-wrap"><table>
+        <div className="table-wrap"><Acervo><table>
           <thead><tr><th>Atleta</th><th>Posição</th><th className="num">Min</th>
             {(goleiros ? METRICAS.filter((m) => ["distancia", "aceleracoes", "desaceleracoes"].includes(m.chave)) : METRICAS).map((m) => <th key={m.chave} className="num">{m.rotulo}{m.unidade ? ` (${m.unidade})` : ""}</th>)}
             {goleiros && Object.values(EXTRAS).map((r) => <th key={r} className="num">{r}</th>)}</tr></thead>
@@ -47,7 +48,7 @@ export default async function Sessao({ params, searchParams }: { params: Promise
               {goleiros && Object.keys(EXTRAS).map((k) => <td key={k} className="num">{l.extras?.[k]?.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) ?? ""}</td>)}
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></Acervo></div>
       </div>
       {!goleiros && !bloco && (
         <div className="grid grid-3">

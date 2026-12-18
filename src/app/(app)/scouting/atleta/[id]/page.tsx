@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { appearances, getPlayer, leagueRankOf, listReports, playersByIds, scoutContext, searchPlayers, similarPlayers, watchOf } from "@/scouting/queries";
@@ -230,7 +231,7 @@ export default async function AtletaPage({ params, searchParams }: {
         </section>
         <section className="card">
           <h2>Na base de scouting</h2>
-          <table className="sc-mini">
+          <Acervo><table className="sc-mini">
             <thead><tr><th>Liga</th><th>Clube</th><th className="num">Min</th><th className="num">Nota</th></tr></thead>
             <tbody>
               {apps.map((a) => (
@@ -239,7 +240,7 @@ export default async function AtletaPage({ params, searchParams }: {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
           {reports.length > 0 && (
             <>
               <h2 style={{ marginTop: 18 }}>Pareceres</h2>

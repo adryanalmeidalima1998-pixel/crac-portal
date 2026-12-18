@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -28,7 +29,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
     <>
       <PageHead titulo="Pedidos de compra" kicker={escopo === "aprovar" ? "Aguardando a sua decisão (dentro da sua alçada)" : "Compromissos de compra com fornecedores"}>
         {inclui && <Link className="btn btn-ghost" href="/compras/necessidades">Gerar de requisição</Link>}
-        {inclui && <Link className="btn" href="/compras/pedidos/novo">Pedido direto</Link>}
+        {inclui && <Link className="btn" href="/compras/necessidades">Criar de requisição</Link>}
       </PageHead>
       <div className="toolbar" style={{ marginBottom: 12 }}>
         {todos && <Link className="chip" aria-current={escopo === "todos" ? "true" : undefined} href={`${base}?escopo=todos`}>Todos</Link>}
@@ -41,19 +42,19 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
           <option value="">Toda situação de aprovação</option>
           {(Object.keys(STATUS_PEDIDO) as StatusPedido[]).map((s) => <option key={s} value={s}>{STATUS_PEDIDO[s].nome}</option>)}
         </select>
-        <select name="recebimento" defaultValue={sp.recebimento ?? ""} aria-label="Recebimento">
+        <details className="filtros-extras" open={!!(sp.recebimento||sp.origem)}><summary>Mais filtros</summary><div><select name="recebimento" defaultValue={sp.recebimento ?? ""} aria-label="Recebimento">
           <option value="">Todo recebimento</option>
           {(Object.keys(RECEBIMENTO) as StatusRecebimento[]).map((s) => <option key={s} value={s}>{RECEBIMENTO[s].nome}</option>)}
         </select>
         <select name="origem" defaultValue={sp.origem ?? ""} aria-label="Origem">
           <option value="">Toda origem</option><option value="requisicao">De requisição</option><option value="direto">Direto</option>
         </select>
-        <button className="btn btn-dark btn-sm">Filtrar</button>
+        </div></details><button className="btn btn-dark btn-sm">Filtrar</button>
         <Link className="btn btn-ghost btn-sm" href={`${base}?escopo=${escopo}`}>Limpar</Link>
       </form>
       {lista.length === 0 ? <Vazio titulo={escopo === "aprovar" ? "Nada aguardando a sua aprovação" : "Nenhum pedido encontrado"} /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo nome="pedidos" buscaExterna><table>
             <thead><tr><th>Nº</th><th>Fornecedor</th><th>Origem</th><th>Data</th><th>Entrega</th><th>Aprovação</th><th>Recebimento</th><th>Próxima ação</th><th className="num">Total</th></tr></thead>
             <tbody>
               {lista.map((p) => (
@@ -70,7 +71,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

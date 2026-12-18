@@ -100,15 +100,11 @@ export function RegrasCompraForm({ r, naturezas, natureza }: { r: { cotacoes_min
     <form action={acao} className="stack">
       <Retorno estado={estado} />
       <div className="form-row">
-        <label>Cotações mínimas<input name="cotacoes_minimas" type="number" min={0} max={10} defaultValue={r.cotacoes_minimas} /></label>
-        <label>Exigir cotação a partir de (R$)<input name="cotacao_a_partir_de" inputMode="decimal" defaultValue={brv(r.cotacao_a_partir_de)} /></label>
+        <input type="hidden" name="cotacoes_minimas" value="2"/>
         <label>Natureza financeira padrão das compras
           <select name="natureza_padrao_id" defaultValue={natureza ?? ""}><option value="">Definir depois</option>{naturezas.map((n) => <option key={n.id} value={n.id}>{n.nome}</option>)}</select>
         </label>
-        <label>Pedido direto até (R$)<input name="pedido_direto_limite" inputMode="decimal" placeholder="Vazio = sem limite" defaultValue={brv(r.pedido_direto_limite)} /></label>
-      </div>
-      <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><input type="checkbox" name="pedido_direto_permitido" defaultChecked={r.pedido_direto_permitido} /> Permitir pedido direto (sem requisição), sempre com justificativa</label>
-      <p className="small muted">Com 0 cotações mínimas, a cotação fica opcional. Quando houver cotações, uma precisa ser a escolhida, do fornecedor do pedido; escolher uma proposta mais cara exige justificativa.</p>
+      </div><a href="/compras/politicas">Ver políticas de cotação e DDL aprovadas</a>
       <div className="toolbar"><button className="btn btn-sm" disabled={pendente}>{pendente ? "Salvando..." : "Salvar regras"}</button></div>
     </form>
   );

@@ -1,3 +1,5 @@
+import { Acervo } from "@/components/acervo";
+import {Governanca} from "@/components/compra-governada"
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -47,13 +49,13 @@ export default async function PedidoPagina({ params, searchParams }: { params: P
     <>
       <PageHead titulo={p.numero} kicker={`Pedido de compra · ${p.entidade}`}>
         {podeReceber && <Link className="btn" href={`/compras/pedidos/${p.id}/receber`}>{p.natureza === "servico" ? "Registrar aceite" : "Registrar recebimento"}</Link>}
-        <a className="btn btn-ghost" href={`/api/pdf/pedido/${p.id}`} target="_blank" rel="noopener">PDF</a>
-        <a className="btn btn-ghost" href={`/api/pdf/pedido/${p.id}?baixar=1`}>Baixar PDF</a>
+        {["aprovado","enviado"].includes(p.status)&&<a className="btn btn-ghost" href={`/api/pdf/pedido/${p.id}`} target="_blank" rel="noopener">PDF</a>}
+        {["aprovado","enviado"].includes(p.status)&&<a className="btn btn-ghost" href={`/api/pdf/pedido/${p.id}?baixar=1`}>Baixar PDF</a>}
         <Link className="btn btn-ghost" href="/compras/pedidos">Voltar</Link>
       </PageHead>
       {sp.ok && OK[sp.ok] && (
         <p className={`alert ${sp.ok === "repetido" ? "alert-info" : "alert-success"}`} role="status" style={{ marginBottom: 14 }}>
-          {OK[sp.ok]}{sp.rec ? ` ${sp.rec}.` : ""}{sp.titulo ? ` Título a pagar ${sp.titulo} gerado pela nota.` : sp.titulo_nota ? ` Mesma nota do título ${sp.titulo_nota}: nenhum título novo.` : sp.titulo_pendente ? " O título desta nota fica pendente até a integração financeira ser liberada." : ""}
+          {OK[sp.ok]}{sp.rec ? ` ${sp.rec}.` : ""}{sp.titulo ? ` Título a pagar ${sp.titulo} gerado pela nota.` : sp.titulo_nota ? ` Mesma nota do título ${sp.titulo_nota}: nenhum título novo.` : sp.titulo_pendente ? " A nota aguarda conferência na Central fiscal." : ""}
         </p>
       )}
       {sp.erro && <p className="alert alert-error" role="alert" style={{ marginBottom: 14 }}>O rascunho foi salvo, mas não foi para aprovação: {sp.erro}</p>}
@@ -89,7 +91,7 @@ export default async function PedidoPagina({ params, searchParams }: { params: P
 
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <div className="card-head"><h2>Itens</h2><span className="card-note">{p.itens.length} item(ns)</span></div>
-        <table>
+        <Acervo><table>
           <thead><tr><th>#</th><th>Item</th><th>Origem</th><th>Centro de custo</th><th className="num">Pedida</th><th className="num">Recebida</th><th className="num">Saldo</th><th className="num">Unitário</th><th className="num">Desconto</th><th className="num">Total</th></tr></thead>
           <tbody>
             {p.itens.map((i) => (
@@ -113,7 +115,7 @@ export default async function PedidoPagina({ params, searchParams }: { params: P
             {p.frete > 0 && <tr><td colSpan={9}>Frete</td><td className="num">{moeda(p.frete)}</td></tr>}
             <tr><td colSpan={9}><strong>Total do pedido</strong></td><td className="num"><strong>{moeda(p.total)}</strong></td></tr>
           </tfoot>
-        </table>
+        </table></Acervo>
       </div>
 
       <div className="card stack" style={{ marginBottom: 14 }}>
@@ -121,7 +123,7 @@ export default async function PedidoPagina({ params, searchParams }: { params: P
         {recs.length === 0 ? <p className="small muted">Nada recebido ainda.</p> : recs.map((r) => (
           <div key={r.id} className="req-item" style={{ opacity: r.status === "estornado" ? 0.65 : 1 }}>
             <div className="toolbar" style={{ justifyContent: "space-between" }}>
-              <span><strong>{r.numero}</strong> · {data(r.data_recebimento)} · {r.usuario ?? "-"} {r.status === "estornado" && <span className="badge badge-alerta">Estornado</span>}</span>
+              {r.documento_id&&["admin","financeiro"].includes(u.perfil)&&<a href={"/financeiro/fiscal?id="+r.documento_id}>Conferir nota</a>}<span><strong>{r.numero}</strong> · {data(r.data_recebimento)} · {r.usuario ?? "-"} {r.status === "estornado" && <span className="badge badge-alerta">Estornado</span>}</span>
               <span className="small">
                 {r.documento ?? "Sem documento"}{r.documento_valor != null ? ` · ${moeda(r.documento_valor)}` : ""} · {r.titulo_id ? <Link href={`/financeiro/titulos/${r.titulo_id}`}>título {r.titulo}</Link>
                   : r.titulo_situacao === "pendente" ? <span className="badge badge-atencao">Título pendente</span> : "sem título"}
@@ -142,28 +144,7 @@ export default async function PedidoPagina({ params, searchParams }: { params: P
         ))}
       </div>
 
-      <div className="card table-wrap" style={{ marginBottom: 14 }}>
-        <div className="card-head"><h2>Cotação</h2><span className="card-note">{p.cotacoes.length ? `${p.cotacoes.length} proposta(s)` : "Sem cotação registrada"}</span></div>
-        {p.cotacoes.length > 0 && (
-          <table>
-            <thead><tr><th>Fornecedor</th><th className="num">Valor</th><th className="num">Prazo</th><th>Condição</th><th>Validade</th><th></th></tr></thead>
-            <tbody>
-              {p.cotacoes.map((c) => (
-                <tr key={c.fornecedor_id}>
-                  <td>{c.fornecedor}{c.observacao && <div className="small muted">{c.observacao}</div>}</td>
-                  <td className="num">{moeda(c.valor_total)}</td>
-                  <td className="num">{c.prazo_entrega_dias != null ? `${c.prazo_entrega_dias} dias` : "-"}</td>
-                  <td className="small">{c.condicao_pagamento ?? "-"}</td>
-                  <td>{c.validade ? data(c.validade) : "-"}</td>
-                  <td>{c.escolhida && <span className="badge badge-ok">Escolhida</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {p.cotacao_justificativa && <p className="small" style={{ marginTop: 8 }}><strong>Justificativa da escolha:</strong> {p.cotacao_justificativa}</p>}
-      </div>
-
+      <Governanca id={p.id} editar={p.pode.editar} u={u}/>
       {(p.pode.editar || p.pode.enviar_aprovacao || decide || p.pode.cancelar || p.pode.marcar_envio) && (
         <div className="card stack" style={{ marginBottom: 14 }}>
           <h2>{decide ? "Sua decisão" : "Ações"}</h2>
@@ -180,7 +161,7 @@ export default async function PedidoPagina({ params, searchParams }: { params: P
             )}
             {p.pode.cancelar && <details className="acao"><summary className="btn btn-danger">Cancelar pedido</summary><DecisaoPedido id={p.id} acao="cancelar" chave={randomUUID()} perigo /></details>}
           </div>
-          {decide && <p className="small muted">Aprovado, o pedido vira compromisso de compra. A conta a pagar só nasce no recebimento, pela nota fiscal.</p>}
+          {decide && <p className="small muted">Aprovado, o pedido vira compromisso de compra. O título depende da entrega e da conferência fiscal.</p>}
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { PageHead } from "@/components/ui";
 import { EntidadeForm } from "@/components/config-forms";
 import { PERFIS, exigirConfig } from "@/server/auth";
@@ -31,7 +32,7 @@ export default async function Entidades() {
             </div>
             <EntidadeForm e={e} />
             <div className="table-wrap">
-              <table>
+              <Acervo><table>
                 <thead><tr><th>Usuário</th><th>Perfil</th><th>Acesso a {e.nome_curto}</th></tr></thead>
                 <tbody>
                   {usuarios.map((x) => (
@@ -51,7 +52,7 @@ export default async function Entidades() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></Acervo>
             </div>
           </div>
         ))}

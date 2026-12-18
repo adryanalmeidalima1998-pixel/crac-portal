@@ -6,6 +6,7 @@ import { permite, podeArea, type Perfil } from "./permissoes";
  * a prontuários ou a outras informações que o usuário não pode consultar.
  */
 export function rotaInicialSaude(perfil: Perfil): string | null {
+  if(perfil==="fisioterapia")return "/fisioterapia";
   if (podeArea(perfil, "dm")) return "/dm";
   if (podeArea(perfil, "fisiologia") && permite(perfil, "sau.saude", "disponibilidade")) {
     return "/saude/disponibilidade";

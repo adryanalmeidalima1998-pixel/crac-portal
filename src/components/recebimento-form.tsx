@@ -2,13 +2,13 @@
 import { useActionState, useState } from "react";
 import { recebimentoAction } from "@/server/actions/estoque";
 import { TIPOS_DOCUMENTO, conferirRecebimento, type TipoDocumento } from "@/lib/estoque/regras";
-import { gerarParcelas, validarParcelas } from "@/lib/finance/titulos";
+
 
 type ItemPed = {
   id: string; ordem: number; descricao: string; unidade: string; quantidade: number; qtd_recebida: number; saldo: number; item_id: string | null; codigo: string | null;
   unidade_estoque: string | null; controla_lote: boolean; controla_validade: boolean; requisicao: string | null;
 };
-type Doc = { id: string; tipo: TipoDocumento; numero: string; serie: string; chave_acesso: string | null; data_emissao: string; valor_total: number; titulo: string | null };
+type Doc = { municipio:string; id: string; tipo: TipoDocumento; numero: string; serie: string; chave_acesso: string | null; data_emissao: string; valor_total: number; titulo: string | null };
 type Op = { id: string; nome: string };
 type Cat = { id: string; codigo: string; descricao: string; unidade: string; controla_lote: boolean; controla_validade: boolean };
 type Linha = { quantidade: string; local_id: string; item_id: string; fator: string; lote: string; validade: string };
@@ -31,14 +31,10 @@ export function RecebimentoForm({ pedido, itens, documentos, locais, catalogo, n
   const servico = pedido.natureza === "servico";
   const [docSel, setDocSel] = useState<string>(documentos[0]?.id ?? "novo");
   const doc0 = documentos.find((d) => d.id === docSel);
-  const [doc, setDoc] = useState({ tipo: (servico ? "nfse" : "nfe") as TipoDocumento, numero: "", serie: "", chave_acesso: "", data_emissao: hoje, valor_total: br2(valorPedido) });
+  const [doc, setDoc] = useState({ tipo: (servico ? "nfse" : "nfe") as TipoDocumento, numero: "", serie: "", chave_acesso: "", data_emissao: hoje,municipio:"",apresentacao:hoje, valor_total: br2(valorPedido) });
   const [data, setData] = useState(hoje);
   const [obs, setObs] = useState("");
   const [nat, setNat] = useState(natureza ?? "");
-  const [nParc, setNParc] = useState("1");
-  const [primeiro, setPrimeiro] = useState("");
-  const [parcelas, setParcelas] = useState<{ vencimento: string; valor: string }[] | null>(null);
-  const [erroGerar, setErroGerar] = useState<string | null>(null);
   const [linhas, setLinhas] = useState<Linha[]>(itens.map((i) => ({
     quantidade: i.saldo > 0 ? qbr(i.saldo) : "", local_id: locais[0]?.id ?? "", item_id: i.item_id ?? "", fator: "1", lote: "", validade: "",
   })));
@@ -46,22 +42,13 @@ export function RecebimentoForm({ pedido, itens, documentos, locais, catalogo, n
 
   const novo = docSel === "novo";
   const valorDoc = novo ? z0(num(doc.valor_total)) : doc0?.valor_total ?? 0;
-  const gerar = () => {
-    try {
-      const p = gerarParcelas(valorDoc, Math.max(1, Math.min(60, Math.floor(z0(num(nParc))) || 1)), primeiro || doc.data_emissao);
-      setParcelas(p.map((x) => ({ vencimento: x.vencimento, valor: br2(x.valor) })));
-      setErroGerar(null);
-    } catch (e) { setParcelas(null); setErroGerar((e as Error).message); }
-  };
-  const parcelasNum = (parcelas ?? []).map((p) => ({ vencimento: p.vencimento, valor: z0(num(p.valor)) }));
-  const erroParc = novo && parcelas ? validarParcelas(valorDoc, parcelasNum) : null;
   const erroQtd = conferirRecebimento(itens.map((i, k) => ({ rotulo: `Item ${i.ordem}`, pedida: i.quantidade, recebida: i.qtd_recebida, agora: z0(num(linhas[k].quantidade)) })));
 
   const json = JSON.stringify({
     pedido_id: pedido.id, data_recebimento: data, observacao: obs, natureza_id: nat || null,
     documento: novo ? { ...doc, valor_total: z0(num(doc.valor_total)) }
-      : { tipo: doc0!.tipo, numero: doc0!.numero, serie: doc0!.serie, chave_acesso: doc0!.chave_acesso, data_emissao: doc0!.data_emissao, valor_total: doc0!.valor_total },
-    parcelas: novo && parcelas ? parcelasNum : [],
+      : { municipio:doc0!.municipio,tipo: doc0!.tipo, numero: doc0!.numero, serie: doc0!.serie, chave_acesso: doc0!.chave_acesso, data_emissao: doc0!.data_emissao, valor_total: doc0!.valor_total },
+    parcelas: [],
     itens: itens.map((i, k) => {
       const l = linhas[k];
       const cat = !servico && (i.item_id || l.item_id);
@@ -92,32 +79,18 @@ export function RecebimentoForm({ pedido, itens, documentos, locais, catalogo, n
               <label>Tipo<select value={doc.tipo} onChange={(e) => setDoc({ ...doc, tipo: e.target.value as TipoDocumento })}>{Object.entries(TIPOS_DOCUMENTO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
               <label>Número<input value={doc.numero} required maxLength={20} onChange={(e) => setDoc({ ...doc, numero: e.target.value })} /></label>
               <label>Série<input value={doc.serie} maxLength={5} onChange={(e) => setDoc({ ...doc, serie: e.target.value })} /></label>
+              <label>Município / UF<input required value={doc.municipio} onChange={e=>setDoc({...doc,municipio:e.target.value})}/></label>
+              <label>Apresentação<input type="date" required max={hoje} value={doc.apresentacao} onChange={e=>setDoc({...doc,apresentacao:e.target.value})}/></label>
               <label>Emissão<input type="date" value={doc.data_emissao} required max={hoje} onChange={(e) => setDoc({ ...doc, data_emissao: e.target.value })} /></label>
-              <label>Valor total da nota (R$)<input value={doc.valor_total} inputMode="decimal" required onChange={(e) => { setDoc({ ...doc, valor_total: e.target.value }); setParcelas(null); }} /></label>
+              <label>Valor total da nota (R$)<input value={doc.valor_total} inputMode="decimal" required onChange={(e) => { setDoc({ ...doc, valor_total: e.target.value });  }} /></label>
             </div>
-            <label>Chave de acesso (opcional)<input value={doc.chave_acesso} inputMode="numeric" maxLength={54} placeholder="44 dígitos" onChange={(e) => setDoc({ ...doc, chave_acesso: e.target.value })} /></label>
+            <label>Chave de acesso {doc.tipo==="nfe"?"obrigatória":""}<input required={doc.tipo==="nfe"} value={doc.chave_acesso} inputMode="numeric" maxLength={54} placeholder="44 dígitos" onChange={(e) => setDoc({ ...doc, chave_acesso: e.target.value })} /></label>
             <p className="small muted">A mesma nota (fornecedor, tipo, número e série) gera um único título, mesmo que cubra várias entregas. Condição do pedido: <strong>{pedido.condicao_pagamento}</strong>.</p>
             <div className="saldo-box">
-              <strong>Título a pagar desta nota</strong>
+              <strong>Classificação da despesa</strong>
               <div className="form-row">
                 <label>Natureza da despesa<select value={nat} onChange={(e) => setNat(e.target.value)} required><option value="" disabled>Escolha</option>{naturezas.map((n) => <option key={n.id} value={n.id}>{n.nome}</option>)}</select></label>
-                <label>Parcelas<input value={nParc} inputMode="numeric" onChange={(e) => setNParc(e.target.value)} /></label>
-                <label>1º vencimento<input type="date" value={primeiro} onChange={(e) => setPrimeiro(e.target.value)} /></label>
-                <div style={{ alignSelf: "end" }}><button type="button" className="btn btn-ghost btn-sm" onClick={gerar}>Gerar parcelas</button></div>
-              </div>
-              {erroGerar && <span className="small neg">{erroGerar}</span>}
-              {parcelas ? (
-                <div className="stack" style={{ gap: 6 }}>
-                  {parcelas.map((p, k) => (
-                    <div key={k} className="toolbar">
-                      <span className="small" style={{ width: 24 }}>{k + 1}ª</span>
-                      <input type="date" value={p.vencimento} aria-label={`Vencimento da parcela ${k + 1}`} onChange={(e) => setParcelas(parcelas.map((x, j) => (j === k ? { ...x, vencimento: e.target.value } : x)))} />
-                      <input value={p.valor} inputMode="decimal" aria-label={`Valor da parcela ${k + 1}`} style={{ width: 120 }} onChange={(e) => setParcelas(parcelas.map((x, j) => (j === k ? { ...x, valor: e.target.value } : x)))} />
-                    </div>
-                  ))}
-                  {erroParc && <span className="small neg">{erroParc}</span>}
-                </div>
-              ) : <span className="small muted">Sem parcelas geradas: uma parcela com vencimento 30 dias após a emissão.</span>}
+              </div><p>O Financeiro calculará o DDL após a conferência fiscal. Esta entrega ainda não gera título.</p>
             </div>
           </>
         ) : (
@@ -168,7 +141,7 @@ export function RecebimentoForm({ pedido, itens, documentos, locais, catalogo, n
         <button className="btn" disabled={pendente}>{pendente ? "Gravando..." : servico ? "Confirmar aceite" : "Confirmar recebimento"}</button>
         <a className="btn btn-ghost" href={`/compras/pedidos/${pedido.id}`}>Cancelar</a>
       </div>
-      <p className="small muted">{servico ? "Serviço não movimenta estoque." : "O estoque e o recebido do pedido são atualizados na mesma gravação do título."}</p>
+      <p className="small muted">{servico ? "Serviço não movimenta estoque." : "O estoque será atualizado agora. O título aguarda conferência fiscal."}</p>
     </form>
   );
 }

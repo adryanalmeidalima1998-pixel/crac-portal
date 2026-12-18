@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -41,10 +42,10 @@ export default async function Relatorio({ params, searchParams }: { params: Prom
         <p className="small muted">Responsável: {a.responsavel ?? ""}. Banco de {a.banco} cm; sentado do chão até a cabeça {a.sentado_chao} cm. Equação de Mirwald et al. (2002), sexo {a.sexo.toLowerCase()}.</p>
       </div>
       {hist.length > 1 && (
-        <div className="card"><div className="card-head"><h2>Evolução</h2></div><div className="table-wrap"><table>
+        <div className="card"><div className="card-head"><h2>Evolução</h2></div><div className="table-wrap"><Acervo><table>
           <thead><tr><th>Data</th><th className="num">Idade</th><th className="num">Estatura</th><th className="num">Massa</th><th className="num">Dist. PVC</th><th>Estado</th></tr></thead>
           <tbody>{hist.map((h) => <tr key={h.id}><td><Link href={`/fisiologia/maturacao/${h.id}`}>{data(h.data)}</Link></td><td className="num">{h.idade_decimal.toFixed(2)}</td><td className="num">{h.estatura}</td><td className="num">{h.peso}</td><td className="num">{h.offset_pvc.toFixed(2)}</td><td>{h.estado}</td></tr>)}</tbody>
-        </table></div></div>
+        </table></Acervo></div></div>
       )}
     </>
   );

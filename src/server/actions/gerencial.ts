@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { usuarioAtual } from "../auth";
 import { ErroGerencial } from "../finance/gerencial";
-import { conciliarAutomatico, conciliarManual, desfazerLinha, ignorarLinha, importarExtrato, mapearGrupoFolha, orcar } from "../finance/orcamento";
+import { conciliarAutomatico, conciliarManual, desfazerLinha, ignorarLinha, previaExtrato, confirmarExtrato, mapearGrupoFolha, orcar } from "../finance/orcamento";
 
 export type Estado = { erro?: string; ok?: string } | null;
 
@@ -40,14 +40,14 @@ export async function gerencialAction(_: Estado, f: FormData): Promise<Estado> {
       case "importar_extrato": {
         const arq = f.get("arquivo");
         if (!(arq instanceof File) || !arq.size) return { erro: "Escolha o arquivo do extrato (OFX ou CSV)." };
-        if (arq.size > 5_000_000) return { erro: "Arquivo grande demais (máximo 5 MB)." };
-        const buf = Buffer.from(await arq.arrayBuffer());
-        let texto = buf.toString("utf8");
-        if (texto.includes("�")) texto = buf.toString("latin1");
-        const r = await importarExtrato(u, txt(f, "conta_id"), arq.name, texto);
-        const auto = await conciliarAutomatico(u, txt(f, "conta_id"));
-        revalidatePath("/financeiro/conciliacao");
-        return { ok: `${r.lidas} linha(s) lida(s), ${r.novas} nova(s)${r.repetidas ? `, ${r.repetidas} já existiam` : ""}. ${auto.conciliadas} conciliada(s) automaticamente.` };
+        await previaExtrato(u,txt(f,"conta_id"),arq)
+        revalidatePath("/financeiro/conciliacao")
+        return {ok:"Confira a prévia antes de confirmar."}
+      }
+      case "confirmar_extrato":{
+        const r=await confirmarExtrato(u,txt(f,"previa"))
+        revalidatePath("/financeiro/conciliacao")
+        return {ok:r.novas+" linhas importadas e "+r.repetidas+" repetidas."}
       }
       case "auto": {
         const r = await conciliarAutomatico(u, txt(f, "conta_id"));

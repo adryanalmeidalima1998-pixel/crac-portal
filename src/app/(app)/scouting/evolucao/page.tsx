@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { appearances, getPlayer, scoutContext, searchPlayers } from "@/scouting/queries";
 import { Empty, PageHead, ScoreBadge } from "@/scouting/ui";
@@ -22,7 +23,7 @@ export default async function EvolucaoPage({ searchParams }: {
       {player ? (
         <section className="card table-wrap">
           <h2><Link href={`/scouting/atleta/${player.id}`}>{player.name}</Link></h2>
-          <table>
+          <Acervo matriz><table>
             <thead><tr><th>Temporada</th><th>Competição</th><th>Clube</th><th>Posição</th><th className="num">Partidas</th><th className="num">Minutos</th><th className="num">Nota</th><th /></tr></thead>
             <tbody>{history.map((row) => (
               <tr key={row.id}>
@@ -32,7 +33,7 @@ export default async function EvolucaoPage({ searchParams }: {
                 <td><Link href={`/scouting/atleta/${row.id}`}>Ver ficha</Link></td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></Acervo>
         </section>
       ) : (
         matches.length > 0 ? (

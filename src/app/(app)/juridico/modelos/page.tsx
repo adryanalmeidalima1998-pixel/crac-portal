@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
 import { EnviarModelo } from "@/components/contrato-acoes";
@@ -43,10 +44,10 @@ export default async function Modelos() {
       </div>
       <div className="card table-wrap">
         <div className="card-head"><h2>Campos disponíveis</h2><span className="card-note">Escreva no Word entre chaves, ex.: {"{numero}"}</span></div>
-        <table>
+        <Acervo><table>
           <thead><tr><th>Campo</th><th>O que entra</th></tr></thead>
           <tbody>{CAMPOS_MODELO.map(([c, d]) => <tr key={c}><td><code>{c.includes("...") ? `{${c.split(" ... ")[0]}} ... {${c.split(" ... ")[1]}}` : `{${c}}`}</code></td><td className="small">{d}</td></tr>)}</tbody>
-        </table>
+        </table></Acervo>
       </div>
     </>
   );

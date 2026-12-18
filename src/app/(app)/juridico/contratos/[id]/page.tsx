@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { AtletaLink } from "@/components/atleta-link";
@@ -104,7 +105,7 @@ export default async function Contrato({ params, searchParams }: { params: Promi
             </span>
           </div>
           {k.parcelas.length === 0 ? <p className="small muted">{k.financeiro === "nenhum" ? "" : "Nenhuma parcela no financeiro. A minuta, a revisão e a aprovação não lançam nada; as parcelas nascem na ativação."}</p> : (
-            <table>
+            <Acervo><table>
               <thead><tr><th>Parcela</th><th>Vencimento</th><th>Origem</th><th className="num">Valor</th><th className="num">Pago</th><th>Situação</th></tr></thead>
               <tbody>
                 {k.parcelas.map((p) => (
@@ -115,7 +116,7 @@ export default async function Contrato({ params, searchParams }: { params: Promi
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></Acervo>
           )}
         </div>
       )}

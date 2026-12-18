@@ -24,7 +24,7 @@ export async function podeEditarProgramacao(u:Usuario,equipe:{id:string;entidade
  * Nunca lê objetivos dos treinos, exercícios, informações clínicas, atletas ou dados de outras equipes. */
 export async function programacaoSemanal(u:Usuario,inicio:string){
  if(u.trocar_senha)throw new ErroFutebol("Atualize sua senha.");
- const equipe=await profissionalCompartilhado();if(!equipe)return null;
+ const equipe=await profissionalCompartilhado();if(!equipe||u.perfil==="fisioterapia")return null;
  const p=[equipe.id,inicio,addDias(inicio,6)];
  const [manuais,treinos,jogos,acesso]=await Promise.all([
  query<Omit<ItemProgramacao,"origem"|"status">>(`SELECT id,data::text data,periodo,to_char(horario,'HH24:MI') horario,horario_texto,tipo,titulo,local,observacao,versao

@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { AtletaLink } from "@/components/atleta-link";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -58,9 +59,9 @@ export default async function Atleta({ params, searchParams }: { params: Promise
         </div>
         <div className="card stack table-wrap">
           <div className="card-head"><h2>Avaliações e composição corporal</h2></div>
-          {a.avaliacoes.length ? <table><thead><tr><th>Data</th><th className="num">Peso</th><th className="num">IMC</th><th className="num">% gordura</th><th className="num">M. magra</th><th className="num">M. muscular</th></tr></thead>
+          {a.avaliacoes.length ? <Acervo><table><thead><tr><th>Data</th><th className="num">Peso</th><th className="num">IMC</th><th className="num">% gordura</th><th className="num">M. magra</th><th className="num">M. muscular</th></tr></thead>
             <tbody>{a.avaliacoes.map((x) => <tr key={x.id}><td>{data(x.data)}<div className="small muted">{x.metodo ?? ""}</div></td><td className="num">{n1(x.peso_kg, " kg")}</td><td className="num">{n1(x.imc)}</td>
-              <td className="num">{n1(x.gordura_pct, "%")}</td><td className="num">{n1(x.massa_magra_kg, " kg")}</td><td className="num">{n1(x.massa_muscular_kg, " kg")}</td></tr>)}</tbody></table>
+              <td className="num">{n1(x.gordura_pct, "%")}</td><td className="num">{n1(x.massa_magra_kg, " kg")}</td><td className="num">{n1(x.massa_muscular_kg, " kg")}</td></tr>)}</tbody></table></Acervo>
             : <p className="small muted">Sem avaliações.</p>}
           <details><summary className="btn btn-sm btn-ghost">Nova avaliação</summary>
             <div style={{ marginTop: 8 }}><FormAcao tipo="atleta" campos={{ ...base, acao: "avaliacao", chave_envio: randomUUID() }} rotulo="Registrar avaliação">
@@ -79,10 +80,10 @@ export default async function Atleta({ params, searchParams }: { params: Promise
       </div>
       <div className="card stack table-wrap" style={{ marginBottom: 14 }}>
         <div className="card-head"><h2>Hidratação: peso pré e pós-treino</h2><span className="card-note">perda acima de 2% do peso indica desidratação; reposição sugerida 150% do perdido</span></div>
-        {a.hidratacao.length ? <table><thead><tr><th>Data</th><th>Sessão</th><th className="num">Pré</th><th className="num">Pós</th><th className="num">Perda</th><th className="num">Sudorese</th><th className="num">Repor</th><th>Situação</th></tr></thead>
+        {a.hidratacao.length ? <Acervo><table><thead><tr><th>Data</th><th>Sessão</th><th className="num">Pré</th><th className="num">Pós</th><th className="num">Perda</th><th className="num">Sudorese</th><th className="num">Repor</th><th>Situação</th></tr></thead>
           <tbody>{a.hidratacao.map((x) => <tr key={x.id}><td>{data(x.data)}</td><td>{x.sessao} · {x.duracao_min} min</td><td className="num">{n1(x.peso_pre_kg, " kg")}</td><td className="num">{n1(x.peso_pos_kg, " kg")}</td>
             <td className="num">{n1(x.perda_kg, " kg")} ({n1(x.perda_pct, "%")})</td><td className="num">{n1(x.taxa_sudorese_lh, " L/h")}</td><td className="num">{n1(x.repor_ml, " ml")}</td>
-            <td><span className={`badge ${FAIXA[x.faixa].badge}`}>{FAIXA[x.faixa].nome}</span></td></tr>)}</tbody></table>
+            <td><span className={`badge ${FAIXA[x.faixa].badge}`}>{FAIXA[x.faixa].nome}</span></td></tr>)}</tbody></table></Acervo>
           : <p className="small muted">Sem registros.</p>}
         <details><summary className="btn btn-sm btn-ghost">Registrar pesagem</summary>
           <div style={{ marginTop: 8 }}><FormAcao tipo="atleta" campos={{ ...base, acao: "hidratacao", chave_envio: randomUUID() }} rotulo="Registrar">

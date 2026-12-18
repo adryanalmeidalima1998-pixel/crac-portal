@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -27,7 +28,7 @@ export default async function Entrada({ searchParams }: { searchParams: Promise<
         <div className="card-head"><h2>De pedido de compra</h2><span className="card-note">{material.length} pedido(s) aguardando entrega</span></div>
         {material.length === 0 ? <Vazio titulo="Nenhum pedido aprovado aguardando entrega" /> : (
           <div className="table-wrap">
-            <table>
+            <Acervo><table>
               <thead><tr><th>Pedido</th><th>Fornecedor</th><th>Entrega prevista</th><th>Recebimento</th><th className="num">Itens pendentes</th><th className="num">Total</th><th></th></tr></thead>
               <tbody>
                 {material.map((p) => (
@@ -42,7 +43,7 @@ export default async function Entrada({ searchParams }: { searchParams: Promise<
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></Acervo>
           </div>
         )}
       </div>

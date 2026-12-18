@@ -29,3 +29,11 @@
 .carregando{display:flex;align-items:center;gap:8px;color:#526575;font-size:.82rem}.carregando svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:640px){.flutuante{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:10px}.flutuante span{display:none}.janela{right:6px;bottom:calc(6px + env(safe-area-inset-bottom));width:calc(100vw - 12px);height:calc(100dvh - 75px);max-height:720px;border-radius:14px}.header{padding:11px}.mensagens{padding:10px}.chat{height:72dvh}.sugestoes button,.opcao{font-size:.76rem}.form input{font-size:16px}.rodape{padding:8px}}
 @media(prefers-reduced-motion:reduce){.carregando svg{animation:none}}
+.global .flutuante{position:static;display:flex;align-items:center;justify-content:center;box-shadow:none;width:40px;height:40px;border:0;padding:0;background:#e4f2ff;color:#0264b3;border-radius:12px}
+.global .flutuante:hover,.global .flutuante[aria-expanded=true]{background:#086ac3;color:white}
+.global .flutuante span{display:none}
+.global .flutuante svg{width:21px;height:21px}
+.global .janela{top:calc(var(--topbar-total) + 10px);bottom:auto;height:min(700px,calc(100dvh - var(--topbar-total) - 28px));right:max(10px,2vw);background:white}
+.global .janela h2{font-family:var(--display)}
+.global .janela .form input{padding:9px 12px}
+@media(max-width:640px){.global .janela{right:6px}}

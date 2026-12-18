@@ -54,7 +54,7 @@ export const MODULOS: Modulo[] = [
   {
     id: "financeiro", nome: "Financeiro", descricao: "Contas a pagar e a receber, caixa, folha e orçamento", area: "financeiro", icone: "painel",
     inicio: "/financeiro",
-    rotas: ["/financeiro", "/indicadores", "/folha", "/planejamento", "/relatorios", "/contas-a-pagar", "/contas-a-receber", "/lancamentos", "/fluxo-de-caixa", "/importar", "/importacoes", "/planilha"],
+    rotas: ["/goiano","/financeiro", "/indicadores", "/folha", "/planejamento", "/relatorios", "/contas-a-pagar", "/contas-a-receber", "/lancamentos", "/fluxo-de-caixa", "/importar", "/importacoes", "/planilha"],
     grupos: [
       { label: "Visão geral", telas: [
         { href: "/financeiro", label: "Painel", icone: "painel", exato: true },
@@ -65,6 +65,7 @@ export const MODULOS: Modulo[] = [
       { label: "Contas", telas: [
         {href:"/financeiro/contas",label:"Contas bancárias",icone:"receber",acao:{recurso:"fin.gerencial",acao:"ver"}},
         {href:"/financeiro/fontes",label:"Fontes e termos de fomento",icone:"orcamento",acao:{recurso:"fin.gerencial",acao:"ver"}},
+        {href:"/financeiro/fiscal",label:"Central fiscal",icone:"pagar",perfis:["admin","financeiro"]},
         { href: "/financeiro/contas-a-pagar", label: "Contas a pagar", icone: "pagar" },
         { href: "/financeiro/contas-a-receber", label: "Contas a receber", icone: "receber" },
         { href: "/financeiro/parceiros", label: "Parceiros", icone: "parceiros", acao: { recurso: "cad.parceiros", acao: "ver" } },
@@ -72,7 +73,14 @@ export const MODULOS: Modulo[] = [
       { label: "Caixa e orçamento", telas: [
         { href: "/fluxo-de-caixa", label: "Fluxo de caixa", icone: "fluxo", acao: { recurso: "fin.gerencial", acao: "ver" } },
         { href: "/lancamentos", label: "Lançamentos", icone: "lancamentos" },
+        { href:"/goiano",label:"Previsão do Goiano 2027",icone:"orcamento" },
         { href: "/financeiro/orcamento", label: "Orçamento por centro", icone: "orcamento", acao: { recurso: "fin.gerencial", acao: "ver" } },
+        {href:"/processos?tipo=prestacao",label:"Prestação por parcela",icone:"relatorios"},
+        {href:"/processos?tipo=regularidade",label:"Regularidade fiscal",icone:"cadastros"},
+        {href:"/processos?tipo=envelope",label:"Limites de elenco",icone:"orcamento",perfis:["financeiro","presidencia"]},
+        { href: "/financeiro/tesouraria", label: "Tesouraria", icone: "lancamentos", perfis: ["admin","presidencia","financeiro"] },
+        { href: "/processos?tipo=reembolso", label: "Reembolso excepcional", icone: "pagar" },
+        { href: "/processos?tipo=urgencia", label: "Urgência operacional", icone: "pagar", perfis:["presidencia"] },
         { href: "/financeiro/conciliacao", label: "Conciliação bancária", icone: "lancamentos", acao: { recurso: "fin.gerencial", acao: "ver" } },
         { href: "/planejamento", label: "Planejamento da planilha", icone: "orcamento" },
       ] },
@@ -98,12 +106,14 @@ export const MODULOS: Modulo[] = [
         { href: "/compras/requisicoes/nova", label: "Nova requisição", icone: "importar", acao: { recurso: "cmp.requisicoes", acao: "solicitar" } },
       ] },
       { label: "Equipe de Compras", telas: [
+        {href:"/compras/politicas",label:"Políticas e DDL",icone:"lancamentos",acao:{recurso:"cmp.pedidos",acao:"ver_todas"}},
         { href: "/compras/gestao", label: "Painel e cotações", icone: "indicadores", acao: { recurso: "cmp.pedidos", acao: "ver_todas" } },
         { href: "/compras/necessidades", label: "Necessidades de compra", icone: "pagar", acao: { recurso: "cmp.pedidos", acao: "incluir" } },
+        { href: "/compras/pedidos/novo", label: "Criar pedido de requisição", icone: "importar", acao: { recurso: "cmp.pedidos", acao: "incluir" } },
         { href: "/compras/pedidos", label: "Pedidos de compra", icone: "lancamentos", acao: { recurso: "cmp.pedidos", acao: "ver_todas" } },
         { href: "/compras/pedidos?escopo=aprovar", label: "Pedidos para aprovar", icone: "lancamentos", perfis: ["executivo"] },
-        { href: "/compras/pedidos/novo", label: "Pedido direto", icone: "importar", acao: { recurso: "cmp.pedidos", acao: "incluir" } },
         { href: "/financeiro/parceiros?papel=fornecedor", label: "Fornecedores", icone: "parceiros", acao: { recurso: "cad.parceiros", acao: "ver" } },
+        { href: "/compras/fornecedores", label: "Habilitação", icone: "parceiros", perfis: ["admin","compras","presidencia"] },
       ] },
     ],
   },
@@ -138,7 +148,7 @@ export const MODULOS: Modulo[] = [
     ] }],
   },
   {
-    id: "comercial", nome: "Comercial e Marketing", descricao: "Funil de patrocínios, planilha comercial, contratos e contrapartidas", area: "comercial", icone: "comercial",
+    id: "comercial", nome: "Comercial", descricao: "Funil de patrocínios, planilha comercial, contratos e contrapartidas", area: "comercial", icone: "comercial",
     inicio: "/comercial", rotas: ["/comercial"],
     grupos: [
       { label: "Comercial", telas: [
@@ -147,7 +157,9 @@ export const MODULOS: Modulo[] = [
         { href: "/comercial/oportunidades/nova", label: "Nova oportunidade", icone: "importar", acao: { recurso: "com.crm", acao: "incluir" } },
         { href: "/juridico/contratos?tipo=patrocinio", label: "Contratos de patrocínio", icone: "carteira" },
       ] },
-      { label: "Comunicação", telas: [{ href: "/comercial/comunicacao", label: "Calendário editorial e CRAC TV", icone: "agenda", perfis: ["admin","presidencia","comercial"] }] },
+      {label:"Relacionamento",telas:[
+       {href:"/processos?tipo=pacote",label:"Pacotes comerciais",icone:"carteira",perfis:["comercial","presidencia","financeiro"]},
+       {href:"/processos?tipo=permuta",label:"Permutas e entregas",icone:"estoque",perfis:["comercial","presidencia","financeiro"]}]},
       { label: "Planilha comercial", telas: [
         { href: "/comercial/importar", label: "Importar planilha", icone: "planilha", acao: { recurso: "com.crm", acao: "importar" } },
         { href: "/comercial/importacoes", label: "Lotes importados", icone: "importacoes", acao: { recurso: "com.crm", acao: "ver" } },
@@ -173,6 +185,7 @@ export const MODULOS: Modulo[] = [
         { href: "/patrimonio/manutencoes/nova", label: "Abrir ordem", icone: "importar", acao: { recurso: "pat.patrimonio", acao: "manutencao" } },
       ] },
       { label: "Bens", telas: [
+        {href:"/processos?tipo=guarda",label:"Guarda e devolução",icone:"patrimonio",perfis:["administrativo","admin","presidencia"]},
         { href: "/patrimonio/bens", label: "Bens móveis", icone: "cadastros", acao: { recurso: "pat.patrimonio", acao: "ver" } },
         { href: "/patrimonio/bens/novo", label: "Cadastrar bem", icone: "importar", acao: { recurso: "pat.patrimonio", acao: "cadastrar" } },
       ] },
@@ -198,6 +211,9 @@ export const MODULOS: Modulo[] = [
         { href: "/futebol/exercicios", label: "Biblioteca de exercícios", icone: "listas", acao: { recurso: "fut.futebol", acao: "ver" } },
       ] },
       { label: "Gestão", telas: [
+        {href:"/processos?tipo=cenario",label:"Vagas por posição",icone:"elenco",perfis:["presidencia","executivo"]},
+        {href:"/processos?tipo=selecao",label:"Comparar candidatos",icone:"busca",perfis:["presidencia","executivo"]},
+        {href:"/processos?tipo=proposta",label:"Propostas de atletas",icone:"carteira",perfis:["presidencia","executivo"]},
         { href: "/futebol/montagem", label: "Montagem do elenco", icone: "orcamento", acao: { recurso: "fut.futebol", acao: "ver_montagem" } },
         { href: "/futebol/equipes", label: "Equipes e comissão", icone: "usuarios", acao: { recurso: "fut.futebol", acao: "cadastrar" } },
         { href: "/juridico/contratos?tipo=imagem_atleta", label: "Contratos de imagem", icone: "pareceres", area: "juridico" },
@@ -223,6 +239,7 @@ export const MODULOS: Modulo[] = [
       ] },
       { label: "Nutrição", telas: [
         { href: "/nutricao/cardapios", label: "Cardápios", icone: "agenda", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "ver" } },
+        { href:"/processos?tipo=insumos",label:"Previsão de insumos",icone:"listas",area:"nutricao",perfis:["nutricao","cozinha"] },
         { href: "/nutricao/fichas", label: "Fichas de preparo", icone: "listas", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "cardapio" } },
         { href: "/nutricao/atletas", label: "Acompanhamento nutricional", icone: "evolucao", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "individual" } },
         { href: "/nutricao/suplementacao", label: "Suplementação", icone: "nutricao", area: "nutricao", acao: { recurso: "nut.nutricao", acao: "dispensar" } },
@@ -238,6 +255,7 @@ export const MODULOS: Modulo[] = [
     inicio: "/scouting", rotas: ["/scouting", "/scouting-relatorio"],
     grupos: [
       { label: "Visão geral", telas: [{ href: "/scouting", label: "Central de scouting", icone: "central", exato: true }] },
+      { label:"Necessidades",telas:[{href:"/processos?tipo=selecao",label:"Alternativas por vaga",icone:"listas",perfis:["executivo","presidencia"]}]},
       { label: "Base de dados", telas: [
         { href: "/scouting/ligas", label: "Ligas e rankings", icone: "ligas" },
         { href: "/scouting/ranking-perfis", label: "Ranking por perfil", icone: "ranking" },
@@ -303,7 +321,16 @@ const telaVisivel = (perfil: Perfil, m: Modulo, t: Tela) =>
 
 /** Módulos e telas que o perfil enxerga (o resto não aparece em lugar nenhum). */
 export function modulosDo(perfil: Perfil): Modulo[] {
+  if(perfil==="fisioterapia")return [{id:"fisioterapia",nome:"Fisioterapia",area:"dm",icone:"dm",descricao:"Atendimentos da equipe",inicio:"/fisioterapia",rotas:["/fisioterapia"],grupos:[{label:"Fisioterapia",telas:[{href:"/fisioterapia",label:"Registrar atendimento",icone:"dm"}]}]}];
   const extras: Modulo[] = [{id:"inteligencia",nome:"Inteligência e relatórios",descricao:"Consultas e indicadores autorizados",area:"financeiro",icone:"datalab",inicio:"/inteligencia",rotas:["/inteligencia","/relatorios/consolidado"],grupos:[{label:"Inteligência",telas:[{href:"/inteligencia",label:"Assistente CRAC",icone:"datalab"},{href:"/relatorios/consolidado",label:"Relatórios consolidados",icone:"relatorios"}]}]}];
+  for(const [id,nome,href] of [["marketing","Marketing","/marketing"],["crac-tv","CRAC TV","/crac-tv"],["store","CRAC Store","/store"]]){
+    const autorizado=id==="store"?["comercial","financeiro","presidencia"]:["admin","comercial","presidencia"];
+    if(!autorizado.includes(perfil))continue;
+    const telas:Tela[]=[{href,label:nome,icone:"agenda"}];
+    if(id==="marketing")telas.push({href:"/comercial/comunicacao",label:"Calendário e aprovações",icone:"agenda"});
+    if(id!=="store"&&perfil!=="admin")telas.push({href:"/processos?tipo=imprensa",label:"Ficha de imprensa",icone:"elenco"});
+    extras.push({id,nome,descricao:id==="store"?"Lotes da loja e bilheteria":"Calendário e conteúdos",area:"comercial",icone:id==="store"?"compras":"agenda",inicio:href,rotas:id==="marketing"?[href,"/comercial/comunicacao"]:[href],grupos:[{label:nome,telas}]});
+  }
   if (perfil==="admin") extras[0].grupos.push({label:"Administração",telas:[{href:"/inteligencia/aprendizado",label:"Aprendizado do Assistente",icone:"datalab"}]});
   if (!podeArea(perfil,"elenco")) extras.push({id:"programacao",nome:"Programação semanal",descricao:"Horários e rotina do futebol profissional",area:"elenco",icone:"agenda",inicio:"/futebol/programacao",rotas:["/futebol/programacao"],grupos:[{label:"Futebol profissional",telas:[{href:"/futebol/programacao",label:"Programação semanal",icone:"agenda",exato:true}]}]});
   if (podeCentral(perfil)) extras.push({id:"aprovacoes",nome:"Central de decisões",descricao:"Aprovações e histórico",area:"financeiro",icone:"pendencias",inicio:"/aprovacoes",rotas:["/aprovacoes"],grupos:[{label:"Governança",telas:[{href:"/aprovacoes",label:"Fila de aprovação",icone:"pendencias",exato:true},{href:"/aprovacoes?aba=configuracao",label:"Definições do clube",icone:"cadastros"},{href:"/aprovacoes?aba=historico",label:"Histórico de decisões",icone:"relatorios"}]}]});

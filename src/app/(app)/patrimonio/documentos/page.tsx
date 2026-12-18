@@ -1,3 +1,4 @@
+import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead, Vazio } from "@/components/ui";
@@ -24,7 +25,7 @@ export default async function Documentos({ searchParams }: { searchParams: Promi
       </div>
       {l.length === 0 ? <Vazio titulo="Nenhum documento" /> : (
         <div className="card table-wrap">
-          <table>
+          <Acervo><table>
             <thead><tr><th>Documento</th><th>Imóvel</th><th>Emissão</th><th>Validade</th><th>Situação</th><th>Arquivo</th></tr></thead>
             <tbody>{l.map((d) => (
               <tr key={d.id}>
@@ -36,7 +37,7 @@ export default async function Documentos({ searchParams }: { searchParams: Promi
                 <td>{d.tem_arquivo ? <a href={`/api/patrimonio/documentos/${d.id}`}>baixar</a> : "-"}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></Acervo>
         </div>
       )}
     </>

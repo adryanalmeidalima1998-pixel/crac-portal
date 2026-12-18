@@ -8,11 +8,11 @@ import type { Usuario } from "../auth";
 import { idsEntidades } from "../entidades";
 import { proximoNumero } from "../numeracao";
 import { disponivelTravado, ErroEstoque, estornarNaTransacao, inserirMovimento } from "../estoque";
-import { gravacaoLiberada, inserirTitulo, ErroFinanceiro } from "../finance/titulos";
+
 import { ErroCompras } from "./requisicoes";
 import { hojeBR } from "@/lib/periodo";
 import { permite } from "@/lib/permissoes";
-import { competenciaDe, gerarParcelas, validarParcelas } from "@/lib/finance/titulos";
+
 import {
   conferirLoteValidade, conferirRecebimento, mil, normalizarDocumento, qtdEstoque, rotuloDocumento, saldoAReceber, statusRecebimento,
   type TipoDocumento, type TipoMov,
@@ -27,13 +27,14 @@ export const RecebimentoEntrada = z.object({
   data_recebimento: dataIso,
   observacao: opc(1000),
   documento: z.object({
-    tipo: z.enum(["nfe", "nfse", "nfce", "recibo", "fatura", "outro"], { message: "Escolha o tipo do documento fiscal." }),
+    municipio:z.string().trim().min(2).max(100).optional(),apresentacao:z.iso.date().optional(),
+    tipo: z.enum(["nfe", "nfse", "nfce", "rpa", "recibo", "fatura", "outro"], { message: "Escolha o tipo do documento fiscal." }),
     numero: z.string().trim().min(1, "Informe o número do documento fiscal.").max(20).regex(/^[0-9A-Za-z-]+$/, "Número do documento: só letras, números e hífen."),
     serie: z.string().trim().max(5).regex(/^[0-9A-Za-z]*$/, "Série inválida.").optional().nullable().transform((v) => v || ""),
     chave_acesso: z.string().trim().optional().nullable().transform((v) => (v ? v.replace(/\D/g, "") : null))
       .refine((v) => v === null || v.length === 44, "A chave de acesso tem 44 dígitos."),
     data_emissao: dataIso,
-    valor_total: z.coerce.number().positive("Informe o valor total do documento.").max(999_999_999),
+    valor_total: z.coerce.number().multipleOf(0.01).positive("Informe o valor total do documento.").max(999_999_999),
   }),
   natureza_id: z.string().uuid().optional().nullable().or(z.literal("")).transform((v) => v || null),
   parcelas: z.array(z.object({ vencimento: dataIso, valor: z.coerce.number().positive() })).max(60).default([]),
@@ -72,18 +73,25 @@ async function recalcularRecebimento(c: PoolClient, pedidoId: string) {
  * Documento fiscal pela identidade (entidade + fornecedor + tipo + número + série), travado na
  * transação. Se já existe, os dados precisam bater; se não, é criado.
  */
-async function documentoTravado(c: PoolClient, u: Usuario, entidade: string, fornecedor: string, d: RecebimentoEntrada["documento"]) {
+export async function documentoTravado(c: PoolClient, u: Usuario, entidade: string, fornecedor: string, d: RecebimentoEntrada["documento"]) {
   const n = normalizarDocumento(d.numero, d.serie);
+  if(!n.numero)throw new ErroCompras("Documento sem identificação.")
+  const mun=d.municipio?.trim().toUpperCase()??""
+  const emit=(await c.query("SELECT documento FROM parceiros WHERE id=$1",[fornecedor])).rows[0]?.documento
+  if(emit&&mun){
+    await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[[emit,n.numero,n.serie,mun].join("/")])
+    if((await c.query(`SELECT 1 FROM fin_documentos_fiscais f JOIN parceiros a ON a.id=f.fornecedor_id WHERE a.documento=$1 AND f.numero=$2 AND f.serie=$3 AND f.municipio=$4 AND (f.entidade_id<>$5 OR f.fornecedor_id<>$6 OR f.tipo<>$7)`,[emit,n.numero,n.serie,mun,entidade,fornecedor,d.tipo])).rowCount)throw new ErroCompras("Possível duplicidade de emissor, número, série e município.")
+  }
   await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`docfiscal:${entidade}:${fornecedor}:${d.tipo}:${n.numero}:${n.serie}`]);
   let doc = (await c.query<{ id: string; valor_total: number; data_emissao: string; chave_acesso: string | null; titulo_id: string | null; titulo_situacao: string }>(
     `SELECT id, valor_total::float valor_total, to_char(data_emissao, 'YYYY-MM-DD') data_emissao, chave_acesso, titulo_id, titulo_situacao
-     FROM fin_documentos_fiscais WHERE entidade_id=$1 AND fornecedor_id=$2 AND tipo=$3 AND numero=$4 AND serie=$5 FOR UPDATE`,
-    [entidade, fornecedor, d.tipo, n.numero, n.serie])).rows[0];
+     FROM fin_documentos_fiscais WHERE entidade_id=$1 AND fornecedor_id=$2 AND tipo=$3 AND numero=$4 AND serie=$5 AND municipio=$6 FOR UPDATE`,
+    [entidade, fornecedor, d.tipo, n.numero, n.serie,d.municipio?.trim().toUpperCase()??""])).rows[0];
   if (doc) {
     if (Math.round(doc.valor_total * 100) !== Math.round(d.valor_total * 100))
       throw new ErroCompras(`${rotuloDocumento({ tipo: d.tipo, ...n })} já foi registrada com valor total de ${brl(doc.valor_total)}. Confira o valor digitado.`);
     if (doc.data_emissao !== d.data_emissao) throw new ErroCompras(`${rotuloDocumento({ tipo: d.tipo, ...n })} já foi registrada com emissão em ${dataBR(doc.data_emissao)}.`);
-    if (d.chave_acesso && doc.chave_acesso && d.chave_acesso !== doc.chave_acesso) throw new ErroCompras("A chave de acesso não confere com a do documento já registrado.");
+    if (d.chave_acesso !== doc.chave_acesso) throw new ErroCompras("A chave de acesso não confere com a do documento já registrado.");
     return { ...doc, ...n, novo: false };
   }
   if (d.chave_acesso) {
@@ -91,17 +99,16 @@ async function documentoTravado(c: PoolClient, u: Usuario, entidade: string, for
     if (outra.rowCount) throw new ErroCompras("Essa chave de acesso já pertence a outro documento (fornecedor, número ou série diferente).");
   }
   const r = await c.query<{ id: string }>(
-    `INSERT INTO fin_documentos_fiscais (entidade_id, fornecedor_id, tipo, numero, serie, chave_acesso, data_emissao, valor_total, criado_por)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-    [entidade, fornecedor, d.tipo, n.numero, n.serie, d.chave_acesso, d.data_emissao, d.valor_total, u.id]);
+    `INSERT INTO fin_documentos_fiscais (entidade_id, fornecedor_id, tipo, numero, serie, chave_acesso, data_emissao, valor_total, criado_por,municipio,apresentacao)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+    [entidade, fornecedor, d.tipo, n.numero, n.serie, d.chave_acesso, d.data_emissao, d.valor_total, u.id,d.municipio?.trim().toUpperCase()??"",d.apresentacao??hojeBR().iso]);
   doc = { id: r.rows[0].id, valor_total: d.valor_total, data_emissao: d.data_emissao, chave_acesso: d.chave_acesso, titulo_id: null, titulo_situacao: "pendente" };
   return { ...doc, ...n, novo: true };
 }
 
 /**
  * Recebimento no pedido: confere o saldo a receber de cada item, dá entrada no estoque (material com
- * cadastro) ou registra o aceite (serviço), vincula o documento fiscal e, se o documento ainda não tem
- * título, cria o título a pagar com as parcelas. Tudo na mesma transação.
+ * cadastro) ou registra o aceite (serviço). A central fiscal libera o título após conferência.
  */
 export async function registrarRecebimento(u: Usuario, d: RecebimentoEntrada) {
   if (!permite(u.perfil, "est.estoque", "receber") && !permite(u.perfil, "cmp.pedidos", "receber")) throw new ErroCompras("Seu perfil não registra recebimentos.");
@@ -130,50 +137,32 @@ export async function registrarRecebimento(u: Usuario, d: RecebimentoEntrada) {
     }));
     if (erro) throw new ErroCompras(erro);
 
+    const pol=(await c.query("SELECT regra,ciencia, (decidido_em AT TIME ZONE 'America/Sao_Paulo')::date::text dia FROM cmp_pedidos WHERE id=$1",[p.id])).rows[0]
+    const legado=!pol.regra&&(await c.query("SELECT t.id FROM fin_adiantamentos a JOIN fin_titulos t ON t.id=a.titulo_id WHERE a.pedido_id=$1 AND t.cancelado_em IS NULL FOR UPDATE OF t",[p.id])).rows[0]
+    if(!legado){
+    if(!pol.regra||p.status!=="enviado"||!pol.ciencia)throw new ErroCompras("Exige autorização prévia, envio e ciência do fornecedor.")
+    if(d.documento.data_emissao<pol.dia||d.data_recebimento<pol.dia||d.documento.data_emissao>(d.documento.apresentacao??hojeBR().iso)||(d.documento.apresentacao??"")>hojeBR().iso)throw new ErroCompras("Confira as datas de autorização, entrega, emissão e apresentação.")
+    if(d.documento.tipo==="nfe"&&!d.documento.chave_acesso)throw new ErroCompras("NF-e exige a chave de acesso antes de registrar a entrega.")
+    if(!d.documento.municipio)throw new ErroCompras("Informe o município da nota.")
+    }
+    const doc = await documentoTravado(c, u, p.entidade_id, p.fornecedor_id, d.documento);
+    const vinculos=(await c.query("SELECT DISTINCT pedido_id FROM cmp_recebimentos WHERE documento_fiscal_id=$1 AND status='confirmado'",[doc.id])).rows;
+    if(vinculos.some(x=>x.pedido_id!==p.id))throw new ErroCompras("Documento vinculado a outro pedido. Confira a origem.");
     // Pedido classificado mantém natureza/valor aprovado; recebimentos parciais ocupam a mesma reserva.
     const rs=(await c.query("SELECT r.id,k.natureza_id FROM fin_fonte_rateios r JOIN fin_rubricas k ON k.id=r.rubrica_id WHERE r.pedido_id=$1",[p.id])).rows;
-    if(rs.length){
+    {
       await verificarPedidoFonte(c,p.id);
       const padrao=(await c.query("SELECT natureza_padrao_id n FROM cmp_parametros WHERE id")).rows[0]?.n;
-      if(rs.some(x=>x.natureza_id!==(d.natureza_id??padrao)))throw new ErroCompras("Natureza da nota incompatível com o rateio aprovado.");
+      if((doc.novo||!vinculos.length)&&rs.some(x=>x.natureza_id!==(d.natureza_id??padrao)))throw new ErroCompras("Natureza da nota incompatível com o rateio aprovado.");
       const anterior=(await c.query("SELECT COALESCE(sum(df.valor_total),0)::text total FROM fin_documentos_fiscais df WHERE df.id IN(SELECT documento_fiscal_id FROM cmp_recebimentos WHERE pedido_id=$1 AND status='confirmado')",[p.id])).rows[0].total;
       const completos=[...itensPed.values()].every(x=>mil(x.qtd_recebida+(linhas.find(l=>l.pedido_item_id===x.id)?.quantidade??0))===mil(x.quantidade));
-      const total=Math.round((Number(anterior)+d.documento.valor_total)*100),aprovado=Math.round(p.total*100);
+      const total=Math.round((Number(anterior)+(vinculos.length?0:d.documento.valor_total))*100),aprovado=Math.round(p.total*100);
       if(total>aprovado||completos&&total!==aprovado)throw new ErroCompras("Recebimento diverge do valor rateado. Regularize antes de confirmar.");
     }
-    // Documento fiscal e título (um conjunto de parcelas por documento).
-    const doc = await documentoTravado(c, u, p.entidade_id, p.fornecedor_id, d.documento);
-    let titulo: string | null = null;
-    if (!doc.titulo_id && doc.titulo_situacao !== "dispensado") {
-      if (!gravacaoLiberada()) {
-        await c.query("UPDATE fin_documentos_fiscais SET titulo_situacao = 'pendente' WHERE id = $1", [doc.id]);
-      } else {
-        const padrao = (await c.query<{ n: string | null }>("SELECT natureza_padrao_id n FROM cmp_parametros WHERE id")).rows[0]?.n ?? null;
-        const natureza = d.natureza_id ?? padrao;
-        if (!natureza) throw new ErroCompras("Escolha a natureza financeira da despesa (ou defina a padrão em Configurações > Alçadas e regras de compras).");
-        const parcelas = d.parcelas.length ? d.parcelas : gerarParcelas(d.documento.valor_total, 1, somarDias(d.documento.data_emissao, 30)).map(({ vencimento, valor }) => ({ vencimento, valor }));
-        const e = validarParcelas(d.documento.valor_total, parcelas);
-        if (e) throw new ErroCompras(`Parcelas do documento: ${e}`);
-        const centro = (await c.query<{ c: string }>(
-          `SELECT r.centro_custo_id c FROM cmp_pedido_rateios r JOIN cmp_pedido_itens i ON i.id = r.pedido_item_id WHERE i.pedido_id = $1
-           GROUP BY r.centro_custo_id ORDER BY SUM(r.valor) DESC, r.centro_custo_id LIMIT 1`, [p.id])).rows[0]?.c;
-        if (!centro) throw new ErroCompras("Pedido sem centro de custo.");
-        try {
-          const t = await inserirTitulo(c, u, {
-            tipo: "pagar", entidade_id: p.entidade_id, parceiro_id: p.fornecedor_id, natureza_id: natureza, centro_custo_id: centro,
-            descricao: `Compra ${p.numero} · ${p.fornecedor}`.slice(0, 300), documento: rotuloDocumento({ tipo: d.documento.tipo as TipoDocumento, numero: doc.numero, serie: doc.serie }),
-            competencia: competenciaDe(d.documento.data_emissao)!, temporada: null, valor_total: d.documento.valor_total, parcelas,
-            origem_tipo: "documento_fiscal", origem_id: doc.id, origem_descricao: `Pedido ${p.numero}`, observacoes: null, chave_envio: randomUUID(),
-          });
-          await c.query("UPDATE fin_documentos_fiscais SET titulo_id = $2, titulo_situacao = 'gerado' WHERE id = $1", [doc.id, t.id]);
-          titulo = t.numero;
-        } catch (err) {
-          if (err instanceof ErroFinanceiro) throw new ErroCompras(err.message);
-          throw err;
-        }
-      }
-    }
-
+    if(doc.novo||!vinculos.length)await c.query("UPDATE fin_documentos_fiscais SET natureza_id=coalesce($2,(SELECT natureza_padrao_id FROM cmp_parametros WHERE id)) WHERE id=$1",[doc.id,d.natureza_id])
+    if(!(await c.query("SELECT id FROM fin_documentos_fiscais WHERE id=$1 AND estado='pendente' AND natureza_id IS NOT NULL",[doc.id])).rowCount)throw new ErroCompras("Documento já processado ou sem natureza de despesa.")
+    if(legado)await c.query("UPDATE fin_documentos_fiscais SET titulo_id=$2,titulo_situacao='gerado',estado='legado' WHERE id=$1",[doc.id,legado.id])
+    const titulo=null as string|null
     const numero = await proximoNumero(c, "RE", Number(d.data_recebimento.slice(0, 4)));
     const rec = (await c.query<{ id: string }>(
       `INSERT INTO cmp_recebimentos (numero, pedido_id, documento_fiscal_id, tipo, data_recebimento, observacao, chave_envio, criado_por)
@@ -264,9 +253,14 @@ export async function estornarRecebimento(u: Usuario, id: string, motivo: string
     await c.query("UPDATE cmp_recebimentos SET status='estornado', estornado_em=now(), estornado_por=$2, motivo_estorno=$3 WHERE id=$1", [id, u.id, m.slice(0, 500)]);
     let titulo: string | null = null;
     if (r.documento_fiscal_id) {
+      if((await c.query("SELECT 1 FROM fin_documentos_fiscais WHERE id=$1 AND estado IN ('conferido','fechado') FOR UPDATE",[r.documento_fiscal_id])).rowCount)throw new ErroCompras("Regularize o documento na central fiscal antes de estornar a entrega.")
       const outros = await c.query("SELECT 1 FROM cmp_recebimentos WHERE documento_fiscal_id = $1 AND status = 'confirmado'", [r.documento_fiscal_id]);
       const doc = (await c.query<{ titulo_id: string | null }>("SELECT titulo_id FROM fin_documentos_fiscais WHERE id = $1 FOR UPDATE", [r.documento_fiscal_id])).rows[0];
-      if (!outros.rowCount && doc.titulo_id) {
+      if (!outros.rowCount && doc.titulo_id && (await c.query("SELECT 1 FROM fin_adiantamentos WHERE titulo_id=$1",[doc.titulo_id])).rowCount) {
+        await c.query("SELECT 1 FROM fin_titulos WHERE id=$1 FOR UPDATE",[doc.titulo_id]);
+        await c.query("UPDATE fin_documentos_fiscais SET titulo_id=NULL,titulo_situacao='pendente' WHERE id=$1",[r.documento_fiscal_id]);
+        if((await c.query(`SELECT 1 FROM fin_adiantamentos a WHERE a.titulo_id=$1 AND greatest(a.limite,coalesce((SELECT sum(valor_total) FROM fin_documentos_fiscais WHERE titulo_id=$1),0)) < (SELECT sum(b.valor) FROM fin_baixas b JOIN fin_parcelas p ON p.id=b.parcela_id WHERE p.titulo_id=$1 AND b.estornada_em IS NULL)`,[doc.titulo_id])).rowCount)throw new ErroCompras("Estorne primeiro a baixa excedente ao limite.");
+      } else if (!outros.rowCount && doc.titulo_id) {
         const t = (await c.query<{ numero: string; ativas: number }>(
           `SELECT t.numero, (SELECT COUNT(*) FROM fin_baixas b JOIN fin_parcelas pc ON pc.id = b.parcela_id WHERE pc.titulo_id = t.id AND b.estornada_em IS NULL)::int ativas
            FROM fin_titulos t WHERE t.id = $1 FOR UPDATE`, [doc.titulo_id])).rows[0];
@@ -323,8 +317,8 @@ export async function recebimentosDoPedido(pedidoId: string) {
 
 /** Documentos fiscais já usados neste pedido (para a segunda entrega da mesma nota). */
 export const documentosDoPedido = (pedidoId: string) =>
-  query<{ id: string; tipo: TipoDocumento; numero: string; serie: string; chave_acesso: string | null; data_emissao: string; valor_total: number; titulo: string | null }>(
-    `SELECT DISTINCT df.id, df.tipo, df.numero, df.serie, df.chave_acesso, to_char(df.data_emissao, 'YYYY-MM-DD') data_emissao, df.valor_total::float valor_total, t.numero titulo
+  query<{ id: string; municipio:string;tipo: TipoDocumento; numero: string; serie: string; chave_acesso: string | null; data_emissao: string; valor_total: number; titulo: string | null }>(
+    `SELECT DISTINCT df.municipio,df.id, df.tipo, df.numero, df.serie, df.chave_acesso, to_char(df.data_emissao, 'YYYY-MM-DD') data_emissao, df.valor_total::float valor_total, t.numero titulo
      FROM cmp_recebimentos r JOIN fin_documentos_fiscais df ON df.id = r.documento_fiscal_id LEFT JOIN fin_titulos t ON t.id = df.titulo_id
      WHERE r.pedido_id = $1 AND r.status = 'confirmado'`, [pedidoId]);
 
@@ -349,10 +343,5 @@ export async function documentoFiscal(id: string) {
   return one<{ id: string; titulo_id: string | null }>("SELECT id, titulo_id FROM fin_documentos_fiscais WHERE id = $1", [id]);
 }
 
-function somarDias(iso: string, dias: number) {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + dias);
-  return d.toISOString().slice(0, 10);
-}
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataBR = (iso: string) => iso.split("-").reverse().join("/");
