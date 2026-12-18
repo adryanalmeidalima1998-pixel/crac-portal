@@ -1,5 +1,19 @@
 # Portal de Gestão do CRAC
 
+**Goiano 2027 e Presidência · 18/12/2026** · [Implantação, permissões e conferência da folha](docs/PRESIDENCIA_2027.md)
+
+**Interface operacional de 16/12/2026** · [Navegação, perfis e verificação](docs/INTERFACE.md)
+
+**Etapas 7 a 22 · para homologação isolada** · [Implementação, testes e pendências](docs/ETAPAS_7_22.md) · [Roteiro operacional](docs/homologacao/operacao.md)
+
+Não habilite gravação de títulos ou integrações externas antes do aceite formal. Siga o roteiro desta versão para configurar as bases sintéticas.
+
+**Etapas 5 e 6** · [Compras, DDL, conferência fiscal e implantação](docs/ETAPAS_5_6.md)
+
+**Etapas 3 e 4** · [Implantação e operação](docs/ETAPAS_3_4.md) · [Testes da versão](docs/TESTES_ETAPAS_3_4.md)
+
+## Resumo inicial do projeto
+
 Sistema próprio do Clube Recreativo e Atlético Catalano, começando pela área administrativa e financeira.
 
 ## O que tem
