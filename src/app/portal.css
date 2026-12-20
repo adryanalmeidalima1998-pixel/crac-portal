@@ -1290,3 +1290,12 @@ body {
 .portal .nav .secundario a {
   border-radius: 8px;
 }
+
+/* As áreas ficam disponíveis no cabeçalho mesmo com o menu recolhido. */
+.portal .nav .secundario details.sub-grupo {margin:0;padding:0;border:0}
+.portal .nav .secundario details.sub-grupo summary{cursor:pointer;font:650 13px/1.4 var(--font);padding:10px 6px;color:#30526d}
+.portal .nav .secundario details.sub-grupo summary:hover{color:#005c91}
+.portal .nav .secundario details.sub-grupo a{padding-left:16px}
+.portal .nav .secundario details.sub-grupo[open] {padding-bottom:5px}
+.portal .nav .secundario details.sub-grupo + details.sub-grupo {margin:0;padding-top:0;border-top:1px solid var(--line)}
+@media(max-width:375px){.portal .topbar:has(summary[aria-label="Áreas do portal"]) .topbar-brand{display:none}}

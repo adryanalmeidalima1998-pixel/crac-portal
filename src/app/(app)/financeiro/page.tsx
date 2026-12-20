@@ -1,3 +1,4 @@
+import { ResumoGoiano } from "@/components/resumo-goiano";
 import { Acervo } from "@/components/acervo";
 import { podeLegado } from "@/server/finance/escopo-legado";
 import { redirect as redirecionarLegado } from "next/navigation";
@@ -10,7 +11,7 @@ import { COR } from "@/lib/cores";
 import { GRUPOS } from "@/lib/folha/planilha";
 import { mesCurto, mesLongo } from "@/lib/format";
 import { resumoMeses, type MesResumo } from "@/server/folha/consultas";
-import { FiltroPeriodo, Kpi, PageHead, uuidOuNull, Vazio } from "@/components/ui";
+import { FiltroPeriodo, Kpi, PageHead, uuidOuNull } from "@/components/ui";
 import { data, moeda, pct } from "@/lib/format";
 import { exigirUsuario } from "@/server/auth";
 import { movimentos, podeGerencial, totaisPorEstagio } from "@/server/finance/gerencial";
@@ -30,7 +31,7 @@ export default async function Painel({ searchParams }: { searchParams: SP }) {
   const atual = temporada.ano === temporada.atual;
   const [mesesDoAno, temDados, listaCentros, orcado] = await Promise.all([
     resumoMeses(temporada.ano), temLancamentos(f), centros(),
-    gerencial && atual ? temOrcamento(u, temporada.inicio, temporada.fim) : null,
+    gerencial && atual && temporada.ano!==2027 ? temOrcamento(u, temporada.inicio, temporada.fim) : null,
   ]);
   const meses = mesesDoAno.filter((m) => m.competencia >= f.de.slice(0, 7) && m.competencia <= f.ate.slice(0, 7));
   const header = (
@@ -39,12 +40,8 @@ export default async function Painel({ searchParams }: { searchParams: SP }) {
         <Link className="btn btn-ghost" href={`/relatorios?temporada=${temporada.ano}&de=${f.de}&ate=${f.ate}`}>Relatórios</Link>
       </PageHead>
       <SeletorTemporada base="/financeiro" temporada={temporada} />
-      {orcado === false && (
-        <p className="alert" style={{ marginBottom: 14 }}>
-          <b>Orçamento a definir</b> · Aguardando o primeiro lançamento da temporada.{" "}
-          <Link href={`/financeiro/orcamento?temporada=${temporada.ano}`}>Abrir orçamento</Link>
-        </p>
-      )}
+      <ResumoGoiano usuario={u} ano={temporada.ano} />
+      {orcado === false && <p className="alert">Sem valores distribuídos por centro de custo. <Link href={`/financeiro/orcamento?temporada=${temporada.ano}`}>Abrir orçamento</Link></p>}
       <FiltroPeriodo base="/financeiro" temporada={temporada.ano} periodo={p.id} de={f.de} ate={f.ate} centro={f.centro} centros={listaCentros} />
       {meses.length > 0 && <PainelFolha meses={meses} ano={temporada.ano} />}
       {gerencial && <Compromissos {...f} ano={temporada.ano} />}
@@ -53,10 +50,10 @@ export default async function Painel({ searchParams }: { searchParams: SP }) {
   if (!temDados) return (
     <>
       {header}
-      <Vazio titulo="Sem lançamentos de caixa no período selecionado">
-        <p>Os dados aparecem aqui à medida que os lançamentos forem registrados.</p>
+      <div className="card toolbar" style={{padding:16,justifyContent:"space-between",gap:12}}>
+        <span><b>Caixa</b> · Sem movimentação no período e centro selecionados.</span>
         {atual && <Link className="btn btn-ghost" href="/lancamentos">Abrir lançamentos</Link>}
-      </Vazio>
+      </div>
       {atual && <OperacaoFinanceira f={f} />}
     </>
   );

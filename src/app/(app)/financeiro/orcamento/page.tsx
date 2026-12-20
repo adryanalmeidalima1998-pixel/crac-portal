@@ -1,3 +1,4 @@
+import { ResumoGoiano } from "@/components/resumo-goiano";
 import { Acervo } from "@/components/acervo";
 import { SeletorTemporada } from "@/components/temporada-financeira";
 import { temporadaFinanceira } from "@/server/finance/temporadas";
@@ -40,13 +41,14 @@ export default async function Orcamento({ searchParams }: { searchParams: SP }) 
         <a className="btn btn-ghost" href={`/api/financeiro/gerencial?tipo=orcamento&${qs({})}`}>Exportar Excel</a>
       </PageHead>
       <SeletorTemporada base="/financeiro/orcamento" temporada={temporada} />
+      <ResumoGoiano usuario={u} ano={temporada.ano} entidade={f.entidade} centros />
       <FiltroPeriodo base="/financeiro/orcamento" temporada={temporada.ano} periodo={p.id} de={f.de} ate={f.ate} centro={f.centro} centros={centros} extra={{ entidade: f.entidade ?? undefined }} />
-      {tot.o === 0 && temporada.ano === temporada.atual && <p className="alert" style={{ marginBottom: 14 }}><b>Orçamento a definir</b> · Aguardando o lançamento dos valores do período.</p>}
+      {tot.o === 0 && temporada.ano === temporada.atual && <p className="alert" style={{ marginBottom: 14 }}>Sem distribuição por centro de custo nesta seleção. A previsão da competição é acompanhada separadamente.</p>}
       <div className="grid grid-4" style={{ marginBottom: 14 }}>
-        <Kpi label="Orçado (previsto)" valor={tot.o ? moeda(tot.o) : "—"} cor="#063b5c" />
+        <Kpi label="Orçado por centro" valor={tot.o ? moeda(tot.o) : "—"} cor="#063b5c" />
         <Kpi label="Comprometido" valor={moeda(tot.c)} foot="Pedidos a faturar, notas sem título, títulos em aberto e previstos" cor="#986400" />
         <Kpi label="Realizado" valor={moeda(tot.r)} foot="Pago (baixas e lançamentos realizados)" cor="#b42318" />
-        <Kpi label="Saldo do orçamento" valor={tot.o ? <span className={tot.o - tot.c - tot.r < 0 ? "neg" : "pos"}>{moeda(tot.o - tot.c - tot.r)}</span> : "—"} foot={tot.o ? `${Math.round(((tot.c + tot.r) / tot.o) * 100)}% usado` : "Sem orçamento lançado no período"} cor="#18181b" />
+        <Kpi label="Saldo do orçamento" valor={tot.o ? <span className={tot.o - tot.c - tot.r < 0 ? "neg" : "pos"}>{moeda(tot.o - tot.c - tot.r)}</span> : "—"} foot={tot.o ? `${Math.round(((tot.c + tot.r) / tot.o) * 100)}% usado` : "Sem distribuição por centro"} cor="#18181b" />
       </div>
 
       {origens && (
@@ -91,7 +93,7 @@ export default async function Orcamento({ searchParams }: { searchParams: SP }) 
               ))}
             </tbody>
           </table></Acervo>
-        ) : <Vazio titulo="Nada no período">Sem orçamento e sem despesas no período escolhido.</Vazio>}
+        ) : <Vazio titulo="Nada no período">Nenhuma rubrica ou despesa neste filtro.</Vazio>}
       </div>
 
       <div className="grid grid-2">

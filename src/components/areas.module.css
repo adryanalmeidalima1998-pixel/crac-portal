@@ -1,0 +1,136 @@
+.areas {
+  flex: none;
+}
+.areas summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  color: #0b4568;
+  font: 700 14px/1 var(--font);
+  background: #e7f5fc;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 9px;
+  list-style: none;
+}
+.areas summary::-webkit-details-marker {
+  display: none;
+}
+.areas[open] summary,
+.areas summary:hover {
+  color: white;
+  background: #0c344f;
+}
+.painel {
+  position: fixed;
+  top: calc(var(--topbar-total) - 4px);
+  left: clamp(12px, calc(50vw - 470px), var(--sidebar-w));
+  padding: 18px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 54px #10284426;
+  width: min(940px, calc(100vw - 24px));
+  max-height: calc(100dvh - var(--topbar-total) - 10px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.painel a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 9px;
+  min-height: 42px;
+  font: 600 14px/1.35 var(--font);
+  text-decoration: none;
+  border-radius: 8px;
+}
+.painel a svg {
+  flex: none;
+  color: #51738b;
+}
+.painel a:hover,
+.painel a[aria-current],
+.painel a:focus-visible {
+  color: #045a85;
+  background: #e9f6fc;
+}
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(192px, 1fr));
+  gap: 16px;
+}
+.grade strong {
+  display: block;
+  padding: 6px 9px;
+  color: #59728a;
+  font: 700 13px var(--font);
+}
+.atalhos {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 0 0 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.atalhos a {
+  color: #075989;
+  font-weight: 750;
+  background: #f2f7fa;
+  padding-inline: 14px;
+}
+@media (max-width: 860px) {
+  .areas {
+    margin-right: auto;
+  }
+  .painel {
+    left: 12px;
+  }
+  .areas summary {
+    min-height: 40px;
+    padding: 0 9px;
+  }
+  .areas summary svg:first-child {
+    display: none;
+  }
+  .areas ~ :global(.contexto) {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .painel {
+    padding: 10px;
+  }
+  .grade {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 5px;
+  }
+  .painel a {
+    font-size: 13px;
+    padding: 8px 6px;
+    min-height: 44px;
+  }
+  .grade svg {
+    display: none;
+  }
+  .atalhos a {
+    padding: 6px 9px;
+  }
+  .grade strong {
+    padding-left: 6px;
+  }
+}
+@media (max-width: 375px) {
+  .areas summary svg {
+    display: none;
+  }
+  .areas summary {
+    padding: 0 6px;
+  }
+  .areas {
+    margin-right: 0;
+  }
+}

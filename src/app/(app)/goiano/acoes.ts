@@ -8,6 +8,7 @@ export async function revisar(entrada: unknown) {
   if (!erro) {
     revalidatePath("/goiano");
     revalidatePath("/");
+    revalidatePath("/financeiro", "layout");
   }
   return erro;
 }

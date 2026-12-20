@@ -17,6 +17,7 @@ import {
   Users,
   CalendarRange,
 } from "lucide-react";
+import { Areas } from "./areas";
 import { ICONES } from "./icones";
 import { LinkInstalarApp } from "./instalar-app";
 import { moduloDaRota, type Modulo } from "@/lib/modulos";
@@ -122,6 +123,7 @@ export function Casca({
         >
           <PanelLeft />
         </button>
+        {!restrito && <Areas modulos={modulos} atual={atual} fecharMenu={()=>setMenuAberto(false)}/>}
         <span className="contexto">{rotulo}</span>
         {!restrito&&<><button
           className="busca-btn"
@@ -215,7 +217,7 @@ export function Casca({
           }}
         >
           <MenuModulo
-            key={atual?.id ?? "inicio"}
+            key={path}
             atual={atual}
             modulos={modulos}
             path={path}
@@ -274,10 +276,6 @@ function MenuModulo({
       .map((id) => modulos.find((m) => m.id === id))
       .filter((x): x is Modulo => !!x),
   }));
-  if (atual) {
-    for (const grupo of ordenados)
-      grupo.mods = grupo.mods.filter((m) => m.id !== atual.id);
-  }
   const match = atual?.grupos
     .flatMap((g) => g.telas)
     .filter((t) => {
@@ -298,6 +296,13 @@ function MenuModulo({
         <Home />
         Início
       </Link>
+      {["/financeiro","/goiano","/financeiro/parceiros?papel=fornecedor","/compras/requisicoes","/comercial/propriedades"].map((href,i)=>{
+        const t=modulos.flatMap(m=>m.grupos.flatMap(g=>g.telas)).find(t=>t.href===href&&!t.breve);
+        if(!t || (href==="/financeiro"&&atual?.id==="financeiro")) return null;
+        const I=ICONES[t.icone];
+        const ativo=href.includes("?") ? path===href.split("?")[0]&&new URLSearchParams(consulta).get("papel")==="fornecedor":path===href;
+        return <Link key={href} href={href} aria-current={ativo?"page":undefined} onClick={()=>mudar(href.split("?")[1]??"")}><I/>{["Financeiro","Orçamento do Goiano","Fornecedores","Requisições","Propriedades e TV"][i]}</Link>;
+      })}
       <Link
         href="/processos"
         aria-current={path === "/processos" ? "page" : undefined}
@@ -319,7 +324,7 @@ function MenuModulo({
       )}
       {[
         ...(atual ? [{ titulo: "Área atual", mods: [atual] }] : []),
-        ...ordenados,
+        ...(atual ? [] : ordenados),
       ].map(
         ({ titulo, mods }) =>
           mods.length > 0 && (
@@ -357,12 +362,8 @@ function MenuModulo({
                     {sub && expandido && (
                       <div className="secundario">
                         {m.grupos.map((g) => (
-                          <div key={g.label} className="sub-grupo" role="group" aria-label={g.label}>
-                            {m.grupos.length > 1 && (
-                              <span className="sub-titulo" role="presentation" aria-hidden="true">
-                                {g.label}
-                              </span>
-                            )}
+                          <details key={g.label} className="sub-grupo" open={m.grupos.length===1||g.telas.some(t=>t===match)}>
+                            <summary>{g.label}</summary>
                             {g.telas.map((t) =>
                               t.breve ? (
                                 <span key={t.href}>{t.label} · Em breve</span>
@@ -381,7 +382,7 @@ function MenuModulo({
                                 </Link>
                               ),
                             )}
-                          </div>
+                          </details>
                         ))}
                       </div>
                     )}

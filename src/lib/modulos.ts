@@ -73,7 +73,7 @@ export const MODULOS: Modulo[] = [
       { label: "Caixa e orçamento", telas: [
         { href: "/fluxo-de-caixa", label: "Fluxo de caixa", icone: "fluxo", acao: { recurso: "fin.gerencial", acao: "ver" } },
         { href: "/lancamentos", label: "Lançamentos", icone: "lancamentos" },
-        { href:"/goiano",label:"Previsão do Goiano 2027",icone:"orcamento" },
+        { href:"/goiano",label:"Orçamento do Goiano 2027",icone:"orcamento",perfis:["admin","presidencia","financeiro"] },
         { href: "/financeiro/orcamento", label: "Orçamento por centro", icone: "orcamento", acao: { recurso: "fin.gerencial", acao: "ver" } },
         {href:"/processos?tipo=prestacao",label:"Prestação por parcela",icone:"relatorios"},
         {href:"/processos?tipo=regularidade",label:"Regularidade fiscal",icone:"cadastros"},
@@ -153,6 +153,7 @@ export const MODULOS: Modulo[] = [
     grupos: [
       { label: "Comercial", telas: [
         { href: "/comercial", label: "Painel comercial", icone: "painel", exato: true, acao: { recurso: "com.crm", acao: "ver" } },
+        { href: "/comercial/propriedades", label: "Propriedades e CRAC TV", icone:"comercial", perfis:["admin","presidencia","financeiro","comercial"] },
         { href: "/comercial/funil", label: "Funil comercial", icone: "evolucao", acao: { recurso: "com.crm", acao: "ver" } },
         { href: "/comercial/oportunidades/nova", label: "Nova oportunidade", icone: "importar", acao: { recurso: "com.crm", acao: "incluir" } },
         { href: "/juridico/contratos?tipo=patrocinio", label: "Contratos de patrocínio", icone: "carteira" },
