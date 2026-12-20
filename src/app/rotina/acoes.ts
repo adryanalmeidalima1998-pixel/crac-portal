@@ -1,4 +1,5 @@
 "use server";
+import { rotinaDisponivel } from "@/server/esquema-rotina";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { exigirSessaoIndividual } from "@/server/auth";
@@ -14,7 +15,8 @@ export async function acao(f: FormData) {
     u.trocar_senha ||
     !abreRotina(u.perfil) ||
     !z.uuid().safeParse(entidade).success ||
-    !z.uuid().safeParse(id).success
+    !z.uuid().safeParse(id).success ||
+    !(await rotinaDisponivel())
   )
     redirect("/rotina?erro=1");
   const ok = await transaction(async (c) => {

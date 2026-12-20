@@ -1,4 +1,6 @@
 "use server";
+import { rotinaDisponivel } from "../esquema-rotina";
+import { restritos } from "@/lib/permissoes";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { generateTempPassword, hashPassword } from "@/lib/password";
@@ -45,6 +47,8 @@ export async function criarUsuarioAction(
   const u = await exigirEdicao("admin");
   const p = Novo.safeParse(Object.fromEntries(form));
   if (!p.success) return { erro: "Confira nome, e-mail e perfil." };
+  if (restritos.includes(p.data.perfil) && !(await rotinaDisponivel()))
+    return { erro: "Este perfil aguarda a atualização 061 do banco." };
   const senha = generateTempPassword();
   const entidade = z.uuid().safeParse(form.get("entidade"));
   if (!entidade.success) return { erro: "Escolha a entidade inicial." };
@@ -101,6 +105,8 @@ export async function revisarUsuario(_: string, form: FormData) {
   const u = await exigirEdicao("admin");
   const alvo = z.uuid().parse(form.get("id")),
     p = Novo.shape.perfil.parse(form.get("perfil"));
+  if (restritos.includes(p) && !(await rotinaDisponivel()))
+    return "Este perfil aguarda a atualização 061 do banco.";
   const motivo = String(form.get("motivo") ?? "").trim();
   const equipes =
     p === "fisioterapia" ? z.array(z.uuid()).parse(form.getAll("equipe")) : [];
@@ -145,6 +151,8 @@ import { lote } from "@/lib/lote-acessos";
 import { randomUUID } from "node:crypto";
 export async function preparar(dados: unknown) {
   const u = await exigirEdicao("admin");
+  if (!(await rotinaDisponivel()))
+    return "A importação aguarda a atualização 061 do banco.";
   const rows = lote.safeParse(dados);
   if (!rows.success || u.trocar_senha) throw Error("Confira o lote.");
   const n = await transaction(async (c) => {

@@ -1,3 +1,4 @@
+import { rotinaDisponivel } from "@/server/esquema-rotina";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
@@ -29,10 +30,7 @@ export default async function Rotina({
     p = u.perfil;
   if (u.trocar_senha) redirect("/trocar-senha");
   if (!abreRotina(p)) notFound();
-  const [schema] = await query(
-    "SELECT to_regclass('rotina_protocolos') IS NOT NULL AND to_regclass('rotina_despachos') IS NOT NULL AS pronto",
-  );
-  if (!schema?.pronto)
+  if (!(await rotinaDisponivel()))
     return (
       <main className="card stack">
         <h1>Rotina</h1>
