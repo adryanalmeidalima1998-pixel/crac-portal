@@ -60,3 +60,17 @@ export async function salvarPlano(u: Usuario, entrada: unknown) {
     return nova.rowCount ? null : conflito;
   });
 }
+
+// A referência comunicada em 18/12 consta da migração 058. Não grava nem substitui versões.
+export async function referenciaGoiano(u: Usuario): Promise<Revisao | null> {
+  if (!acessaPlano(u)) return null;
+  const [r] = await revisoes(u,1);
+  if(r) return r;
+  const [e] = await query<{id:string}>(`SELECT e.id FROM entidades e
+    JOIN usuarios q ON q.id=$1 AND q.ativo AND NOT q.trocar_senha AND q.perfil=$2
+    WHERE e.ativa AND e.nome_curto='CRAC' AND
+    (q.perfil='admin' OR EXISTS(SELECT FROM usuario_entidades ue WHERE ue.entidade_id=e.id AND ue.usuario_id=q.id))`, [u.id,u.perfil]);
+  if(!e)return null;
+  return {entidade:e.id,versao:0,autor:"Presidência",data:"18/12/2026",motivo:"Referência inicial do Goiano",
+    dados:{referencia:150000000,escopo:"pendente",criterio:"",folha:"",meses:[],conferido:false,alerta:null}};
+}

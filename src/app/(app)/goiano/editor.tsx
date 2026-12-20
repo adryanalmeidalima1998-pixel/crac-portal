@@ -10,6 +10,8 @@ import {
   previsao,
 } from "@/lib/previsao";
 import { revisar } from "./acoes";
+import { Captacao } from "./captacao";
+import { Vincular } from "./folha";
 import { Importar } from "./importar";
 import s from "./plano.module.css";
 function Campo({
@@ -47,7 +49,7 @@ function Campo({
 }
 const campos = {
   atletas: "Atletas contratados",
-  comissao: "Comissão contratada",
+  comissao: "Funcionários e comissão técnica",
   encargos: "Encargos e benefícios adicionais",
   negociacoes: "Em negociação • custo completo",
   operacao: "Outras despesas da competição",
@@ -113,7 +115,7 @@ export default function Editor({
         {!p.folha && estudo
           ? "Folha recebida para conferência. "
           : !p.folha
-            ? "Aguardando a atualização da folha de Guilherme. "
+            ? "Folha ainda sem vínculo com esta previsão. "
             : soma == null
               ? "Aguardando conferência dos valores e do escopo. "
               : a.alerta
@@ -121,6 +123,8 @@ export default function Editor({
                 : ""}
         Esta previsão não libera caixa nem reserva orçamento.
       </p>
+      <Vincular r={r} alterado={p!==r.dados} />
+      {p.meses.length>0&&valido.success&&<Captacao plano={p} />}
       <form
         onSubmit={(e) => {
           e.preventDefault();

@@ -22,7 +22,8 @@ export default async function Parceiros({ searchParams }: { searchParams: Promis
   const inclui = permite(u.perfil, "cad.parceiros", "incluir");
   return (
     <>
-      <PageHead titulo="Parceiros" kicker="Cadastro único de fornecedores, clientes, patrocinadores, atletas e demais">
+      <PageHead titulo={sp.papel==="fornecedor"?"Fornecedores":"Parceiros"} kicker="Cadastro único de fornecedores, clientes, patrocinadores, atletas e demais">
+        {sp.papel==="fornecedor" && ["admin","compras","presidencia"].includes(u.perfil) && <Link href="/compras/fornecedores" className="btn btn-ghost">Habilitação</Link>}
         {inclui && <ImportarContrapartes />}
         {inclui && <Link className="btn" href="/financeiro/parceiros/novo">Novo parceiro</Link>}
       </PageHead>
