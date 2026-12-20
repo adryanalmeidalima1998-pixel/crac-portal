@@ -11,6 +11,8 @@ AND EXISTS(SELECT FROM usuarios q WHERE q.id=$1 AND q.ativo AND NOT q.trocar_sen
 (q.perfil='admin' OR EXISTS(SELECT FROM usuario_entidades ue WHERE ue.entidade_id=e.id AND ue.usuario_id=q.id)))`;
 export async function revisoes(u: Usuario, limite = 25) {
   if (!acessaPlano(u)) return [];
+  const [schema] = await query("SELECT to_regclass('fut_previsoes') IS NOT NULL AS pronto");
+  if (!schema?.pronto) return [];
   return query<Revisao>(
     `SELECT p.entidade,p.versao,p.dados,p.motivo,coalesce(a.nome,'Presidência') autor,
  to_char(p.criado_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY HH24:MI') data

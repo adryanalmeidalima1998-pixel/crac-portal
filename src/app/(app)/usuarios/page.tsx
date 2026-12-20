@@ -1,3 +1,5 @@
+import { rotinaDisponivel } from "@/server/esquema-rotina";
+import { restritos } from "@/lib/permissoes";
 import { LoteAcessos } from "@/components/lote-acessos";
 import { Acervo } from "@/components/acervo";
 import { PageHead } from "@/components/ui";
@@ -14,9 +16,12 @@ export const metadata = { title: "Usuários" };
 
 export default async function Usuarios() {
   const eu = await exigirConfig("usuarios");
-  const [schema] = await query(
-    "SELECT to_regclass('rotina_protocolos') IS NOT NULL AS pronto",
-  );
+  const pronto = await rotinaDisponivel();
+  const perfis = pronto
+    ? PERFIS
+    : Object.fromEntries(
+        Object.entries(PERFIS).filter(([k]) => !restritos.includes(k)),
+      );
   const entidades = await query<{ id: string; nome: string }>(
     "SELECT id,nome_curto nome FROM entidades WHERE ativa ORDER BY nome_curto",
   );
@@ -48,12 +53,15 @@ export default async function Usuarios() {
       <div className="stack">
         <details className="nova-pessoa">
           <summary>Novo usuário</summary>
-          <NovoUsuario entidades={entidades} perfis={PERFIS} />
+          <NovoUsuario entidades={entidades} perfis={perfis} />
         </details>
-        {schema?.pronto ? (
+        {pronto ? (
           <LoteAcessos perfis={PERFIS} />
         ) : (
-          <p>A preparação de contas em lote aguarda a migração 061.</p>
+          <p>
+            Os cinco perfis de Rotina e a importação de contas aguardam a
+            atualização 061 do banco. Os demais perfis seguem disponíveis.
+          </p>
         )}
         <div className="card table-wrap">
           <Acervo>
@@ -83,7 +91,7 @@ export default async function Usuarios() {
                         <RevisarUsuario
                           id={u.id}
                           atual={u.perfil}
-                          perfis={PERFIS}
+                          perfis={perfis}
                           equipes={equipes.filter((e) => e.usuario_id === u.id)}
                         />
                       )}

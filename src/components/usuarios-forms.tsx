@@ -23,7 +23,7 @@ export function NovoUsuario({
   perfis,
 }: {
   entidades: Opcao[];
-  perfis: Record<Perfil, string>;
+  perfis: Partial<Record<Perfil, string>>;
 }) {
   const [perfil, P] = useState<Perfil | "">("");
   const [e, acao, pend] = useActionState(criarUsuarioAction, null);
@@ -125,7 +125,7 @@ export function RevisarUsuario({
 }: {
   id: string;
   atual: Perfil;
-  perfis: Record<Perfil, string>;
+  perfis: Partial<Record<Perfil, string>>;
   equipes: (Opcao & { vinculada: boolean })[];
 }) {
   const [p, P] = useState(atual),

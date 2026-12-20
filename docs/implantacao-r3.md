@@ -21,3 +21,9 @@ Exemplo interno sintético de conferência de metadados do press kit. Substitua 
 ```
 
 Para fisiologia substitua tipo por fisiologia e formato e paginas por sessoes e participantes, ambos números inteiros. Somente contagens. Para escalacao use lista com 11 titulares e eventuais reservas. Cada registro contém atleta (ID inteiro interno com vínculo válido), camisa e papel (titular ou reserva). O piloto aceita apenas um registro por tipo e partida, com revisões. O formato externo depende do fornecedor.
+
+## Banco em produção
+
+Somente Production com MIGRAR_NO_BUILD=1 pode aplicar migrações no build. Valide o banco do clube e configure MIGRAR_DB_HOST com o nome de host exato de DATABASE_URL, preservando eventuais sufixos do provedor. Omita porta, usuário, senha, protocolo e caminho. Faça nova implantação após ajustar. Não compartilhe a conexão nem a inclua no Git.
+
+Se o host autorizado faltar ou divergir, o código pode ser publicado com um aviso e as migrações ficam suspensas. Verifique o log e a disponibilidade de Estudos e Rotina antes de importar. Uma conexão inválida ou ambígua com a migração habilitada, ou uma falha ao aplicar a migração, impede a publicação.
