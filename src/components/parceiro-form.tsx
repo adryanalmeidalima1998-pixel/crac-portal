@@ -23,7 +23,7 @@ export function ParceiroForm({ p, voltar }: { p: P | null; voltar: string }) {
         <label>Tipo de pessoa
           <select name="tipo_pessoa" defaultValue={p?.tipo_pessoa ?? "PJ"}><option value="PJ">Pessoa jurídica</option><option value="PF">Pessoa física</option></select>
         </label>
-        <label>CPF / CNPJ<input name="documento" inputMode="numeric" maxLength={18} defaultValue={p?.documento ?? ""} placeholder="Só números (opcional)" /></label>
+        <label>CPF / CNPJ<input name="documento" inputMode="text" autoCapitalize="characters" maxLength={18} defaultValue={p?.documento ?? ""} placeholder="CPF ou CNPJ, inclusive alfanumérico" /></label>
       </div>
       <div className="form-row">
         <label>Nome / razão social<input name="nome" required minLength={2} maxLength={160} defaultValue={p?.nome ?? ""} /></label>

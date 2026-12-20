@@ -1,3 +1,4 @@
+import { ResumoGoiano } from "@/components/resumo-goiano";
 import { Acervo } from "@/components/acervo";
 import { podeLegado } from "@/server/finance/escopo-legado";
 import { redirect as redirecionarLegado } from "next/navigation";
@@ -30,7 +31,9 @@ export default async function Folha({ searchParams }: { searchParams: Promise<{ 
       <>
         <PageHead titulo="Folha e custos" kicker="Custo mensal de pessoal e despesas fixas" />
         <SeletorTemporada base="/folha" temporada={temporada} />
-        <Vazio titulo="Nenhuma folha lançada para esta temporada">
+      <ResumoGoiano usuario={u} ano={temporada.ano} />
+        <Vazio titulo="Sem folha mensal registrada neste exercício">
+          {temporada.ano===2027&&<p>A projeção trimestral do Goiano é gerencial. Registre a folha mensal somente após conferir os vínculos e os valores individuais.</p>}
           {podeEditar(u) && <div className="toolbar"><Link className="btn" href={abrirMes}>Abrir o primeiro mês</Link><Link className="btn btn-ghost" href={`/importar?temporada=${temporada.ano}`}>Importar planilha</Link></div>}
         </Vazio>
       </>
@@ -52,6 +55,7 @@ export default async function Folha({ searchParams }: { searchParams: Promise<{ 
         <a className="btn" href={`/api/pdf/mes?mes=${atual.competencia}`} target="_blank" rel="noopener">PDF do mês</a>
       </PageHead>
       <SeletorTemporada base="/folha" temporada={temporada} />
+      <ResumoGoiano usuario={u} ano={temporada.ano} />
       <div className="card toolbar no-print" style={{ marginBottom: 14, padding: 12 }}>
         {meses.map((m) => (
           <Link key={m.competencia} className="chip" aria-current={m.competencia === atual.competencia ? "true" : undefined} href={`/folha?mes=${m.competencia}`}>

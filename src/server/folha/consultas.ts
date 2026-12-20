@@ -75,11 +75,11 @@ export async function plano(ano: number) {
   return { itens, bicho };
 }
 
-/** Abas guardadas da importação mais recente do ano indicado. */
-export async function abasGuardadas(ano: number) {
+/** Abas do lote solicitado ou do mais recente no exercício. */
+export async function abasGuardadas(ano: number, lote?: string) {
   const [imp] = await query<{ id: string; arquivo: string; quando: string }>(
     `SELECT i.id, i.arquivo, to_char(i.criado_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY HH24:MI') quando
-     FROM importacoes i WHERE i.mapeamento->>'ano' = $1 AND EXISTS (SELECT 1 FROM planilha_abas a WHERE a.importacao_id = i.id) ORDER BY i.criado_em DESC LIMIT 1`, [String(ano)],
+     FROM importacoes i WHERE i.mapeamento->>'ano' = $1 AND ($2::text IS NULL OR i.id::text=$2) AND EXISTS (SELECT 1 FROM planilha_abas a WHERE a.importacao_id = i.id) ORDER BY i.criado_em DESC LIMIT 1`, [String(ano),lote ?? null],
   );
   if (!imp) return null;
   const abas = await query<{ ordem: number; nome: string }>("SELECT ordem, nome FROM planilha_abas WHERE importacao_id=$1 ORDER BY ordem", [imp.id]);
