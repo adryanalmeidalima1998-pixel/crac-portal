@@ -96,13 +96,23 @@ export function NovaSenha({ id }: { id: string }) {
 function Resumo({ perfil }: { perfil: Perfil }) {
   return (
     <p className="small">
-      {perfil === "fisioterapia"
-        ? "Apenas atendimentos das equipes vinculadas. Configure as equipes após criar a conta."
-        : perfil === "admin"
-          ? "Administrador global, inclusive usuários e prontuários."
-          : Object.entries(matrizAcesso()[perfil])
-              .map(([area, n]) => area + " · " + n)
-              .join(" / ")}{" "}
+      {(
+        {
+          vice: "Relatórios mensais e mensagens à Presidência.",
+          tesouraria:
+            "Relatórios mensais e questões do conselho. Sem baixa bancária.",
+          auxiliar: "Protocolo individual. Sem consultas consolidadas.",
+          supervisor: "Tarefas e urgências operacionais de até R$ 150.",
+          pagamentos: "Triagem de despesas. Sem execução bancária.",
+        } as Record<string, string>
+      )[perfil] ||
+        (perfil === "fisioterapia"
+          ? "Apenas atendimentos das equipes vinculadas. Configure as equipes após criar a conta."
+          : perfil === "admin"
+            ? "Administrador global, inclusive usuários e prontuários."
+            : Object.entries(matrizAcesso()[perfil])
+                .map(([area, n]) => area + " · " + n)
+                .join(" / "))}{" "}
       As alçadas dependem das designações vigentes.
     </p>
   );

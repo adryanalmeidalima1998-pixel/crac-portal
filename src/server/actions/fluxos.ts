@@ -1,4 +1,5 @@
 "use server";
+import { carregar, criarInsercao } from "../comercial/onda";
 import { ensaio } from "../governanca/integracoes";
 import { modelos } from "../governanca/modelos";
 import { processar } from "../governanca/motor";
@@ -38,6 +39,21 @@ export async function fluxo(
     if (["decidir", "baixar"].includes(op))
       await reforcar(u, String(d.senha), v("otp"));
     switch (op) {
+      case "onda":
+        ok = await carregar(
+          u,
+          z.uuid().parse(v("entidade")),
+          f.get("arquivo") as File,
+        );
+        break;
+      case "unidadeTV":
+        ok = await criarInsercao(
+          u,
+          z.uuid().parse(v("entidade")),
+          z.uuid().parse(id),
+          v("codigo"),
+        );
+        break;
       case "ensaio":
         ok = await ensaio(u, z.uuid().parse(id), v("simular") === "falha");
         break;

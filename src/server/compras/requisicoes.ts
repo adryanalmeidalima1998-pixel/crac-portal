@@ -35,7 +35,7 @@ export const alcadasAtivas = (documento?: "requisicao" | "pedido") =>
 
 /** O usuário tem alguma alçada ativa (decide se vê a aba "Para aprovar"). */
 export async function eAprovador(u: Usuario, documento: "requisicao" | "pedido" = "requisicao") {
-  if(["executivo","fisioterapia"].includes(u.perfil))return false;
+  if(["executivo","fisioterapia","vice","tesouraria","auxiliar","supervisor","pagamentos"].includes(u.perfil))return false;
   const a = await alcadasAtivas(documento);
   return a.some((x) => x.ativo && (x.usuario_id === u.id || x.perfil === u.perfil));
 }

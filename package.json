@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "tsx scripts/migrar-previa.ts && next build",
+    "vercel-build": "next build --webpack && node --import tsx scripts/migrar-previa.ts",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

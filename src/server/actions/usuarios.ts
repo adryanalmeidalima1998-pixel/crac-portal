@@ -15,6 +15,11 @@ const Novo = z.object({
   nome: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().email().max(200),
   perfil: z.enum([
+    "vice",
+    "tesouraria",
+    "auxiliar",
+    "supervisor",
+    "pagamentos",
     "fisioterapia",
     "admin",
     "presidencia",
@@ -134,4 +139,46 @@ export async function revisarUsuario(_: string, form: FormData) {
   });
   revalidatePath("/usuarios");
   return msg;
+}
+
+import { lote } from "@/lib/lote-acessos";
+import { randomUUID } from "node:crypto";
+export async function preparar(dados: unknown) {
+  const u = await exigirEdicao("admin");
+  const rows = lote.safeParse(dados);
+  if (!rows.success || u.trocar_senha) throw Error("Confira o lote.");
+  const n = await transaction(async (c) => {
+    if (
+      !(
+        await c.query(
+          "SELECT 1 FROM usuarios WHERE id=$1 AND ativo AND perfil='admin' AND NOT trocar_senha FOR SHARE",
+          [u.id],
+        )
+      ).rowCount
+    )
+      throw Error("Acesso encerrado.");
+    let n = 0;
+    for (const x of rows.data) {
+      const r = await c.query(
+        `INSERT INTO usuarios(nome,email,perfil,senha_hash,ativo,trocar_senha)
+ SELECT $1,$2,$3,$4,false,true WHERE NOT EXISTS(SELECT FROM usuarios WHERE lower(email)=$2 OR lower(trim(nome))=lower(trim($1::text))) ON CONFLICT DO NOTHING RETURNING id`,
+        [x.nome, x.email, x.perfil, "pendente-" + randomUUID()],
+      );
+      if (r.rowCount) {
+        n++;
+        await c.query(
+          "INSERT INTO auditoria(usuario_id,acao,alvo,detalhes) VALUES($1,'usuario.preparado',$2,$3)",
+          [u.id, String(r.rows[0].id), JSON.stringify({ perfil: x.perfil })],
+        );
+      }
+    }
+    return n;
+  });
+  revalidatePath("/usuarios");
+  return (
+    n +
+    " contas preparadas. " +
+    (rows.data.length - n) +
+    " nomes ou e-mails já cadastrados para revisão. Nenhum acesso ativo foi alterado."
+  );
 }

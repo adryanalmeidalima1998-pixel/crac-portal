@@ -28,6 +28,7 @@ export async function Editoria({ tv }: { tv: boolean }) {
         }
       />
       <div className="toolbar">
+        <Link href={tv?"/comercial/propriedades?canal=TV":"/comercial/propriedades"}>Propriedades e cotas</Link>
         <Link href="/comercial/comunicacao">Calendário e aprovação</Link>
         {u.perfil !== "admin" && (
           <Link href="/processos?tipo=imprensa">Ficha de imprensa</Link>

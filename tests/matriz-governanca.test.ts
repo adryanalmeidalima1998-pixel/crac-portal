@@ -15,6 +15,7 @@ it("matriz por perfil, transição e processo", () => {
   ];
   const linhas = [cab];
   for (const perfil of Object.keys(PERFIS) as Perfil[]) {
+    if(["vice","tesouraria","auxiliar","supervisor","pagamentos"].includes(perfil))linhas.push([perfil,"Rotina",PERFIS[perfil],"Protocolos conforme a função","Sem acesso geral aos módulos","Pendente"]);
     if(perfil==="fisioterapia")linhas.push([perfil,"Fisioterapia","Equipes vinculadas","Registrar e consultar atendimentos próprios","Sem prontuário ou relatório de terceiros","Pendente"]);
     if(["admin","presidencia","financeiro"].includes(perfil))linhas.push([perfil,"Goiano 2027","CRAC",perfil==="financeiro"?"Revisar folha e totais":"Revisar referência e projeções","Sem reserva ou baixa","Pendente"]);
     for (const [area, nivel] of Object.entries(matrizAcesso()[perfil]))
@@ -69,7 +70,7 @@ it("matriz por perfil, transição e processo", () => {
       }
     }
   }
-  expect(Object.keys(PERFIS)).toHaveLength(15);
+  expect(Object.keys(PERFIS)).toHaveLength(20);
   for (const [k, m] of Object.entries(modelos)) {
     expect(new Set(m.passos.map((p) => p.nome)).size, k).toBe(m.passos.length);
     for (const p of m.passos) {

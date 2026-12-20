@@ -9,6 +9,11 @@ type Inicio = {
 };
 
 const INICIO: Record<Perfil, Inicio> = {
+  vice: {titulo:"Vice-presidência",alertas:[],atalhos:["/rotina"]},
+  tesouraria: {titulo:"Tesouraria e conselho",alertas:[],atalhos:["/rotina"]},
+  auxiliar: {titulo:"Auxiliar de lançamentos",alertas:[],atalhos:["/rotina"]},
+  supervisor: {titulo:"Supervisão de operações",alertas:[],atalhos:["/rotina"]},
+  pagamentos: {titulo:"Conferência de pagamentos",alertas:[],atalhos:["/rotina"]},
   fisioterapia:{titulo:"Fisioterapia",alertas:[],atalhos:["/fisioterapia"]},
   admin: {
     titulo: "Administração do portal",

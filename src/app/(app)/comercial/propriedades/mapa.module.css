@@ -1,0 +1,98 @@
+.wrap {
+  display: grid;
+  gap: 18px;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.wrap h1 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  letter-spacing: -0.04em;
+}
+.wrap nav,
+.line,
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.line {
+  justify-content: space-between;
+  font-size: 0.86rem;
+}
+.wrap nav a {
+  padding: 7px 5px;
+  border-bottom: 3px solid transparent;
+}
+.wrap nav a[aria-current] {
+  border-color: #1296dd;
+  font-weight: 800;
+}
+.wrap summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.wrap p {
+  line-height: 1.6;
+  margin-block: 0.5em;
+}
+.sums,
+.grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+}
+.sums {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 10px 0;
+}
+.sums strong {
+  font-size: clamp(0.95rem, 1.8vw, 1.42rem);
+  display: block;
+  letter-spacing: -0.035em;
+}
+.wrap small {
+  font-size: 0.81rem;
+  opacity: 0.83;
+}
+.filters > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.filters input[type="search"] {
+  flex: 2 1 270px;
+}
+.grid article {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.grid h2 {
+  font-size: 1rem;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+.grid details,
+.grid a {
+  font-size: 0.84rem;
+}
+.grid a {
+  font-weight: 700;
+}
+.grid article > div:nth-of-type(2) {
+  margin-top: auto;
+}
+@media (max-width: 740px) {
+  .sums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters select {
+    flex: 1 1 130px;
+  }
+  .filters button {
+    width: 100%;
+  }
+}

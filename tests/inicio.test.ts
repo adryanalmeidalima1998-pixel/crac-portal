@@ -4,6 +4,11 @@ import { modulosDo } from "@/lib/modulos";
 import type { Perfil } from "@/lib/permissoes";
 
 const principais = {
+  vice: "/rotina",
+  tesouraria: "/rotina",
+  auxiliar: "/rotina",
+  supervisor: "/rotina",
+  pagamentos: "/rotina",
   admin: "/usuarios",
   presidencia: "/financeiro",
   financeiro: "/financeiro/contas-a-pagar",

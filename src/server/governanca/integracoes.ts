@@ -2,7 +2,14 @@ import { type Modelo, passo as p } from "./motor";
 import { transaction } from "../db";
 import { type U, exigir, acesso, sha, evento } from "./base";
 import { lerVendas } from "./comercial";
+import { piloto } from "./piloto";
 export const catalogo = [
+  [
+    piloto,
+    "Executivo e fisiologia",
+    "Teste isolado até março de 2027",
+    "Conferência local de arquivo autorizado na Operação",
+  ],
   ["Bancos", "Tesouraria", "Extratos OFX e CSV", "Prévia e conciliação manual"],
   [
     "Fiscal",

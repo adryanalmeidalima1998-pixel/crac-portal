@@ -5,7 +5,7 @@ import { cache } from "react";
 import { hashPassword, hashToken, newSessionToken, verifyPassword } from "@/lib/password";
 import { one, query } from "./db";
 
-import type { Perfil } from "@/lib/permissoes";
+import { restritos, type Perfil } from "@/lib/permissoes";
 export type { Perfil };
 export type Usuario = { id: string; email: string; nome: string; perfil: Perfil; trocar_senha: boolean };
 
@@ -13,6 +13,11 @@ const COOKIE = "crac_sessao";
 const DIAS = 7;
 
 export const PERFIS: Record<Perfil, string> = {
+  vice: "Vice-presidência",
+  tesouraria: "Tesouraria e conselho",
+  auxiliar: "Auxiliar de lançamentos",
+  supervisor: "Supervisão de operações",
+  pagamentos: "Conferência de pagamentos",
   fisioterapia:"Fisioterapia por equipe",
   admin: "Administrador",
   presidencia: "Presidência",
@@ -118,6 +123,16 @@ export async function trocarSenha(u: Usuario, atual: string, nova: string): Prom
 }
 
 export const usuarioAtual = cache(async (): Promise<Usuario | null> => {
+ const u=await sessaoDoPortal();
+ if(u && restritos.includes(u.perfil)) redirect(u.trocar_senha?"/trocar-senha":"/rotina");
+ return u;
+});
+export async function exigirSessaoIndividual(){
+ const u=await sessaoDoPortal();
+ if(!u)redirect("/login");
+ return u;
+}
+export const sessaoDoPortal = cache(async (): Promise<Usuario | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   return one<Usuario>(

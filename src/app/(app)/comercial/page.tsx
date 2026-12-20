@@ -36,6 +36,7 @@ export default async function PainelComercial({ searchParams }: { searchParams: 
   return (
     <>
       <PageHead titulo="Painel comercial" kicker={`Patrocínios · ${per}${temporada ? ` · negociação da temporada ${temporada}` : ""}`}>
+        {u.perfil!=="juridico"&&<Link className="btn" href="/comercial/propriedades">Propriedades e TV</Link>}
         <Link className="btn btn-ghost" href="/comercial/funil">Funil</Link>
       </PageHead>
       <form className="card toolbar no-print" style={{ marginBottom: 14, padding: 12 }}>

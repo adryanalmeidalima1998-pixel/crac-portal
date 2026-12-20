@@ -1,4 +1,4 @@
-import { entrar, sair, trocarSenha, usuarioAtual } from "@/server/auth";
+import { entrar, sair, trocarSenha, sessaoDoPortal as usuarioAtual } from "@/server/auth";
 
 function redirecionar(destino: string) {
   return new Response(null, { status: 303, headers: { Location: destino, "Cache-Control": "no-store" } });

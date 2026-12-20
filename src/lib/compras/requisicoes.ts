@@ -67,7 +67,7 @@ export type Alcada = { perfil: string | null; usuario_id: string | null; valor_m
 
 /** Alçadas que valem para o usuário (por perfil ou nominais). */
 export const alcadasDo = (alcadas: Alcada[], u: { id: string; perfil: string }) =>
-  ["executivo","fisioterapia"].includes(u.perfil)?[]:alcadas.filter((a) => a.ativo && (a.usuario_id === u.id || (a.perfil !== null && a.perfil === u.perfil)));
+  ["executivo","fisioterapia","vice","tesouraria","auxiliar","supervisor","pagamentos"].includes(u.perfil)?[]:alcadas.filter((a) => a.ativo && (a.usuario_id === u.id || (a.perfil !== null && a.perfil === u.perfil)));
 
 /**
  * Uma alçada cobre a requisição se o teto for maior ou igual ao valor a comprar e se o centro

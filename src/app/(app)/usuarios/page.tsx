@@ -1,3 +1,4 @@
+import { LoteAcessos } from "@/components/lote-acessos";
 import { Acervo } from "@/components/acervo";
 import { PageHead } from "@/components/ui";
 import {
@@ -13,6 +14,9 @@ export const metadata = { title: "Usuários" };
 
 export default async function Usuarios() {
   const eu = await exigirConfig("usuarios");
+  const [schema] = await query(
+    "SELECT to_regclass('rotina_protocolos') IS NOT NULL AS pronto",
+  );
   const entidades = await query<{ id: string; nome: string }>(
     "SELECT id,nome_curto nome FROM entidades WHERE ativa ORDER BY nome_curto",
   );
@@ -46,6 +50,11 @@ export default async function Usuarios() {
           <summary>Novo usuário</summary>
           <NovoUsuario entidades={entidades} perfis={PERFIS} />
         </details>
+        {schema?.pronto ? (
+          <LoteAcessos perfis={PERFIS} />
+        ) : (
+          <p>A preparação de contas em lote aguarda a migração 061.</p>
+        )}
         <div className="card table-wrap">
           <Acervo>
             <table>

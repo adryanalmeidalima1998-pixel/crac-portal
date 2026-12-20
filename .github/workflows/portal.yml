@@ -1,0 +1,38 @@
+name: Portal CRAC
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: portal-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: somente_teste
+          POSTGRES_DB: crac_teste
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d crac_teste"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:somente_teste@127.0.0.1:5432/crac_teste
+      TEST_DATABASE_URL: postgres://postgres:somente_teste@127.0.0.1:5432/crac_teste
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run migrate
+      - run: npm run typecheck
+      - run: npm test -- --no-file-parallelism
+      - run: npm run build -- --webpack
