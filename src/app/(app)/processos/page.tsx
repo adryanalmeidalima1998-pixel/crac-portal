@@ -22,7 +22,7 @@ import { moeda, data } from "@/lib/format";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ tipo?: string; entidade?: string; id?: string; busca?:string }>;
+  searchParams: Promise<{ direito?:string; tipo?: string; entidade?: string; id?: string; busca?:string }>;
 }) {
   const sp = await searchParams,
     u = await exigirLogin(),
@@ -71,7 +71,7 @@ export default async function Page({
         <input type="hidden" name="versao" value={versao || 0} />
         {campos(p.campos).map((f) => (
           <Campo
-            key={f.n}
+            key={f.n} v={f.n==="direito"&&typeof sp.direito==="string"?sp.direito:undefined}
             {...f}
             t={f.t === "csv" ? "file" : f.t}
             o={f.t.startsWith("=") ? f.t.slice(1).split(",") : opts[f.t]}

@@ -1,5 +1,5 @@
 import { TrocarSenhaForm } from "@/components/auth-forms";
-import { exigirLogin } from "@/server/auth";
+import { exigirSessaoIndividual as exigirLogin } from "@/server/auth";
 
 export const metadata = { title: "Trocar senha" };
 

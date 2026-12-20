@@ -1,3 +1,4 @@
+import {restritos} from "@/lib/permissoes";
 import { passo as p, type Modelo } from "./motor";
 import { exigir,hoje } from "./base";
 import { PERFIS } from "../auth";
@@ -13,7 +14,7 @@ export const sugestao: Modelo = {
       "",
       "aberto",
       "Abrir sugestão",
-      Object.keys(PERFIS).filter(k=>k!=="fisioterapia").join(","),
+      Object.keys(PERFIS).filter(k=>k!=="fisioterapia"&&!restritos.includes(k)).join(","),
       "objeto:Resumo|assunto:Tipo:=dúvida,sugestão,problema,melhoria|pagina:Módulo ou página|urgencia:Prioridade percebida:=normal,alta,urgente|contexto:Contexto:area|dispositivo:Dispositivo|imagem:Imagem sem dados sensíveis:file:?",
     ),
     p(

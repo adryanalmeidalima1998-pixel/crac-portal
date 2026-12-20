@@ -41,6 +41,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         <Link className="btn" href="/fisiologia/bem-estar">Bem-estar e PSE</Link>
         {podeFis(u, "importar") && <Link className="btn" href="/fisiologia/importar">Importar GPS</Link>}
         <Link className="btn btn-ghost" href="/fisiologia/semanal">Acumulado semanal</Link>
+        {podeFis(u,"importar") && <Link className="btn btn-ghost" href="/operacao/piloto">Piloto</Link>}
       </PageHead>
       {sp.ok && OK[sp.ok] && <p className="alert alert-success">{OK[sp.ok]}</p>}
       {equipes.length > 1 && (

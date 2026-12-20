@@ -1,3 +1,4 @@
+import {consultaEstudo} from "@/server/estudo-goiano";
 import {redirect} from "next/navigation";
 import {revisoes} from "@/server/previsao";
 import {apurar,moedaCent} from "@/lib/previsao";
@@ -34,11 +35,12 @@ export default async function Inicio({
   const u = await exigirLogin();
   if(u.perfil==="fisioterapia")redirect("/fisioterapia");
   const [rev]=await revisoes(u,1);
+  const estudo=await consultaEstudo(u);
   const calc=rev&&apurar(rev.dados);
-  const goiano=rev&&<Link className="card toolbar" style={{marginBlock:12,justifyContent:"space-between"}} href="/goiano"><b>Goiano 2027 · Previsão {moedaCent(rev.dados.referencia)}</b><span>{!rev.dados.folha?"Aguardando folha de Guilherme":calc.margem===null?"Conferência pendente":calc.margem<0?"Acima da previsão":calc.alerta?"Faixa de alerta":"Margem projetada "+moedaCent(calc.margem)} ↗</span></Link>;
+  const goiano=rev&&<Link className="card toolbar" style={{marginBlock:12,justifyContent:"space-between"}} href={estudo?.lista.length?"/goiano/custos":"/goiano"}><b>Goiano 2027 · Previsão {moedaCent(rev.dados.referencia)}</b><span>{!rev.dados.folha&&estudo?.lista.length?"Folha recebida · Conferir custos":!rev.dados.folha?"Aguardando folha de Guilherme":calc.margem===null?"Conferência pendente":calc.margem<0?"Acima da previsão":calc.alerta?"Faixa de alerta":"Margem projetada "+moedaCent(calc.margem)} ↗</span></Link>;
   if (u.perfil === "presidencia") {
     const d = await dadosPresidencia(u, (await searchParams).mes);
-    return <>{goiano}<PainelPresidencia d={d} /></>;
+    return <><Link href="/rotina" className="btn">Protocolos e urgências da equipe</Link>{goiano}<PainelPresidencia d={d} /></>;
   }
   const [pendencias, agenda, operacoes, comissao] = await Promise.all([
     minhasPendencias(u),
@@ -107,7 +109,7 @@ export default async function Inicio({
         )}
       </header>
 
-      {goiano}{comissao && <PainelComissao d={comissao} />}
+      {u.perfil==="executivo"&&<Link className="btn" href="/rotina">Tarefas e urgências</Link>}{goiano}{comissao && <PainelComissao d={comissao} />}
       {u.perfil === "executivo" && (
         <PainelOperacaoExecutivo operacoes={operacoes} hoje={hoje} />
       )}

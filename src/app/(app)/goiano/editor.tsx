@@ -55,9 +55,11 @@ const campos = {
 export default function Editor({
   lista,
   limites,
+  estudo,
 }: {
   lista: Revisao[];
   limites: boolean;
+  estudo: boolean;
 }) {
   const [r] = lista,
     [p, P] = useState<Plano>(r.dados),
@@ -108,13 +110,15 @@ export default function Editor({
         )}
       </section>
       <p role="status">
-        {!p.folha
-          ? "Aguardando a atualização da folha de Guilherme. "
-          : soma == null
-            ? "Aguardando conferência dos valores e do escopo. "
-            : a.alerta
-              ? "A projeção atingiu a faixa de alerta. "
-              : ""}
+        {!p.folha && estudo
+          ? "Folha recebida para conferência. "
+          : !p.folha
+            ? "Aguardando a atualização da folha de Guilherme. "
+            : soma == null
+              ? "Aguardando conferência dos valores e do escopo. "
+              : a.alerta
+                ? "A projeção atingiu a faixa de alerta. "
+                : ""}
         Esta previsão não libera caixa nem reserva orçamento.
       </p>
       <form

@@ -165,3 +165,9 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 AGENTS.md
+
+# Vínculos locais e lotes privados do clube
+.vercel/
+CRAC_Cenario_*.json
+CRAC_Acessos_*.json
+CRAC_Onda_Azul*.json

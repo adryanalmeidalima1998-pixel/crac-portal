@@ -3,7 +3,8 @@
  * Arquivo puro (sem servidor) para servir ao menu, às telas e aos testes. A validação
  * de verdade acontece no servidor, que chama estas mesmas funções.
  */
-export type Perfil = "fisioterapia" | "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado" | "juridico" | "comercial" | "nutricao" | "cozinha" | "fisiologia";
+export const restritos = ["vice", "tesouraria", "auxiliar", "supervisor", "pagamentos"];
+export type Perfil = "vice" | "tesouraria" | "auxiliar" | "supervisor" | "pagamentos" | "fisioterapia" | "admin" | "presidencia" | "financeiro" | "executivo" | "saude" | "comissao" | "administrativo" | "compras" | "almoxarifado" | "juridico" | "comercial" | "nutricao" | "cozinha" | "fisiologia";
 
 /**
  * Áreas (módulos). "dm" é o departamento médico (Saúde e admin); "fisiologia" é
@@ -22,6 +23,11 @@ const TODAS_EDITAR: Partial<Record<Area, Nivel>> = {
 const { dm: _clinico, ...SEM_CLINICO } = TODAS_EDITAR; // eslint-disable-line @typescript-eslint/no-unused-vars
 
 const ACESSO: Record<Perfil, Partial<Record<Area, Nivel>>> = {
+  vice: {},
+  tesouraria: {},
+  auxiliar: {},
+  supervisor: {},
+  pagamentos: {},
   fisioterapia: {},
   admin: { ...TODAS_EDITAR, usuarios: "editar" },
   presidencia: { ...SEM_CLINICO, fisiologia: "ler" },

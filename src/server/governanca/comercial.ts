@@ -104,6 +104,11 @@ export const pacote: Modelo = {
   async validar({ c, d, acao: a }) {
     for (const n of [1, 2, 3, 4, 5])
       exigir(!!d["opcao" + n] === !!d["preco" + n], "Confira preços e opções.");
+    if (a === "proposto")
+      exigir(
+        Number.isInteger(+d.quantidade) && +d.quantidade > 0,
+        "Informe uma quantidade inteira positiva.",
+      );
     if (a === "reservado") {
       const b = (
         await c.query(
@@ -119,6 +124,7 @@ export const pacote: Modelo = {
       ).rows[0].n;
       exigir(
         d.validade >= hoje() &&
+          (!b.lote || +d.quantidade === 1) &&
           d["opcao" + d.escolha] &&
           disponivel(
             cent(b.quantidade),
@@ -129,7 +135,35 @@ export const pacote: Modelo = {
         "Opção indisponível, vencida ou exclusiva.",
       );
     }
-    if (a === "vendido")
+    if (a === "vendido") {
+      const k = (
+        await c.query(
+          "SELECT valor_total FROM jur_contratos WHERE id=$1 AND status IN ('assinado','vigente') FOR UPDATE",
+          [d.contrato],
+        )
+      ).rows[0];
+      const item = (
+        await c.query("SELECT dados FROM gov_processos WHERE id=$1", [
+          d.direito,
+        ])
+      ).rows[0]?.dados;
+      if (item?.lote) {
+        exigir(
+          k &&
+            cent(k.valor_total) === cent(d["preco" + d.escolha]) &&
+            +k.valor_total > 0,
+          "Confira o valor contratado para a unidade.",
+        );
+        exigir(
+          !(
+            await c.query(
+              "SELECT 1 FROM gov_processos WHERE tipo='pacote' AND estado IN ('vendido','entregue') AND dados->>'contrato'=$1",
+              [d.contrato],
+            )
+          ).rowCount,
+          "Contrato já vinculado. Não replique seu valor em outra unidade.",
+        );
+      }
       exigir(
         (
           await c.query(
@@ -139,6 +173,7 @@ export const pacote: Modelo = {
         ).rowCount,
         "Confira proposta aceita e contrato no CRM.",
       );
+    }
   },
 };
 export function saldoPermuta(bruto: number, moeda: number, recebido: number) {
@@ -187,6 +222,38 @@ export const permuta: Modelo = {
       )
     ).rows[0];
     exigir(o, "Contratação divergente.");
+    if (a === "aberta") {
+      const item = (
+        await c.query(
+          "SELECT dados FROM gov_processos WHERE id=$1 FOR UPDATE",
+          [d.direito],
+        )
+      ).rows[0]?.dados;
+      if (item?.lote) {
+        exigir(
+          (
+            await c.query(
+              "SELECT 1 FROM gov_processos WHERE tipo='pacote' AND estado IN ('vendido','entregue') AND dados->>'contrato'=$1 AND dados->>'direito'=$2 AND dados->>'oportunidade'=$3",
+              [d.contrato, d.direito, d.oportunidade],
+            )
+          ).rowCount,
+          "Confirme a venda dessa unidade com o contrato e oportunidade correspondentes.",
+        );
+        exigir(
+          !(
+            await c.query(
+              "SELECT 1 FROM gov_processos WHERE tipo='permuta' AND dados->>'contrato'=$1 AND id<>$2",
+              [d.contrato, id],
+            )
+          ).rowCount,
+          "Permuta já cadastrada para o contrato.",
+        );
+        exigir(
+          cent(d.dinheiro) * 10 >= cent(d.bruto) * 4,
+          "A permuta Onda Azul é limitada a 60% do contrato.",
+        );
+      }
+    }
     if (a === "parcial") {
       exigir(
         (

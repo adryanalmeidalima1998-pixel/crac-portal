@@ -4,10 +4,10 @@ vi.mock("@/server/auth", () => ({
   entrar: vi.fn(),
   sair: vi.fn(),
   trocarSenha: vi.fn(),
-  usuarioAtual: vi.fn(),
+  sessaoDoPortal: vi.fn(),
 }));
 
-import { entrar, sair, trocarSenha, usuarioAtual } from "@/server/auth";
+import { entrar, sair, trocarSenha, sessaoDoPortal } from "@/server/auth";
 import { POST } from "@/app/api/auth/[acao]/route";
 
 const portal = "https://crac-portal.vercel.app";
@@ -57,7 +57,7 @@ describe("Formulários de autenticação com endereço estável", () => {
   });
 
   it("devolve uma sessão expirada para o login sem alterar a senha", async () => {
-    vi.mocked(usuarioAtual).mockResolvedValue(null);
+    vi.mocked(sessaoDoPortal).mockResolvedValue(null);
     const r = await enviar("senha", { atual: "SenhaTeste", nova: "NovaSenha", confirmacao: "NovaSenha" });
     expect(r.headers.get("location")).toBe("/login");
     expect(trocarSenha).not.toHaveBeenCalled();

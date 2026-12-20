@@ -7,6 +7,11 @@ import { rotaInicialSaude } from "@/lib/rota-saude";
 import type { Perfil } from "@/lib/permissoes";
 
 const entradas: Record<Perfil, string | null> = {
+  vice: null,
+  tesouraria: null,
+  auxiliar: null,
+  supervisor: null,
+  pagamentos: null,
   admin: "/dm",
   presidencia: "/saude/disponibilidade",
   financeiro: null,
@@ -26,13 +31,14 @@ const entradas: Record<Perfil, string | null> = {
 
 const perfis = Object.keys(entradas) as Perfil[];
 const rotaExiste = (href: string) => {
+  if(href==="/rotina")return existsSync(join(process.cwd(),"src","app","rotina","page.tsx"));
   const rota = href.split(/[?#]/)[0].replace(/\/$/, "") || "";
   return [".tsx", ".ts", ".jsx", ".js"].some((ext) =>
     existsSync(join(process.cwd(), "src", "app", "(app)", rota, "page" + ext)),
   );
 };
 
-describe("Rotas de entrada dos 15 perfis do Portal CRAC", () => {
+describe("Rotas de entrada dos 20 perfis do Portal CRAC", () => {
   it.each(perfis)("o perfil %s possui início e atalhos com páginas existentes", (perfil) => {
     expect(rotaExiste("/")).toBe(true);
     const modulos = modulosDo(perfil);

@@ -1,4 +1,4 @@
-import { permite, podeArea, type Acao, type Area, type Perfil, type Recurso } from "./permissoes";
+import { restritos, permite, podeArea, type Acao, type Area, type Perfil, type Recurso } from "./permissoes";
 import { podeCentral } from "./central-decisoes";
 import { podeOperacao } from "./operacao-jogos";
 
@@ -321,6 +321,7 @@ const telaVisivel = (perfil: Perfil, m: Modulo, t: Tela) =>
 
 /** Módulos e telas que o perfil enxerga (o resto não aparece em lugar nenhum). */
 export function modulosDo(perfil: Perfil): Modulo[] {
+  if(restritos.includes(perfil))return [{id:"rotina",nome:"Rotina",area:"rh",icone:"agenda",descricao:"Protocolos da equipe",inicio:"/rotina",rotas:["/rotina"],grupos:[{label:"Rotina",telas:[{href:"/rotina",label:"Minha rotina",icone:"agenda"}]}]}];
   if(perfil==="fisioterapia")return [{id:"fisioterapia",nome:"Fisioterapia",area:"dm",icone:"dm",descricao:"Atendimentos da equipe",inicio:"/fisioterapia",rotas:["/fisioterapia"],grupos:[{label:"Fisioterapia",telas:[{href:"/fisioterapia",label:"Registrar atendimento",icone:"dm"}]}]}];
   const extras: Modulo[] = [{id:"inteligencia",nome:"Inteligência e relatórios",descricao:"Consultas e indicadores autorizados",area:"financeiro",icone:"datalab",inicio:"/inteligencia",rotas:["/inteligencia","/relatorios/consolidado"],grupos:[{label:"Inteligência",telas:[{href:"/inteligencia",label:"Assistente CRAC",icone:"datalab"},{href:"/relatorios/consolidado",label:"Relatórios consolidados",icone:"relatorios"}]}]}];
   for(const [id,nome,href] of [["marketing","Marketing","/marketing"],["crac-tv","CRAC TV","/crac-tv"],["store","CRAC Store","/store"]]){

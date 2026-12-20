@@ -1,16 +1,31 @@
-// Migrations no build da Vercel (script vercel-build), antes do next build.
-// Só age com duas travas: MIGRAR_NO_BUILD=1 e o host do banco igual a MIGRAR_DB_HOST (aceita também os nomes
-// antigos MIGRAR_PREVIA e PREVIA_DB_HOST). Sem essas variáveis no projeto, não faz nada e o build segue normal.
-// Cada migration roda uma vez, numa transação, e fica registrada em _migracoes (scripts/migrate.ts).
+// O build de uma branch nunca deve migrar o banco usado pelo clube.
 import { migrate } from "./migrate";
 
 const url = process.env.DATABASE_URL ?? "";
-const liga = process.env.MIGRAR_NO_BUILD ?? process.env.MIGRAR_PREVIA;
-const host = process.env.MIGRAR_DB_HOST ?? process.env.PREVIA_DB_HOST ?? "";
-if (liga !== "1" || host.length < 8 || !url.includes(host)) {
-  console.log("migrar: variáveis de migração ausentes, nenhuma migration aplicada.");
+const host = process.env.MIGRAR_DB_HOST?.trim().toLowerCase();
+const destino = URL.canParse(url) ? new URL(url) : null;
+if (
+  process.env.VERCEL_ENV !== "production" ||
+  process.env.MIGRAR_NO_BUILD !== "1"
+) {
+  console.log("Migrações automáticas desativadas neste ambiente.");
+} else if (
+  !host ||
+  !destino ||
+  !["postgresql:", "postgres:"].includes(destino.protocol) ||
+  destino.hostname.toLowerCase() !== host ||
+  destino.searchParams.has("host") ||
+  destino.searchParams.has("hostaddr")
+) {
+  console.error(
+    "Destino das migrações divergente. Revise MIGRAR_DB_HOST e DATABASE_URL.",
+  );
+  process.exitCode = 1;
 } else {
   migrate(url)
-    .then(() => console.log("migrar: banco em dia."))
-    .catch((e) => { console.error(e); process.exit(1); });
+    .then(() => console.log("Migrações concluídas."))
+    .catch(() => {
+      console.error("Erro ao aplicar migrações. Verifique o banco autorizado.");
+      process.exitCode = 1;
+    });
 }
