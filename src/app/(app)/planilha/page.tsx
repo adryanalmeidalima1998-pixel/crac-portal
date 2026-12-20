@@ -17,13 +17,16 @@ const letra = (i: number) => {
 const fmt = (v: unknown) =>
   typeof v === "number" ? (Number.isInteger(v) ? v.toLocaleString("pt-BR") : v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })) : v === null || v === undefined ? "" : String(v);
 
-export default async function Planilha({ searchParams }: { searchParams: Promise<{ aba?: string; temporada?: string }> }) {
+export default async function Planilha({ searchParams }: { searchParams: Promise<{ aba?: string; temporada?: string; importacao?: string }> }) {
   if(!await podeLegado(await exigirUsuario("editar")))redirecionarLegado("/financeiro/executivo"); // tem CPF e PIX: só Administrador e Financeiro
   const sp = await searchParams;
   const temporada = await temporadaFinanceira(sp);
-  const g = await abasGuardadas(temporada.ano);
+  const g = await abasGuardadas(temporada.ano, sp.importacao);
   const seletor = <SeletorTemporada base="/planilha" temporada={temporada} />;
-  if (!g) return <><PageHead titulo="Planilha original" />{seletor}<Vazio titulo="Nenhuma planilha guardada para esta temporada" /></>;
+  if (!g) return <><PageHead titulo="Planilha original" />{seletor}<Vazio titulo={sp.importacao?"Lote indisponível para esta temporada":"Sem cópia de planilha neste exercício"}>
+    {temporada.ano===2027 && <p>A projeção da folha usa apenas os totais da planilha. <Link href="/goiano">Consultar o orçamento do Goiano</Link></p>}
+    <Link href="/importacoes">Consultar as importações anteriores</Link>
+  </Vazio></>;
   const ordem = Math.max(0, Math.min(g.abas.length - 1, Number(sp.aba) || 0));
   const a = await aba(g.id, ordem);
   const linhas = a?.linhas ?? [];
@@ -35,7 +38,7 @@ export default async function Planilha({ searchParams }: { searchParams: Promise
       <p className="alert alert-info" style={{ marginBottom: 14 }}>Cópia fiel dos valores de cada aba. Contém dados pessoais (CPF, PIX): visível só para Administrador e Financeiro.</p>
       <div className="card toolbar" style={{ marginBottom: 14, padding: 12 }}>
         {g.abas.map((x) => (
-          <Link key={x.ordem} className="chip" aria-current={x.ordem === ordem ? "true" : undefined} href={`/planilha?temporada=${temporada.ano}&aba=${x.ordem}`}>{x.nome}</Link>
+          <Link key={x.ordem} className="chip" aria-current={x.ordem === ordem ? "true" : undefined} href={`/planilha?temporada=${temporada.ano}&importacao=${g.id}&aba=${x.ordem}`}>{x.nome}</Link>
         ))}
       </div>
       <div className="card table-wrap" style={{ padding: 0 }}>
