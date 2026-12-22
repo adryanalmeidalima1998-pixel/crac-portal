@@ -93,4 +93,44 @@ describe.skipIf(!url)("Sincronização da planilha do CRAC", () => {
     expect(await sincronizar(admin, true)).toMatchObject({ erro: true, respostas: 5 });
     expect((await bem.bemEstarDoAtleta(admin, atleta))[0]?.nota).toBe(0.8);
   });
+
+  it("confere reenvios na fonte e usa o último horário por atleta e momento, sem inverter a escala", async () => {
+    const { enviosDoFormulario } = await import("@/server/fisiologia/formulario-crac");
+    const id = await cadastrar("Teste de reenvio " + tag);
+    const atletaNome = "Teste de reenvio " + tag;
+    const anterior = pre(carimbo, atletaNome, "5", "07:02:05");
+    const teste = pre(carimbo, atletaNome, "1", "07:02:07");
+    const retificacao = pre(carimbo, atletaNome, "5", "07:03:00");
+    const depois = pos(carimbo, atletaNome, "9", "90");
+    let origem = tsv(teste, depois, anterior, pre(carimbo, nome, "4", "10:00"));
+    const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(origem));
+    async function reler() {
+      await db.query("UPDATE fis_bem_estar_crac_sincronia SET tentativa_em=NULL WHERE id");
+      expect(await sincronizar(admin, true)).toMatchObject({ consultou: true, erro: false });
+      return (await bem.bemEstarDoDia(admin, dia)).find(l => l.atleta_id === id);
+    }
+    expect(await reler()).toMatchObject({
+      pre: { nota: 0.2, faixa: "critico", hora: "07:02:07" },
+      pos: { pse: 9, carga: 810, hora: "23:45:00" }
+    });
+    expect(await sincronizar(admin, true)).toMatchObject({ consultou: false });
+    expect(await enviosDoFormulario(admin,id,dia,"pre")).toEqual([
+      { hora:"07:02:07", nota:0.2, notas:[1,1,1,1,1], pse:null, minutos:null },
+      { hora:"07:02:05", nota:1, notas:[5,5,5,5,5], pse:null, minutos:null }
+    ]);
+    expect(await enviosDoFormulario(admin,id,dia,"pos")).toMatchObject([{ hora:"23:45:00", pse:9, minutos:90 }]);
+    expect(await enviosDoFormulario(admin,id,"2000-01-01","pre")).toEqual([]);
+    origem = tsv(retificacao, teste, anterior, depois);
+    expect(await reler()).toMatchObject({ pre:{ nota:1, faixa:"apto", hora:"07:03:00" },pos:{pse:9} });
+    expect((await bem.bemEstarDoAtleta(admin,id))[0]).toMatchObject({nota:1, faixa:"apto", horaPre:"07:03:00",horaPos:"23:45:00"});
+    origem = tsv(teste, anterior);
+    expect(await reler()).toMatchObject({ pre:{ nota:1, hora:"07:03:00" } });
+    mock.mockClear();
+    for (const perfil of ["financeiro","comissao","presidencia","executivo","saude"] as const) {
+      await expect(enviosDoFormulario({...admin,perfil},id,dia,"pre")).rejects.toThrow();
+    }
+    const [duplicado] = await db.query<{id:number}>("SELECT id FROM squad WHERE nome=$1",[homonimo]);
+    await expect(enviosDoFormulario(admin,duplicado.id,dia,"pre")).rejects.toThrow("identificação única");
+    expect(mock).not.toHaveBeenCalled();
+  });
 });

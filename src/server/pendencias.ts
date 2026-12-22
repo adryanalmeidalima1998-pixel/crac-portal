@@ -30,7 +30,7 @@ import { resumoComunicacao } from "./comunicacao";
 export type Pendencia = { id: string; titulo: string; detalhe: string; href: string; nivel: "alerta" | "atencao" | "info"; qtd: number; modulo: string };
 
 async function alertasDisponibilidade(u: Usuario): Promise<Pendencia[]> {
-  if (u.perfil === "comissao") return (await dadosComissao(u))?.alertas ?? [];
+  if (u.perfil === "comissao") return (await dadosComissao(u, true))?.alertas ?? [];
   if (!permite(u.perfil, "sau.saude", "disponibilidade")) return [];
   let equipe: string | undefined;
   if (u.perfil === "executivo") {
