@@ -1,3 +1,4 @@
+import { AtualizarDia } from "@/components/conferir-envios";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/ui";
@@ -45,6 +46,7 @@ export default async function BemEstar({ searchParams }: { searchParams: Promise
   const q = (d: string) => `/fisiologia/bem-estar?data=${d}${equipe ? `&equipe=${equipe}` : ""}`;
   return (
     <div className="stack">
+      {dia === hoje && <AtualizarDia/>}
       <PageHead titulo="Bem-estar e PSE" kicker={data(dia)}>
         <Link className="btn btn-ghost btn-sm" href={q(somarDias(dia, -1))+"&aba="+aba}>Dia anterior</Link>
         <Link className="btn btn-ghost btn-sm" href={q(hoje)+"&aba="+aba}>Hoje</Link>
@@ -54,14 +56,15 @@ export default async function BemEstar({ searchParams }: { searchParams: Promise
       {estado && <section className="card stack" aria-labelledby="fonte-bem-estar">
         <div className="card-head" style={{ marginBottom: 0 }}>
           <h2 id="fonte-bem-estar">Formulário do CRAC</h2>
-          {importa && <FormFis campos={{ acao: "atualizar_formulario_crac", data: dia, equipe: equipe || "" }} rotulo="Atualizar respostas" inline />}
+          {importa && <FormFis campos={{ acao: "atualizar_formulario_crac", data: dia, equipe: equipe || "", aba, status: filtro, dorAlta: sp.dorAlta === "1" ? "1" : "" }} rotulo="Atualizar respostas" inline />}
         </div>
         {estado.erro ? <p className="small" role="status">A planilha está temporariamente indisponível. Últimas respostas sincronizadas mantidas.</p> : (
           <p className="small muted">
             {estado.respostas ? `${estado.respostas} respostas na planilha` : "A planilha ainda está sem respostas"}
-            {estado.sincronizado_em && ` · Conferida em ${estado.sincronizado_em}`}
+            {estado.sincronizado_em && ` · Planilha consultada em ${estado.sincronizado_em}`}
           </p>
         )}
+        <p className="small muted">O cartão usa o último envio por atleta, dia e momento. A planilha pode levar alguns minutos para publicar um reenvio.</p>
         {estado.sem_vinculo.length > 0 && (
           <details>
             <summary className="small">Nomes sem cadastro único no Profissional ({estado.sem_vinculo.length})</summary>
@@ -81,9 +84,9 @@ export default async function BemEstar({ searchParams }: { searchParams: Promise
         <button className="btn btn-ghost btn-sm">Ver dia</button>
       </form>
       <PainelBemEstar r={resumo} href={q(dia)} detalhe={detalhe} hoje={dia===hoje}/>
-      <CardsBemEstar linhas={todos} visiveis={visiveis} contexto={contexto} ocorrencias={ocorrencias}
+      <CardsBemEstar conferir={importa && estado ? dia : undefined} linhas={todos} visiveis={visiveis} contexto={contexto} ocorrencias={ocorrencias}
         detalhe={detalhe} aba={aba} filtro={filtro} somenteDorAlta={sp.dorAlta==="1"} hoje={dia===hoje} href={q(dia)}/>
-      {registra && <details className="card">
+      {registra && <details className="card" data-ficha-manual="">
         <summary>Registro manual e arquivos anteriores</summary>
         <div className="grid grid-2" style={{ marginTop: 14 }}>
           <div className="stack"><h2>Registrar resposta</h2><BemEstarForm atletas={atletas} data={dia} /></div>

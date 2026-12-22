@@ -5,7 +5,7 @@ import { usuarioAtual } from "../auth";
 import { ErroFis } from "../fisiologia/comum";
 import { confirmarGps, descartarPrevia, excluirSessaoGps, PreviaGps, previaGps } from "../fisiologia/gps";
 import { BemEstarEntrada, confirmarPlanilha, previaPlanilha, registrarBemEstar } from "../fisiologia/bemestar";
-import { atualizarFormularioCrac } from "../fisiologia/formulario-crac";
+import { atualizarFormularioCrac, enviosDoFormulario } from "../fisiologia/formulario-crac";
 import { MaturacaoEntrada, salvarMaturacao } from "../fisiologia/maturacao";
 import { ErroSaude } from "../saude/disponibilidade";
 import { cancelarConsumo, confirmarConsumo, ConsumoEntrada, criarConsumo, definirLocalDm } from "../saude/consumos";
@@ -23,6 +23,15 @@ function mensagem(e: unknown) {
 }
 const campos = (form: FormData) => Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>;
 const json = (form: FormData) => { try { return JSON.parse(String(form.get("dados_json") ?? "{}")); } catch { return {}; } };
+
+export async function conferirEnviosAction(id: number, dia: string, momento: "pre" | "pos") {
+  try {
+    const envios = await enviosDoFormulario(await eu(), id, dia, momento);
+    return { envios };
+  } catch (erro) {
+    return { erro: erro instanceof ErroFis ? erro.message : "Não foi possível conferir os envios na origem." };
+  }
+}
 
 async function lerArquivo(form: FormData) {
   const f = form.get("arquivo");
@@ -95,10 +104,15 @@ export async function fisAction(_: Estado, form: FormData): Promise<Estado> {
       const r = await confirmarPlanilha(u, f.id, mapaDaPrevia(form));
       destino = `/fisiologia/bem-estar?ok=${r.repetido ? "ja" : "importada"}&n=${r.gravadas}`;
     } else if (acao === "atualizar_formulario_crac") {
-      await atualizarFormularioCrac(u, true);
+      const estado = await atualizarFormularioCrac(u, true);
+      if (!estado) return { erro: "Fonte do formulário indisponível." };
+      if (!estado.consultou) return { erro: "Consulta recente ou em andamento. Aguarde alguns segundos e atualize novamente." };
       const qs = new URLSearchParams();
       if (f.data && /^\d{4}-\d{2}-\d{2}$/.test(f.data)) qs.set("data", f.data);
       if (f.equipe && /^[a-f\d-]{36}$/i.test(f.equipe)) qs.set("equipe", f.equipe);
+      if (["pre","pos","dor"].includes(f.aba)) qs.set("aba", f.aba);
+      if (["respondidos","sem-pre","apto","atencao","critico"].includes(f.status)) qs.set("status", f.status);
+      if (f.dorAlta === "1") qs.set("dorAlta", "1");
       destino = `/fisiologia/bem-estar?${qs}`;
     } else if (acao === "bem_estar") {
       const p = BemEstarEntrada.safeParse(f);

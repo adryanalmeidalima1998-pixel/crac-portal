@@ -7,7 +7,8 @@ import {
   agruparRegioes, estadoPre, metricasPre, type AbaBemEstar, type ContextoCard,
   type FiltroPre, type OcorrenciaDor,
 } from "@/lib/fisiologia/cards-bem-estar";
-import { CORES_URINA, CORES_PSE, descricaoPse } from "@/lib/fisiologia/formulario-crac";
+import { ConferirEnvios } from "./conferir-envios";
+import { DOMINIOS_CRAC, CORES_URINA, CORES_PSE, descricaoPse } from "@/lib/fisiologia/formulario-crac";
 import styles from "./cards-bem-estar.module.css";
 
 const n = (valor: number | null | undefined, unidade = "") =>
@@ -62,7 +63,7 @@ function Gps({ contexto }: { contexto?: ContextoCard }) {
     ? `GPS do dia anterior · ${contexto.gps_sessoes} ${contexto.gps_sessoes === 1 ? "sessão registrada" : "sessões registradas"}`
     : "Sem GPS registrado no dia anterior"}</div>;
 }
-function PreCard({ linha, contexto, detalhe, dor }: { linha: LinhaDia; contexto?: ContextoCard; detalhe: boolean; dor?: OcorrenciaDor }) {
+function PreCard({ linha, contexto, detalhe, dor, conferir }: { conferir?: string; linha: LinhaDia; contexto?: ContextoCard; detalhe: boolean; dor?: OcorrenciaDor }) {
   const p = linha.pre;
   const { tom } = estadoPre(linha);
   const urina = p?.crac ? p.crac.urina : p?.urina;
@@ -70,6 +71,7 @@ function PreCard({ linha, contexto, detalhe, dor }: { linha: LinhaDia; contexto?
     <header className={styles.cardHead}><Identidade linha={linha} contexto={contexto}/><Estado linha={linha}/></header>
     <div className={styles.cardBody}>
       {p ? <>
+        {detalhe && p.hora && <small className={styles.muted}>Pré · Resposta das {p.hora}</small>}
         <Barra label="Prontidão" valor={p.nota === null ? null : Math.round(p.nota*100)} max={100} unidade="%" tom="prontidao"/>
         {detalhe ? <>
           <div className={styles.indicadores}>{metricasPre(p).map(m => <Barra key={m.label} {...m}/>)}</div>
@@ -78,6 +80,8 @@ function PreCard({ linha, contexto, detalhe, dor }: { linha: LinhaDia; contexto?
             {p.peso !== null && <span>Peso registrado <b>{n(p.peso," kg")}</b></span>}
           </div>
           {dor ? <Dor o={dor}/> : p.crac?.temDor === false || p.dor === 0 ? <p className={styles.semDor}>Sem dor localizada relatada</p> : p.crac ? <p className={styles.muted}>Dor localizada: não informada</p> : null}
+          {p.hora && p.crac && conferir && <ConferirEnvios key={conferir+p.hora} id={linha.atleta_id} dia={conferir}
+            momento="pre" hora={p.hora} valores={DOMINIOS_CRAC.map(([k])=>p.crac![k])}/>}
           {p.gastro && <p className={styles.observacao}><b>Sintomas gastrointestinais:</b> {p.gastro}</p>}
         </> : <p className={styles.muted}>Prontidão para acompanhamento esportivo.</p>}
       </> : <p className={styles.semResposta}>Nenhuma resposta de pré-atividade registrada nesta data.</p>}
@@ -86,14 +90,17 @@ function PreCard({ linha, contexto, detalhe, dor }: { linha: LinhaDia; contexto?
     </div>
   </article>;
 }
-function PosCard({ linha, contexto, detalhe, dor }: { linha: LinhaDia; contexto?: ContextoCard; detalhe: boolean; dor?: OcorrenciaDor }) {
+function PosCard({ linha, contexto, detalhe, dor, conferir }: { conferir?: string; linha: LinhaDia; contexto?: ContextoCard; detalhe: boolean; dor?: OcorrenciaDor }) {
   const p = linha.pos!;
   return <article className={`${styles.card} ${styles.neutro}`} data-atleta={linha.atleta_id}>
     <header className={styles.cardHead}><Identidade linha={linha} contexto={contexto}/><span className={styles.badge}><CalendarCheck size={13} aria-hidden/> Pós</span></header>
     <div className={styles.cardBody}>
+      {detalhe && p.hora && <small className={styles.muted}>Pós · Resposta das {p.hora}</small>}
       <Escala label="PSE (esforço percebido)" valor={p.pse} cores={CORES_PSE} inicio={0} descricao={descricaoPse(p.pse)}/>
       <div className={styles.posMetricas}><div><span>Duração</span><b>{n(p.duracao_min," min")}</b></div><div><span>Carga interna</span><b>{n(p.carga," UA")}</b></div></div>
       <div className={styles.info}><span>Prontidão pré <Estado linha={linha}/></span>{detalhe && p.peso !== null && <span>Peso registrado <b>{n(p.peso," kg")}</b></span>}</div>
+      {detalhe && p.hora && conferir && <ConferirEnvios key={conferir+p.hora} id={linha.atleta_id} dia={conferir}
+        momento="pos" hora={p.hora} valores={[p.pse, p.duracao_min]}/>}
       {detalhe && dor && <Dor o={dor}/>}
     </div>
   </article>;
@@ -106,7 +113,8 @@ function DorCard({ linha, contexto, o }: { linha: LinhaDia; contexto?: ContextoC
   </article>;
 }
 
-export function CardsBemEstar({ linhas, visiveis, contexto, ocorrencias, detalhe, aba, filtro, somenteDorAlta, hoje, href }: {
+export function CardsBemEstar({ linhas, visiveis, contexto, ocorrencias, detalhe, aba, filtro, somenteDorAlta, hoje, href, conferir }: {
+  conferir?: string;
   linhas: LinhaDia[]; visiveis: LinhaDia[]; contexto: ContextoCard[]; ocorrencias: OcorrenciaDor[]; detalhe: boolean; aba: AbaBemEstar;
   filtro: FiltroPre; somenteDorAlta: boolean; hoje: boolean; href: string;
 }) {
@@ -122,16 +130,16 @@ export function CardsBemEstar({ linhas, visiveis, contexto, ocorrencias, detalhe
   const dores = somenteDorAlta ? ocorrencias.filter(o => o.intensidade !== null && o.intensidade >= 4) : ocorrencias;
   const filtros: [FiltroPre,string][] = [["todos","Todos"],["respondidos","Responderam"],...(hoje ? [["sem-pre","Sem pré"] as [FiltroPre,string]] : []),["critico","Críticos"],["atencao","Atenção"],["apto","Aptos"]];
   return <section className={styles.painel} aria-labelledby="bem-estar-atletas">
-    <div className={styles.titulo}><h2 id="bem-estar-atletas">Acompanhamento individual</h2><small>Selecione a data e consulte cada atleta.</small></div>
+    <div className={styles.titulo}><h2 id="bem-estar-atletas">Acompanhamento individual</h2><small>{aba === "pre" ? "Nas cinco perguntas, 1 é a resposta menos favorável e 5 é a mais favorável." : aba === "pos" ? "A PSE mede o esforço da sessão, de 0 a 10. A prontidão vem do pré-treino." : "Relatos de dor desta data."}</small></div>
     <nav aria-label="Momentos do bem-estar" className={styles.tabs}>{tabs.map(t =>
       <Link key={t.id} href={href+"&aba="+t.id} className={aba===t.id?styles.tabAtiva:""} aria-current={aba===t.id?"page":undefined}>{t.label}<b>{t.total}</b></Link>
     )}</nav>
     {aba === "pre" ? <>
       <div className={styles.filtros}>{filtros.map(([id,label])=><Link key={id} href={href+"&aba=pre&status="+id} aria-current={filtro===id?"true":undefined} className={filtro===id?styles.filtroAtivo:""}>{label}</Link>)}<small>{visiveis.length} atletas</small></div>
-      {visiveis.length ? <div className={styles.grid}>{visiveis.map(l => <PreCard key={l.atleta_id} linha={l} contexto={ctx.get(l.atleta_id)} detalhe={detalhe} dor={porDor.get(`${l.atleta_id}:pre`)}/>)}</div>
+      {visiveis.length ? <div className={styles.grid}>{visiveis.map(l => <PreCard key={l.atleta_id} linha={l} contexto={ctx.get(l.atleta_id)} detalhe={detalhe} conferir={conferir} dor={porDor.get(`${l.atleta_id}:pre`)}/>)}</div>
         : <Vazio titulo="Nenhum atleta neste filtro"/>}
     </> : aba==="pos" ? (
-      pos.length ? <div className={styles.grid}>{pos.map(l => <PosCard key={l.atleta_id} linha={l} contexto={ctx.get(l.atleta_id)} detalhe={detalhe} dor={porDor.get(`${l.atleta_id}:pos`)}/>)}</div>
+      pos.length ? <div className={styles.grid}>{pos.map(l => <PosCard key={l.atleta_id} linha={l} contexto={ctx.get(l.atleta_id)} detalhe={detalhe} conferir={conferir} dor={porDor.get(`${l.atleta_id}:pos`)}/>)}</div>
       : <Vazio titulo="Nenhuma resposta pós-atividade nesta data"/>
     ) : <>
       <div className={styles.filtros}>

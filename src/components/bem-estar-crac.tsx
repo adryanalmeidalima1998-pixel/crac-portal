@@ -31,7 +31,10 @@ export function HistoricoBemEstar({ linhas, detalhe }: { linhas: ResumoBemEstar;
         <th className="num">Carga (UA)</th>{detalhe && <th>Detalhes do pré</th>}</tr></thead>
       <tbody>{linhas.map((l) => (
         <tr key={l.data}>
-          <td>{data(l.data)}</td>
+          <td>{data(l.data)}
+            {detalhe && l.horaPre && <div className="small muted">Pré · {l.horaPre}</div>}
+            {detalhe && l.horaPos && <div className="small muted">Pós · {l.horaPos}</div>}
+          </td>
           <td>{l.faixa && l.nota != null
             ? <span className={`disp faixa-${l.faixa}`}>{FAIXAS[l.faixa]} · {Math.round(l.nota * 100)}%</span>
             : "—"}</td>
