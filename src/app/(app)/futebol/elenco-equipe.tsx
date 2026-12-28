@@ -1,3 +1,5 @@
+import { boletim } from "@/server/saude/boletim";
+import { hojeBR } from "@/lib/periodo";
 import { Acervo } from "@/components/acervo";
 import { ElencoProfissional } from "@/components/elenco-profissional";
 import { AtletaLink } from "@/components/atleta-link";
@@ -25,6 +27,13 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
   const base = tipo ? `/futebol/${tipo}` : "/futebol/elenco";
   // Etapa 10: a disponibilidade do DM (só situação e previsão) aparece no elenco para o planejamento.
   const disp = new Map((temporada===atual && podeSaude(u, "disponibilidade") ? await disponibilidade(u, { equipe: equipe.id }) : []).map((d) => [d.atleta_id, d]));
+  const b = temporada===atual && equipe.tipo==="profissional" && podeSaude(u,"disponibilidade")
+    ? await boletim(u,equipe.id).catch(()=>({erro:true as const})) : null;
+  // A parte clínica e os nomes de origem ficam fora das propriedades do componente cliente.
+  const fisio = !b || b.erro ? null : {
+    atualizado:b.atualizado, defasado:b.falha || b.de !== hojeBR().iso,
+    linhas:b.atletas.flatMap(a=>a.id && l.some(j=>j.id===a.id) ? [{id:a.id,estado:a.estado}] : [])
+  };
   const Disp = ({ id }: { id: number }) => { const d = disp.get(id); return d && d.situacao !== "disponivel" ? <span className={`disp disp-${d.situacao}`} style={{ marginLeft: 4 }} title={d.previsao_retorno ? `Retorno previsto ${data(d.previsao_retorno)}` : undefined}>{SITUACOES[d.situacao]}</span> : null; };
   return (
     <>
@@ -50,7 +59,7 @@ export async function ElencoDaEquipe({ sp }: { sp: { tipo?: string; equipe?: str
       </div>
       {temporada !== atual && <p className="alert alert-info" style={{ marginBottom: 12 }}>Temporada {temporada}: quem esteve nesta equipe naquele ano, inclusive quem já saiu ou subiu (marcado como encerrado).</p>}
       {l.length === 0 ? <Vazio titulo="Nenhum atleta nesta equipe" /> : (
-        equipe.tipo==="profissional"?<ElencoProfissional atletas={l} disponibilidade={[...disp.values()]} temporada={temporada} atual={temporada===atual}/>:<>
+        equipe.tipo==="profissional"?<ElencoProfissional fisio={fisio} erroFisio={!!b?.erro} atletas={l} disponibilidade={[...disp.values()]} temporada={temporada} atual={temporada===atual}/>:<>
           <div className="campo-grid" style={{ marginBottom: 14 }}>
             {SLOTS.map((s) => {
               const at = l.filter((a) => a.slot === s.id);

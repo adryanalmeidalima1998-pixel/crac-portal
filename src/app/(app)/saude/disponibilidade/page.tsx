@@ -1,3 +1,4 @@
+import { permite } from "@/lib/permissoes";
 import { BoletimFisio } from "@/components/boletim-fisio";
 import { boletim } from "@/server/saude/boletim";
 import { Acervo } from "@/components/acervo";
@@ -42,7 +43,7 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
         {equipes.map((e) => <Link key={e.id} className="chip" aria-current={equipe === e.id ? "true" : undefined} href={`/saude/disponibilidade?equipe=${e.id}`}>{e.nome}</Link>)}
       </div>
       {sp.vinculos && informe && !informe.erro && informe.opcoes.length > 0 && <p role="status">{sp.vinculos==="ok" ? "Vínculos atualizados." : "Nenhuma alteração salva. Confira as seleções, nomes repetidos ou mudanças feitas por outro usuário."}</p>}
-      <BoletimFisio dados={informe} dm={lista} />
+      <BoletimFisio dados={informe} dm={lista} verElenco={pode(u,"elenco") && permite(u.perfil,"fut.futebol","ver")} />
       {informe && <h2>Disponibilidade registrada pelo DM</h2>}
       <div className="grid grid-3">
         <div className="card kpi"><span className="small muted">Indisponíveis</span><strong style={{ fontSize: "1.6rem", color: "var(--danger)" }}>{cont.indisponivel}</strong></div>

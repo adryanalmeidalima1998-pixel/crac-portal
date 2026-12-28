@@ -103,3 +103,26 @@ it.skipIf(!dbURL)("limita por equipe e perfil, atualiza a leitura e indica falha
     expect(await boletim(pres)).toEqual({erro:true});
   } finally { await encerrarPool(); }
 });
+
+describe("identidade do boletim", () => {
+  const time = [{id:7,nome:"Davi Jr.",posicao:"Médio"}, {id:8,nome:"Danilo",posicao:"Goleiro"}];
+  const nome = "Davi de Souza Júnior";
+  const reg = (n:string, id="") => lerBoletim(cab+",ID do atleta\n"+ok.replace("Atleta B",n).replace("Goleiro","Volante")+","+id)[0];
+  it("sugere para revisão sem anexar e não mostra a sugestão na visão esportiva",()=>{
+    const r = [reg(nome)];
+    expect(cruzarBoletim(r,time,true)).toMatchObject({indicacoes:[{nome,id:7}],atletas:[{id:null}]});
+    expect(cruzarBoletim(r,time,false)).toMatchObject({indicacoes:[],atletas:[]});
+    expect(cruzarBoletim([reg(nome),reg("Davi da Silva Junior")],time,true).indicacoes).toEqual([]);
+    expect(cruzarBoletim(r,[...time,{...time[0],id:9}],true).indicacoes).toEqual([]);
+    expect(cruzarBoletim([reg("Danilo Souza")],[{...time[1],posicao:"Médio"}],true).indicacoes).toEqual([]);
+  });
+  it("requer ID válido, sem colisão e com segunda evidência",()=>{
+    const r = reg(nome,"7");
+    expect(cruzarBoletim([r],time,false).atletas[0].id).toBe(7);
+    for(const id of ["8","7.0","0","99999"]) expect(cruzarBoletim([reg(nome,id)],time,false).atletas).toEqual([]);
+    expect(cruzarBoletim([r,reg("Outro","7")],time,false).atletas).toEqual([]);
+    expect(cruzarBoletim([reg("Outro","7")],time,false).atletas).toEqual([]);
+    expect(cruzarBoletim([r],time,false,false,new Map([["DAVI DE SOUZA JUNIOR",8]])).atletas).toEqual([]);
+    expect(cruzarBoletim([reg("Danilo","7")],time,false).atletas).toEqual([]);
+  });
+});

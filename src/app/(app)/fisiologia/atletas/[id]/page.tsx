@@ -1,3 +1,4 @@
+import { BoletimAtleta } from "@/components/boletim-fisio";
 import { Acervo } from "@/components/acervo";
 import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
@@ -54,6 +55,7 @@ export default async function AtletaFis({ params }: { params: Promise<{ id: stri
         <AtletaLink id={id} className="btn btn-ghost">Ficha do atleta</AtletaLink>
         {d && <span className={`disp disp-${d.situacao}`}>{SITUACOES[d.situacao]}{d.previsao_retorno ? `, retorno previsto ${data(d.previsao_retorno)}` : ""}</span>}
       </PageHead>
+      <BoletimAtleta u={u} id={id}/>
       <div className="card stack"><div className="card-head"><h2>Carga semanal (GPS)</h2></div>
         <div className="table-wrap"><Acervo><table>
           <thead><tr><th>Semana</th><th className="num">Sessões</th><th className="num">Distância</th><th className="num">HSR &gt; 20 km/h</th><th className="num">Sprint &gt; 25 km/h</th></tr></thead>
