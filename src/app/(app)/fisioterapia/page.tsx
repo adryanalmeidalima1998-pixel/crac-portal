@@ -1,3 +1,4 @@
+import { GuiaSetor } from "@/components/guia-setor";
 import { BoletimFisio } from "@/components/boletim-fisio";
 import { boletim } from "@/server/saude/boletim";
 import { notFound, redirect } from "next/navigation";
@@ -30,6 +31,7 @@ export default async function Fisio({
   return (
     <div className="stack" style={{ maxWidth: 780, margin: "auto" }}>
       <h1>Fisioterapia</h1>
+      <GuiaSetor perfil={u.perfil}/>
       {registro && (
         <p role="status">
           {registro === "salvo"
@@ -91,7 +93,7 @@ export default async function Fisio({
       )}
       <BoletimFisio dados={await boletim(u)} />
       <section className="card stack">
-        <h2>Meus últimos atendimentos</h2>
+        <h2 id="ultimos">Meus últimos atendimentos</h2>
         {historico.map((r, i) => (
           <p key={i}>
             <b>{r.nome}</b> · {r.tipo} · {r.dia.split("-").reverse().join("/")}{" "}

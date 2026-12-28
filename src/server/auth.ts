@@ -171,3 +171,16 @@ export async function exigirEdicao(nivel: "editar" | "admin" = "editar"): Promis
 export async function registrar(usuarioId: string | null, acao: string, alvo: string | null, detalhes: object = {}) {
   await query("INSERT INTO auditoria (usuario_id, acao, alvo, detalhes) VALUES ($1, $2, $3, $4)", [usuarioId, acao, alvo, JSON.stringify(detalhes)]);
 }
+
+export async function encerrarOutrasSessoes(){
+  const u=await exigirSessaoIndividual();
+  const atual=(await cookies()).get(COOKIE)?.value;
+  if(!atual || u.trocar_senha) return;
+  await query(`WITH removidas AS (
+    DELETE FROM sessoes WHERE usuario_id=$1 AND token_hash<>$2
+      AND EXISTS(SELECT 1 FROM sessoes WHERE usuario_id=$1 AND token_hash=$2 AND expira_em>now())
+    RETURNING usuario_id)
+    INSERT INTO auditoria(usuario_id,acao,alvo,detalhes)
+    SELECT $1,'usuario.outras_sessoes_encerradas',$1::uuid::text,jsonb_build_object('quantidade',count(*)) FROM removidas`,
+    [u.id,hashToken(atual)]);
+}

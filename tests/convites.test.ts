@@ -1,0 +1,71 @@
+import {randomUUID} from "node:crypto";
+import {expect,it,vi} from "vitest";
+import {cartoes,telefoneBR,loteConvites,sugerirLogin} from "@/lib/convites";
+import {verifyPassword} from "@/lib/password";
+import type {Usuario} from "@/server/auth";
+import {emitir,solicitar,pendentes,decidir} from "@/server/convites";
+
+const telefone="(00) 90000-0000".replace("00)","62)");
+it("valida contatos, bloqueia duplicatas e exporta sem credenciais",()=>{
+  expect(telefoneBR(telefone)).toBe("5562900000000");
+  expect(telefoneBR("123")).toBe("");
+  expect(sugerirLogin("João de Teste")).toBe("joao.teste@cracoficial.com.br");
+  const linha={nome:"Nome Teste",telefone,email:sugerirLogin("Nome Teste"),perfil:"nutricao",entidade:randomUUID()};
+  expect(loteConvites.safeParse([linha]).success).toBe(true);
+  expect(loteConvites.safeParse([linha,{...linha,telefone:"+55 "+telefone}]).success).toBe(false);
+  expect(loteConvites.safeParse([{...linha,perfil:"admin"}]).success).toBe(false);
+  expect(cartoes([linha])).not.toContain("@");
+  expect(()=>cartoes([{nome:"Nome\nEND:VCARD",telefone}])).toThrow();
+});
+
+const url=process.env.TEST_DATABASE_URL;
+it.skipIf(!url)("convite de uso único, conferência, escopo e revogação",async()=>{
+  if(!url||/neon\.tech|vercel/.test(url)) throw Error("Use banco local");
+  vi.stubEnv("DATABASE_URL",url);
+  const {one,query,encerrarPool}=await import("@/server/db");
+  try{
+    const u=(await one<Usuario>("INSERT INTO usuarios(nome,email,perfil,senha_hash,trocar_senha) VALUES('Teste',$1,'admin','x',false) RETURNING *",[randomUUID()+"@test.invalid"]))!;
+    const q=(await one<{id:string;entidade_id:string}>("SELECT id,entidade_id FROM fut_equipes WHERE codigo='PRO' AND ativa"))!;
+    const nome="Equipe "+randomUUID().replace(/[^a-f]/g,"").padEnd(5,"a");
+    const dados={nome,email:sugerirLogin(nome),telefone,entidade:q.entidade_id,perfil:"fisioterapia"};
+    const senha=randomUUID();
+    await expect(emitir({...u,perfil:"saude"},[dados])).rejects.toThrow();
+    const [inicial]=await emitir(u,[dados]);
+    expect((await emitir(u,[dados]))[0].codigo).toBeNull();
+    const buscar=async()=>(await pendentes(u)).find(x=>x.email===dados.email)!;
+    const p=await buscar();
+    expect(p.status).toBe("aberto");
+    const entrada={codigo:inicial.codigo,telefone,senha,confirmacao:senha};
+    expect(await solicitar({...entrada,telefone:"62900000001"})).toBeNull();
+    expect(await solicitar({...entrada,confirmacao:"outra"})).toBeNull();
+    const velho={id:p.id,versao:p.versao};
+    const novo=await decidir(u,{...velho,acao:"reemitir",telefone});
+    expect(await solicitar(entrada)).toBeNull();
+    expect(await decidir(u,{...velho,acao:"cancelar"})).toBeNull();
+    const inscrever=()=>solicitar({...entrada,codigo:novo!.codigo});
+    expect((await Promise.all([inscrever(),inscrever()])).filter(Boolean)).toEqual([dados.email]);
+    const atual=await buscar();
+    expect(atual.status).toBe("revisao");
+    const aprovar={id:p.id,versao:atual.versao,acao:"aprovar",conferi:"sim"};
+    expect(await decidir(u,aprovar)).toBeNull();
+    expect(await decidir(u,{...aprovar,equipe:randomUUID()})).toBeNull();
+    expect(await decidir(u,{...aprovar,equipe:q.id,conferi:undefined})).toBeNull();
+    expect((await one("SELECT ativo FROM usuarios WHERE id=$1",[p.id]))?.ativo).toBe(false);
+    expect(await decidir(u,{...aprovar,equipe:q.id})).toBeTruthy();
+    expect(await decidir(u,{...aprovar,equipe:q.id})).toBeNull();
+    const conta=(await one("SELECT ativo,senha_hash,perfil,trocar_senha FROM usuarios WHERE id=$1",[p.id]))!;
+    expect(conta).toMatchObject({ativo:true,trocar_senha:false,perfil:"fisioterapia"});
+    expect(await verifyPassword(senha,conta.senha_hash)).toBe(true);
+    expect(await query("SELECT equipe FROM dm_equipes_autorizadas WHERE usuario=$1",[p.id])).toEqual([{equipe:q.id}]);
+    expect(await inscrever()).toBeNull();
+    const [extra]=await emitir(u,[{...dados,nome:nome+"a",email:"a"+dados.email}]);
+    const cancelar=(await pendentes(u)).find(x=>x.email===extra.email)!;
+    const clock=vi.spyOn(Date,"now").mockReturnValue(Number(cancelar.ate)+1);
+    expect(await solicitar({...entrada,codigo:extra.codigo})).toBeNull();
+    clock.mockRestore();
+    expect(await decidir(u,{id:cancelar.id,versao:cancelar.versao,acao:"cancelar"})).toBeTruthy();
+    expect(await solicitar({...entrada,codigo:extra.codigo})).toBeNull();
+    const log=JSON.stringify(await query("SELECT detalhes FROM auditoria WHERE alvo=$1",[p.id]));
+    for(const segredo of [senha,telefoneBR(telefone),novo!.codigo!.split(".")[1]])expect(log).not.toContain(segredo);
+  }finally{vi.restoreAllMocks();vi.unstubAllEnvs();await encerrarPool();}
+});

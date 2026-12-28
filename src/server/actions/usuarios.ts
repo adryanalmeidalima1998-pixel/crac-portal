@@ -82,7 +82,7 @@ export async function novaSenhaAction(
   const id = String(form.get("id") ?? "");
   const senha = generateTempPassword();
   const r = await query(
-    "UPDATE usuarios SET senha_hash=$1, trocar_senha=true WHERE id=$2 RETURNING email",
+    "UPDATE usuarios SET senha_hash=$1, trocar_senha=true WHERE id=$2 AND senha_hash NOT LIKE 'convite1:%' RETURNING email",
     [await hashPassword(senha), id],
   );
   if (!r.length) return { erro: "Usuário não encontrado." };
@@ -95,7 +95,8 @@ export async function ativarAction(form: FormData) {
   const u = await exigirEdicao("admin");
   const id = String(form.get("id") ?? "");
   if (id === u.id) return;
-  await query("UPDATE usuarios SET ativo = NOT ativo WHERE id=$1", [id]);
+  const alterados=await query("UPDATE usuarios SET ativo = NOT ativo WHERE id=$1 AND senha_hash NOT LIKE 'convite1:%' RETURNING id", [id]);
+  if(!alterados.length)return;
   await query("DELETE FROM sessoes WHERE usuario_id=$1", [id]);
   await registrar(u.id, "usuario.ativo_alterado", id);
   revalidatePath("/usuarios");

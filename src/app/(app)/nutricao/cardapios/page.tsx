@@ -1,3 +1,4 @@
+import { GuiaSetor } from "@/components/guia-setor";
 import { Acervo } from "@/components/acervo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,6 +29,7 @@ export default async function Cardapios({ searchParams }: { searchParams: Promis
         {monta && <Link className="btn" href="/nutricao/cardapios/nova">Novo cardápio</Link>}
         <Link className="btn btn-ghost" href="/nutricao/cozinha">Operação do dia</Link>
       </PageHead>
+      {u.perfil==="nutricao"&&<GuiaSetor perfil={u.perfil}/>}
       <form className="card toolbar no-print" style={{ marginBottom: 14, padding: 12 }}>
         <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>De<input type="date" name="de" defaultValue={de} /></label>
         <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>até<input type="date" name="ate" defaultValue={ate} /></label>

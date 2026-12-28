@@ -1,0 +1,8 @@
+.guia { margin:8px 0 15px; border-block:1px solid var(--line); padding-block:3px; font-size:.93rem }
+.guia[open] { padding-bottom:14px }
+.guia summary { font-weight:600; cursor:pointer; padding-block:12px }
+.passos { list-style:none; padding:0; counter-reset:etapa; display:grid; gap:14px; margin:10px 0 16px }
+.passos li { counter-increment:etapa; padding-inline-start:42px; position:relative; line-height:1.45 }
+.passos li::before { content:counter(etapa,decimal-leading-zero); position:absolute; inset:2px auto auto 0; color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums }
+.passos a { font-weight:650; padding-block:6px }
+.passos p { margin:4px 0 0; font-size:.92rem }
