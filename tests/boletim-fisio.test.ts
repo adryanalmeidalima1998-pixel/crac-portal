@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cruzarBoletim, lerBoletim } from "@/lib/saude/boletim";
-import { boletim, lerOrigem } from "@/server/saude/boletim";
+import { boletim, lerOrigem, confirmarNomes } from "@/server/saude/boletim";
 import type { Usuario } from "@/server/auth";
 
 const cab = "Atualizado em,Atleta,Posição,Situação,Lesão,Lado,Data da lesão,Dias de afastamento,Fase da reabilitação,Previsão de retorno,Restrição,Revisar em";
@@ -25,8 +25,18 @@ describe("boletim do profissional", () => {
   it("não libera automaticamente em caso de dúvida, duplicidade ou homônimo", () => {
     const b = lerBoletim([cab,linha,linha,ok.replace("Disponível","Outro")].join("\n"));
     expect(cruzarBoletim(b,elenco,false)).toMatchObject({atletas:[{id:11,estado:"conferir"}],pendencias:1,nomesPendentes:[]});
-    expect(cruzarBoletim(b,[...elenco,{...elenco[1],id:12}],true).atletas).toHaveLength(0);
+    expect(cruzarBoletim(b,[...elenco,{...elenco[1],id:12}],true).atletas[0].id).toBeNull();
     expect(cruzarBoletim(b,[],false).nomesPendentes).toEqual([]);
+  });
+  it("conta nomes da fonte sem inventar vínculos e reconhece o nome civil e aliases exatos", () => {
+    const b = lerBoletim([cab,linha,ok].join("\n"));
+    const a = [{id:5,nome:"Cinco",posicao:null,civil:"Atleta A"},{id:6,nome:"Seis",posicao:null,aliases:["ATLETA B"]}];
+    expect(cruzarBoletim(b,a,false).atletas.map(x=>x.id)).toEqual([5,6]);
+    const sem = cruzarBoletim(b,[],false,true);
+    expect(sem.atletas).toHaveLength(2);
+    expect(sem.pendencias).toBe(2);
+    expect(sem.atletas[0]).toMatchObject({id:null,clinica:null,estado:"acompanhamento"});
+    expect(cruzarBoletim(b,a,false,false,new Map([["ATLETA B",5]])).atletas).toHaveLength(0);
   });
   it("recusa cabeçalho incompleto, data impossível e conteúdo não CSV", () => {
     for (const s of [cab, "login", cab.replace("Lado","Outra")+"\n"+ok, cab+"\n"+ok.replace("28/12","31/02")])
@@ -73,6 +83,17 @@ it.skipIf(!dbURL)("limita por equipe e perfil, atualiza a leitura e indica falha
     vi.setSystemTime(agora);
     expect(await boletim(med)).toMatchObject({atletas:[{id:a.id,clinica:{lesao:"sigiloso, teste"}}]});
     for (const u of [com, fis, pres]) expect(await boletim(u)).toMatchObject({acompanhados:1,atletas:[{id:a.id,clinica:null}]});
+    await query("UPDATE squad SET nome=$1 WHERE id=$2",["Esportivo "+nome,a.id]);
+    const pendente = await boletim(med);
+    if (!pendente || pendente.erro) throw Error("Boletim ausente");
+    expect(pendente.atletas[0].id).toBeNull();
+    const chave = "vinculo-"+pendente.edicao[0].hash+"-0";
+    const form = new FormData();
+    form.set(chave,String(a.id)); form.set("conferi","sim");
+    expect(await confirmarNomes(pres,form)).toBe(false);
+    expect(await confirmarNomes(med,form)).toBe(true);
+    expect(await confirmarNomes(med,form)).toBe(false);
+    expect(await boletim(pres)).toMatchObject({atletas:[{id:a.id,clinica:null}],edicao:[]});
     expect(f).toHaveBeenCalledTimes(1);
     vi.setSystemTime(agora+65000);
     expect(await boletim(pres)).toMatchObject({disponiveis:1,acompanhados:0});

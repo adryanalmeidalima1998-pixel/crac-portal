@@ -18,7 +18,7 @@ export const metadata = { title: "Disponibilidade" };
  * Disponibilidade esportiva para o planejamento: só situação e previsão de retorno, lidas no servidor pela
  * consulta própria. A comissão vê as equipes em que está; quem é do DM abre o caso no departamento médico.
  */
-export default async function Disponibilidade({ searchParams }: { searchParams: Promise<{ equipe?: string }> }) {
+export default async function Disponibilidade({ searchParams }: { searchParams: Promise<{ equipe?: string; vinculos?: string }> }) {
   const u = await exigirArea("fisiologia");
   if (!podeSaude(u, "disponibilidade")) notFound();
   const sp = await searchParams;
@@ -41,6 +41,7 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
         <Link className="chip" aria-current={!equipe ? "true" : undefined} href="/saude/disponibilidade">Todas</Link>
         {equipes.map((e) => <Link key={e.id} className="chip" aria-current={equipe === e.id ? "true" : undefined} href={`/saude/disponibilidade?equipe=${e.id}`}>{e.nome}</Link>)}
       </div>
+      {sp.vinculos && informe && !informe.erro && informe.opcoes.length > 0 && <p role="status">{sp.vinculos==="ok" ? "Vínculos atualizados." : "Nenhuma alteração salva. Confira as seleções, nomes repetidos ou mudanças feitas por outro usuário."}</p>}
       <BoletimFisio dados={informe} dm={lista} />
       {informe && <h2>Disponibilidade registrada pelo DM</h2>}
       <div className="grid grid-3">
