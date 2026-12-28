@@ -59,28 +59,41 @@ export function lerBoletim(csv: string) {
   });
 }
 export type Registro = ReturnType<typeof lerBoletim>[number];
-type Atleta = { id: number; nome: string; posicao: string | null };
+export type AtletaBoletim = { id: number; nome: string; posicao: string | null; civil?: string | null; aliases?: string[] };
 
-export function cruzarBoletim(registros: Registro[], elenco: Atleta[], clinico: boolean) {
-  const indice = new Map<string, Atleta | null>();
+export function cruzarBoletim(registros: Registro[], elenco: AtletaBoletim[], clinico: boolean,
+  mostrarOrigem = clinico, confirmados = new Map<string, number>()) {
+  const indice = new Map<string, AtletaBoletim | null>();
   for (const a of elenco) {
-    const k = normName(a.nome);
-    indice.set(k, indice.has(k) ? null : a);
+    for (const k of new Set([a.nome, a.civil, ...(a.aliases ?? [])].map(normName).filter(Boolean))) {
+      indice.set(k, indice.has(k) ? null : a);
+    }
   }
   const nomes = new Set<string>(), duplicados = new Set<string>();
-  for (const r of registros) {
+  const usados = new Set<number>(), conflitos = new Set<number>();
+  const itens = registros.map(r => {
     const k = normName(r.nome);
     if (nomes.has(k)) duplicados.add(k);
     nomes.add(k);
-  }
-  const pendentes = new Set<string>();
-  const atletas = registros.flatMap(r => {
-    const k = normName(r.nome), a = indice.get(k);
-    if (!a || duplicados.has(k)) { pendentes.add(r.nome); return []; }
-    // Lista explícita de campos esportivos. Textos livres só no escopo clínico.
-    return [{ id: a.id, nome: a.nome, posicao: a.posicao, estado: r.estado, retorno: r.retorno,
-      atualizado: r.atualizado, clinica: clinico ? r.clinica : null }];
+    const escolhido = confirmados.get(k);
+    const a = escolhido ? elenco.find(x => x.id === escolhido) : indice.get(k);
+    if (a && usados.has(a.id)) conflitos.add(a.id);
+    if (a) usados.add(a.id);
+    return { r, k, a };
   });
-  return { atletas, pendencias: pendentes.size, nomesPendentes: clinico ? [...pendentes] : [],
-    semInforme: elenco.filter(a => !nomes.has(normName(a.nome))).length };
+  const pendentes = new Set<string>(), ligados = new Set<number>();
+  const atletas = itens.flatMap(({r,k,a}) => {
+    // Uma linha sem identidade confirmada pertence ao boletim, nunca ao prontuário.
+    if (duplicados.has(k)) { pendentes.add(k); return []; }
+    const alvo = a && !conflitos.has(a.id) ? a : null;
+    if (!alvo) {
+      pendentes.add(k);
+      if (!mostrarOrigem) return [];
+    } else ligados.add(alvo.id);
+    return [{ id: alvo?.id ?? null, nome: alvo?.nome ?? r.nome, posicao: alvo?.posicao ?? null,
+      estado: r.estado, retorno: r.retorno, atualizado: r.atualizado, clinica: clinico ? r.clinica : null }];
+  });
+  return { atletas, pendencias: pendentes.size, duplicados: duplicados.size,
+    nomesPendentes: clinico ? itens.filter(i=>pendentes.has(i.k) && !duplicados.has(i.k)).map(i=>i.r.nome) : [],
+    semInforme: elenco.length - ligados.size };
 }

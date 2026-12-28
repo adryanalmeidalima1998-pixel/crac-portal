@@ -15,3 +15,6 @@
 .boletim dl div { display:grid; grid-template-columns:2fr 3fr; gap:6px; padding-block:4px; }
 .boletim dt { color:var(--muted); }
 .nomes span { font-size:.92rem; padding-block:4px; }
+.opcoes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); gap:14px; }
+.opcoes label { display:flex; flex-direction:column; justify-content:space-between; min-width:0; }
+.opcoes select { width:100%; min-width:0; margin-top:6px; }

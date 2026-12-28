@@ -7,7 +7,7 @@ export function AtualizarBoletim() {
   const [ocupado, iniciar] = useTransition();
   useEffect(() => {
     function ler() {
-      if (!document.hidden) iniciar(() => router.refresh());
+      if (!document.hidden && !document.querySelector("[data-edicao-boletim][open]")) iniciar(() => router.refresh());
     }
     const timer = window.setInterval(ler, 65000);
     document.addEventListener("visibilitychange", ler);
