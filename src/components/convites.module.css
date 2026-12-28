@@ -1,0 +1,18 @@
+.caixa { overflow-wrap:anywhere; min-width:0; font-variant-numeric:tabular-nums }
+.caixa fieldset { padding:0; border:0; min-width:0; margin:0 }
+.caixa :is(h2,p) { margin:0 }
+.caixa :is(input,select,textarea,label) { min-width:0; max-width:100% }
+.caixa textarea { width:100%; resize:vertical }
+.caixa summary { cursor:pointer; font-weight:600; padding-block:8px }
+.topo,.item { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; justify-content:space-between }
+.item,.linha { padding-block:14px; border-top:1px solid var(--line) }
+.linha { display:grid; grid-template-columns:1fr 1.5fr 1.15fr auto; align-items:end; gap:10px }
+.item>div { flex:1 1 210px }
+.caixa .check { display:flex; flex-direction:row; align-items:center; gap:9px; max-width:370px; font-size:.87rem }
+.check input { flex:none; width:18px; height:18px }
+.links { display:grid; gap:10px; border-inline-start:3px solid #1087b7; padding-inline-start:14px }
+@media(max-width:800px) {
+  .linha { grid-template-columns:minmax(0,1fr) }
+  .caixa button { white-space:normal; min-height:42px; height:auto }
+  .item label { width:100% }
+}

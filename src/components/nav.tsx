@@ -8,6 +8,7 @@ import {
   MessageSquareText,
   LogOut,
   KeyRound,
+  BookOpen,
   Bell,
   ChevronDown,
   Home,
@@ -183,6 +184,7 @@ export function Casca({
               {usuario.nome}
               <small>{usuario.perfil}</small>
             </strong>
+            <Link href="/primeiros-passos"><BookOpen/>Primeiros passos</Link>
             <Link href="/trocar-senha">
               <KeyRound />
               Alterar senha

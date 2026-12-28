@@ -1,3 +1,4 @@
+import { GuiaSetor } from "@/components/guia-setor";
 import {consultaEstudo} from "@/server/estudo-goiano";
 import {redirect} from "next/navigation";
 import {referenciaGoiano} from "@/server/previsao";
@@ -40,7 +41,7 @@ export default async function Inicio({
   const goiano=rev&&calc&&<Link className="card toolbar" style={{marginBlock:12,justifyContent:"space-between"}} href={estudo?.lista.length?"/goiano/custos":"/goiano"}><b>Goiano 2027 · Previsão {moedaCent(rev.dados.referencia)}</b><span>{!rev.dados.folha&&estudo?.lista.length?"Folha recebida · Conferir custos":!rev.dados.folha?"Vincular folha à previsão":calc.margem===null?"Conferência pendente":calc.margem<0?"Acima da previsão":calc.alerta?"Faixa de alerta":"Margem projetada "+moedaCent(calc.margem)} ↗</span></Link>;
   if (u.perfil === "presidencia") {
     const d = await dadosPresidencia(u, (await searchParams).mes);
-    return <><Link href="/rotina" className="btn">Protocolos e urgências da equipe</Link>{goiano}<PainelPresidencia d={d} /></>;
+    return <><GuiaSetor perfil={u.perfil}/><Link href="/rotina" className="btn">Protocolos e urgências da equipe</Link>{goiano}<PainelPresidencia d={d} /></>;
   }
   const [pendencias, agenda, operacoes, comissao] = await Promise.all([
     minhasPendencias(u),
@@ -94,6 +95,7 @@ export default async function Inicio({
 
   return (
     <div className={styles.inicio}>
+      <GuiaSetor perfil={u.perfil}/>
       <header className={styles.cabecalho}>
         <div>
           <h1>{titulo}</h1>

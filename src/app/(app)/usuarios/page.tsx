@@ -1,3 +1,5 @@
+import { Convites } from "@/components/convites";
+import { pendentes } from "@/server/convites";
 import { rotinaDisponivel } from "@/server/esquema-rotina";
 import { restritos } from "@/lib/permissoes";
 import { LoteAcessos } from "@/components/lote-acessos";
@@ -33,6 +35,8 @@ export default async function Usuarios() {
   }>(
     `SELECT q.id,q.nome,ue.usuario_id,a.usuario IS NOT NULL vinculada FROM fut_equipes q JOIN usuario_entidades ue ON ue.entidade_id=q.entidade_id LEFT JOIN dm_equipes_autorizadas a ON a.usuario=ue.usuario_id AND a.equipe=q.id WHERE q.ativa ORDER BY q.nome`,
   );
+  const fila = await pendentes(eu);
+  const grupos = await query<{id:string;nome:string;entidade:string}>("SELECT id,nome,entidade_id entidade FROM fut_equipes WHERE ativa ORDER BY nome");
   const lista = await query<{
     entidades: string;
     id: string;
@@ -42,7 +46,7 @@ export default async function Usuarios() {
     ativo: boolean;
     trocar_senha: boolean;
   }>(
-    "SELECT (SELECT string_agg(e.nome_curto,', ') FROM usuario_entidades ue JOIN entidades e ON e.id=ue.entidade_id WHERE ue.usuario_id=usuarios.id) entidades,id, nome, email, perfil, ativo, trocar_senha FROM usuarios ORDER BY ativo DESC, nome",
+    "SELECT (SELECT string_agg(e.nome_curto,', ') FROM usuario_entidades ue JOIN entidades e ON e.id=ue.entidade_id WHERE ue.usuario_id=usuarios.id) entidades,id, nome, email, perfil, ativo, trocar_senha FROM usuarios WHERE senha_hash NOT LIKE 'convite1:%' ORDER BY ativo DESC, nome",
   );
   return (
     <>
@@ -51,6 +55,7 @@ export default async function Usuarios() {
         kicker="Quem acessa o portal e com qual perfil"
       />
       <div className="stack">
+        <Convites fila={fila} grupos={grupos} entidades={entidades} perfis={perfis}/>
         <details className="nova-pessoa">
           <summary>Novo usuário</summary>
           <NovoUsuario entidades={entidades} perfis={perfis} />

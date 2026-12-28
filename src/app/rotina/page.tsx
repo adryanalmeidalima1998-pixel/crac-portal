@@ -1,3 +1,4 @@
+import { GuiaSetor } from "@/components/guia-setor";
 import { rotinaDisponivel } from "@/server/esquema-rotina";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -92,6 +93,7 @@ export default async function Rotina({
             </form>
           </div>
         </div>
+        <GuiaSetor perfil={p}/>
         {!e ? (
           <p>Solicite ao administrador o vínculo com a entidade.</p>
         ) : (

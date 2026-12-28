@@ -38,6 +38,15 @@ export default async function Page() {
         resumo e a identificação do lote. A escalação oficial e os prontuários
         permanecem inalterados.
       </p>
+      <details className="card">
+        <summary>Como iniciar o piloto com o fornecedor</summary>
+        <ol>
+          <li>Solicite contas individuais para a Presidência e a TI, com os acessos necessários ao teste. Preserve a conta de quem já usa a plataforma.</li>
+          <li>Peça a documentação da API ou uma exportação autorizada de exemplo, sem dados pessoais. Combine como identificar partidas, equipes e atletas e como receber correções.</li>
+          <li>Escolha uma partida para comparar a escalação, o material de imprensa e os totais da Fisiologia. Confira os identificadores com o elenco antes de validar a revisão.</li>
+          <li>Confirme a autorização da entidade no catálogo. Nesta tela a conferência é local, sem publicação automática.</li>
+        </ol>
+      </details>
       <section className="card stack">
         <h2>Conferência por partida</h2>
         {es.map((e) => (
