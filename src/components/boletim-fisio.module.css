@@ -1,0 +1,17 @@
+.boletim { display:grid; gap:14px; scroll-margin-top:100px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.boletim :is(p,h2,h3,dd,dl) { margin:0; }
+.cab, .resumo, .nomes { display:flex; align-items:center; flex-wrap:wrap; gap:8px 24px; }
+.cab { justify-content:space-between; }
+.cab h2 { font-size:1.2rem; margin-bottom:3px; }
+.resumo { font-size:.92rem; }
+.resumo b { font-size:1.25rem; margin-right:4px; }
+.casos { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(265px,100%),1fr)); gap:12px; }
+.casos:empty { display:none; }
+.casos article { padding:14px; border:1px solid color-mix(in srgb,currentColor 14%,transparent); border-radius:12px; display:grid; gap:6px; align-content:start; font-size:.9rem; }
+.casos h3 { font-size:1.03rem; }
+.casos small { font-weight:400; }
+.aviso { background:color-mix(in srgb,#e9a72f 15%,transparent); padding:7px 10px; border-radius:7px; font-size:.875rem; }
+.boletim summary { cursor:pointer; padding:9px 0; font-weight:600; font-size:.9rem; }
+.boletim dl div { display:grid; grid-template-columns:2fr 3fr; gap:6px; padding-block:4px; }
+.boletim dt { color:var(--muted); }
+.nomes span { font-size:.92rem; padding-block:4px; }

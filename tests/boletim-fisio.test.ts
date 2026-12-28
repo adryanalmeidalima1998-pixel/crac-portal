@@ -1,0 +1,84 @@
+import { randomUUID } from "node:crypto";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cruzarBoletim, lerBoletim } from "@/lib/saude/boletim";
+import { boletim, lerOrigem } from "@/server/saude/boletim";
+import type { Usuario } from "@/server/auth";
+
+const cab = "Atualizado em,Atleta,Posição,Situação,Lesão,Lado,Data da lesão,Dias de afastamento,Fase da reabilitação,Previsão de retorno,Restrição,Revisar em";
+const linha = '"28/12/2026, 14:28",Atleta Á,Meia,Lesionado ou em reabilitação,"sigiloso, teste",Esquerdo,18/7/2019,2720,Fase X,A definir,,';
+const ok = '"28/12/2026, 14:28",Atleta B,Goleiro,Disponível,,,,,,,,';
+const url = "https://docs.google.com/spreadsheets/d/teste/export?format=csv&gid=0";
+const csv = (texto: string) => new Response(texto, {headers:{"content-type":"text/csv; charset=utf-8"}});
+const elenco = [{id: 10, nome:"ATLETA A", posicao:"Meia"}, {id:11,nome:"Atleta B",posicao:null}];
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.useRealTimers(); });
+
+describe("boletim do profissional", () => {
+  it("preserva campos entre aspas e não revela informações clínicas na visão esportiva", () => {
+    const itens = lerBoletim("\uFEFF" + [cab,linha,ok].join("\r\n"));
+    const seguro = cruzarBoletim(itens, elenco, false);
+    expect(seguro.atletas.map(a=>a.estado)).toEqual(["acompanhamento","disponivel"]);
+    expect(JSON.stringify(seguro)).not.toMatch(/sigiloso|Esquerdo|Fase X|2720|2019/);
+    expect(cruzarBoletim(itens, elenco, true).atletas[0]).toMatchObject({
+      atualizado:"2026-12-28T14:28:00", retorno:null, clinica:{revisarData:true, lesao:"sigiloso, teste", dias:"2720"}
+    });
+  });
+  it("não libera automaticamente em caso de dúvida, duplicidade ou homônimo", () => {
+    const b = lerBoletim([cab,linha,linha,ok.replace("Disponível","Outro")].join("\n"));
+    expect(cruzarBoletim(b,elenco,false)).toMatchObject({atletas:[{id:11,estado:"conferir"}],pendencias:1,nomesPendentes:[]});
+    expect(cruzarBoletim(b,[...elenco,{...elenco[1],id:12}],true).atletas).toHaveLength(0);
+    expect(cruzarBoletim(b,[],false).nomesPendentes).toEqual([]);
+  });
+  it("recusa cabeçalho incompleto, data impossível e conteúdo não CSV", () => {
+    for (const s of [cab, "login", cab.replace("Lado","Outra")+"\n"+ok, cab+"\n"+ok.replace("28/12","31/02")])
+      expect(()=>lerBoletim(s)).toThrow();
+  });
+  it("limita a origem e rejeita login, destino externo e arquivo grande", async () => {
+    const f = vi.fn().mockResolvedValueOnce(Response.redirect("https://example.org/"))
+      .mockResolvedValueOnce(new Response("login")).mockResolvedValueOnce(csv("a".repeat(525000)));
+    vi.stubGlobal("fetch",f);
+    await expect(lerOrigem(url.replace("docs.google.com","example.org"))).rejects.toThrow();
+    expect(f).not.toHaveBeenCalled();
+    for (let i=0;i<3;i++) await expect(lerOrigem(url)).rejects.toThrow();
+    expect(f).toHaveBeenCalledTimes(3);
+  });
+});
+
+const dbURL = process.env.TEST_DATABASE_URL;
+it.skipIf(!dbURL)("limita por equipe e perfil, atualiza a leitura e indica falha sem zerar o boletim", async () => {
+  if (!dbURL || /neon\.tech|vercel/.test(dbURL)) throw new Error("Use banco de teste");
+  vi.stubEnv("DATABASE_URL",dbURL);
+  vi.stubEnv("CRAC_FISIOTERAPIA_CSV", url);
+  const {one,query,encerrarPool} = await import("@/server/db");
+  const nome = "Atleta " + randomUUID().slice(0,8);
+  const f = vi.fn().mockResolvedValueOnce(csv(cab+"\n"+linha.replace("Atleta Á",nome)))
+    .mockResolvedValueOnce(csv(cab+"\n"+ok.replace("Atleta B",nome))).mockRejectedValue(new Error("indisponível"));
+  vi.stubGlobal("fetch",f);
+  try {
+    const q = (await one<{id:string;entidade_id:string}>("SELECT id,entidade_id FROM fut_equipes WHERE codigo='PRO'"))!;
+    const a = (await one<{id:number}>("INSERT INTO squad (nome,posicao,data_nascimento) VALUES ($1,'Meia','2000-01-01') RETURNING id",[nome]))!;
+    await query("INSERT INTO fut_vinculos(atleta_id,equipe_id,temporada,inicio,motivo) VALUES ($1,$2,2027,current_date,'cadastro')",[a.id,q.id]);
+    async function usuario(perfil: Usuario["perfil"]) {
+      const u=(await one<Usuario>("INSERT INTO usuarios(email,nome,senha_hash,perfil,trocar_senha) VALUES($1,'Teste','x',$2,false) RETURNING id,email,nome,perfil,trocar_senha",[randomUUID()+"@test.invalid",perfil]))!;
+      await query("INSERT INTO usuario_entidades VALUES($1,$2)",[u.id,q.entidade_id]);
+      return u;
+    }
+    const com = await usuario("comissao"), med = await usuario("saude"), fis = await usuario("fisioterapia"), pres = await usuario("presidencia");
+    for (const u of [com, fis, await usuario("financeiro"), {...med,trocar_senha:true}]) expect(await boletim(u)).toBeNull();
+    expect(await boletim(pres,randomUUID())).toBeNull();
+    expect(f).not.toHaveBeenCalled();
+    await query("INSERT INTO fut_comissao(usuario_id,equipe_id,funcao) VALUES ($1,$2,'treinador')",[com.id,q.id]);
+    await query("INSERT INTO dm_equipes_autorizadas VALUES ($1,$2)",[fis.id,q.id]);
+    const agora = Date.now();
+    vi.useFakeTimers({toFake:["Date"]});
+    vi.setSystemTime(agora);
+    expect(await boletim(med)).toMatchObject({atletas:[{id:a.id,clinica:{lesao:"sigiloso, teste"}}]});
+    for (const u of [com, fis, pres]) expect(await boletim(u)).toMatchObject({acompanhados:1,atletas:[{id:a.id,clinica:null}]});
+    expect(f).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(agora+65000);
+    expect(await boletim(pres)).toMatchObject({disponiveis:1,acompanhados:0});
+    vi.setSystemTime(agora+130000);
+    expect(await boletim(pres)).toMatchObject({disponiveis:1,falha:true});
+    vi.setSystemTime(agora+1200000);
+    expect(await boletim(pres)).toEqual({erro:true});
+  } finally { await encerrarPool(); }
+});
