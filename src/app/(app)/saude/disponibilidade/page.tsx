@@ -1,3 +1,5 @@
+import { BoletimFisio } from "@/components/boletim-fisio";
+import { boletim } from "@/server/saude/boletim";
 import { Acervo } from "@/components/acervo";
 import { AtletaLink } from "@/components/atleta-link";
 import Link from "next/link";
@@ -22,7 +24,7 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const equipes = await equipesFis(u);
   const equipe = equipes.some((e) => e.id === sp.equipe) ? sp.equipe! : null;
-  const lista = await disponibilidade(u, { equipe });
+  const [lista, informe] = await Promise.all([disponibilidade(u, { equipe }), boletim(u, equipe)]);
   const cont = { indisponivel: 0, restrito: 0, disponivel: 0 };
   for (const l of lista) cont[l.situacao]++;
   // A foto sai pela rota de fotos (áreas de elenco e DM); para os demais perfis fica a sigla do nome.
@@ -30,7 +32,7 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
   const grupos = [...new Set(lista.map((l) => l.equipe ?? "Sem equipe"))];
   return (
     <>
-      <PageHead titulo="Disponibilidade" kicker="Situação esportiva dos atletas, sem dados clínicos">
+      <PageHead titulo="Disponibilidade" kicker="Situação esportiva por equipe">
         <a className="btn btn-ghost" href={`/api/saude/disponibilidade?formato=csv${equipe ? `&equipe=${equipe}` : ""}`}>Exportar CSV</a>
         {podeSaude(u, "tratamentos") && <Link className="btn btn-ghost" href={`/saude/tratamentos${equipe ? `?equipe=${equipe}` : ""}`}>Tratamentos do DM</Link>}
         {pode(u, "dm") && <Link className="btn btn-ghost" href="/dm">Departamento médico</Link>}
@@ -39,6 +41,8 @@ export default async function Disponibilidade({ searchParams }: { searchParams: 
         <Link className="chip" aria-current={!equipe ? "true" : undefined} href="/saude/disponibilidade">Todas</Link>
         {equipes.map((e) => <Link key={e.id} className="chip" aria-current={equipe === e.id ? "true" : undefined} href={`/saude/disponibilidade?equipe=${e.id}`}>{e.nome}</Link>)}
       </div>
+      <BoletimFisio dados={informe} dm={lista} />
+      {informe && <h2>Disponibilidade registrada pelo DM</h2>}
       <div className="grid grid-3">
         <div className="card kpi"><span className="small muted">Indisponíveis</span><strong style={{ fontSize: "1.6rem", color: "var(--danger)" }}>{cont.indisponivel}</strong></div>
         <div className="card kpi"><span className="small muted">Treinam com restrição</span><strong style={{ fontSize: "1.6rem", color: "var(--warning)" }}>{cont.restrito}</strong></div>

@@ -1,3 +1,4 @@
+import { boletim } from "./saude/boletim";
 import "server-only";
 import { podeLegado } from "./finance/escopo-legado";
 import type { Usuario } from "./auth";
@@ -66,7 +67,8 @@ export async function dadosPresidencia(u: Usuario, mesInput: unknown) {
     fonte("futebol", async () => {
       const pro = (await minhasEquipes(u)).filter((e) => e.codigo === "PRO" && e.tipo === "profissional");
       if (!pro.length) return null;
-      const [listas, atletas, agendas] = await Promise.all([
+      const [fisio, listas, atletas, agendas] = await Promise.all([
+        fonte("boletim", () => boletim(u, pro[0].id)),
         Promise.all(pro.map((e) => disponibilidade(u, { equipe: e.id }))),
         elenco(u, pro.map((e) => e.id)),
         Promise.all(pro.map((e) => agenda(u, { equipe: e.id, de: hoje, ate: addDias(hoje, 60) }))),
@@ -75,7 +77,9 @@ export async function dadosPresidencia(u: Usuario, mesInput: unknown) {
       const ativos = atletas.filter((a) => a.ativo);
       const jogo = agendas.flatMap((a) => a.jogos).filter((j) => j.status === "agendado")
         .sort((a,b) => (a.data + (a.horario ?? "24:00")).localeCompare(b.data + (b.horario ?? "24:00")))[0];
-      return { total: situacoes.length, disponiveis: situacoes.filter((a) => a.situacao === "disponivel").length,
+      return { boletim: !fisio || fisio.erro ? null : { em: fisio.atualizado, acompanhados: fisio.acompanhados,
+          falha: fisio.falha || fisio.de !== hoje, pendentes: fisio.pendencias + fisio.atletas.filter(a => a.estado === "conferir").length },
+        total: situacoes.length, disponiveis: situacoes.filter((a) => a.situacao === "disponivel").length,
         restritos: situacoes.filter((a) => a.situacao === "restrito").length,
         indisponiveis: situacoes.filter((a) => a.situacao === "indisponivel").length,
         contratosVencendo: ativos.filter((a) => a.contrato_fim && a.contrato_fim >= hoje && a.contrato_fim <= addDias(hoje, 60)).length,

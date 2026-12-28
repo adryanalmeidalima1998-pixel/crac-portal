@@ -1,3 +1,5 @@
+import { BoletimFisio } from "@/components/boletim-fisio";
+import { boletim } from "@/server/saude/boletim";
 import { notFound, redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { exigirLogin } from "@/server/auth";
@@ -87,6 +89,7 @@ export default async function Fisio({
           <button className="btn">Registrar atendimento</button>
         </form>
       )}
+      <BoletimFisio dados={await boletim(u)} />
       <section className="card stack">
         <h2>Meus últimos atendimentos</h2>
         {historico.map((r, i) => (

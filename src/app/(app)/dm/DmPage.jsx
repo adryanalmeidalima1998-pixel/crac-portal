@@ -2491,6 +2491,7 @@ export default function DmPage({ podeEditar, temporadas, temporadaAtual }) {
       <Page wide className="dm-font">
         <PageHeader title="Departamento médico" subtitle={podeEditar ? undefined : "Somente consulta"}
           actions={podeEditar ? <Button icon="mais" onClick={() => { setCaseForm({...emptyCase(), data_entrada: hojeBR().iso}); setEditId(null); setShowCaseForm(true) }}>Novo caso</Button> : null}>
+          <a className="btn btn-ghost" href="/saude/disponibilidade#fisioterapia">Boletim da Fisioterapia</a>
           <div className="dm-resumo grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Stat icon="dm" label="Total no DM" value={cases.length} tone="slate" />
             <Stat icon="alerta" label="Tratamento" value={statusCount['Tratamento'] || 0} tone="red" />
