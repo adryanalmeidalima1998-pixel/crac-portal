@@ -18,3 +18,7 @@
 .opcoes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); gap:14px; }
 .opcoes label { display:flex; flex-direction:column; justify-content:space-between; min-width:0; }
 .opcoes select { width:100%; min-width:0; margin-top:6px; }
+
+.dica { color:var(--navy); background:color-mix(in srgb,#249dca 12%,transparent); padding:6px; border-radius:6px; }
+.opcoes label { gap:5px; }
+.nomes a { font-size:.92rem; padding-block:5px; }

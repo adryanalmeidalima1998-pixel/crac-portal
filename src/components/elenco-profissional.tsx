@@ -14,15 +14,30 @@ const campo=[["CA"],["EE","MEIA","ED"],["ME","VOL","MD"],["LE","ZE","ZD","LD"],[
 const norm=(x:string)=>x.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
 const alt=(n:number|null)=>n==null?"—":(n>3?n/100:n).toFixed(2)+" m";
 function Foto({a,pequena=false}:{a:AtletaElenco;pequena?:boolean}){const foto=urlFotoAtleta(a.foto_id);return <span className={pequena?s.fotoPequena:s.foto}>{foto?<img src={foto} alt="" loading="lazy"/>:<Users size={pequena?15:23} aria-hidden/>}</span>}
-export function ElencoProfissional({atletas,disponibilidade,temporada,atual}:{atletas:AtletaElenco[];disponibilidade:D[];temporada:number;atual:boolean}){
+const estados = {disponivel:"Disponível",restrito:"Com restrição",acompanhamento:"Em acompanhamento",conferir:"A conferir",ausente:"Sem vínculo no boletim"};
+type Informe = {atualizado:string;defasado:boolean;linhas:{id:number;estado:keyof typeof estados}[]};
+export function ElencoProfissional({atletas,disponibilidade,temporada,atual,fisio,erroFisio}:{fisio?:Informe|null;erroFisio?:boolean;atletas:AtletaElenco[];disponibilidade:D[];temporada:number;atual:boolean}){
  const [busca,setBusca]=useState(""),[grupo,setGrupo]=useState("todos"),[tipo,setTipo]=useState<"cards"|"campo"|"tabela">("cards"),[status,setStatus]=useState("todos");
  const disp=useMemo(()=>new Map(disponibilidade.map(d=>[d.atleta_id,d])),[disponibilidade]);
+ const [filtro,setFiltro]=useState("todos");
+ const informe=useMemo(()=>new Map(fisio?.linhas.map(x=>[x.id,x.estado])),[fisio]);
+ const estado=(id:number)=>informe.get(id)??"ausente";
  const href=(a:AtletaElenco)=>"/futebol/atletas/"+a.id+"?temporada="+temporada;
  const papel=(a:AtletaElenco)=>roleOf(a.posicao).role??"outros";
- const l=atletas.filter(a=>(grupo==="todos"||papel(a)===grupo)&&(!busca.trim()||norm(a.nome+" "+(a.posicao??"")+" "+(a.numero??"")).includes(norm(busca.trim())))&&(status==="todos"||disp.get(a.id)?.situacao===status));
- const badge=(a:AtletaElenco)=>{const d=disp.get(a.id);return a.encerrado?<small className="badge badge-muted">Vínculo encerrado</small>:d?<small className={"disp disp-"+d.situacao}>{SITUACOES[d.situacao]}</small>:<small className="badge badge-muted">{a.ativo?"Sem situação registrada":"Inativo"}</small>};
+ const l=atletas.filter(a=>(!fisio||filtro==="todos"||estado(a.id)===filtro)&&(grupo==="todos"||papel(a)===grupo)&&(!busca.trim()||norm(a.nome+" "+(a.posicao??"")+" "+(a.numero??"")).includes(norm(busca.trim())))&&(status==="todos"||disp.get(a.id)?.situacao===status));
+ const dm=(a:AtletaElenco)=>{const d=disp.get(a.id);return a.encerrado?<small className="badge badge-muted">Vínculo encerrado</small>:d?<small className={"disp disp-"+d.situacao}>DM · {SITUACOES[d.situacao]}</small>:<small className="badge badge-muted">{a.ativo?"Sem situação registrada":"Inativo"}</small>};
+ const badge=(a:AtletaElenco)=><>{dm(a)}{fisio&&!a.encerrado&&<small className={s.fisio} data-estado={estado(a.id)}>Fisio · {estados[estado(a.id)]}</small>}</>;
  return <div className={s.page}>
-  <div className={s.kpis}><div><small>Total de atletas</small><b>{atletas.length}</b></div><div><small>Disponíveis</small><b>{atual?disponibilidade.filter(d=>d.situacao==="disponivel").length:"—"}</b></div><div><small>Com restrição</small><b>{atual?disponibilidade.filter(d=>d.situacao==="restrito").length:"—"}</b></div><div><small>Indisponíveis</small><b>{atual?disponibilidade.filter(d=>d.situacao==="indisponivel").length:"—"}</b></div></div>
+  <div className={s.kpis}><div><small>Total de atletas</small><b>{atletas.length}</b></div><div><small>Disponíveis no DM</small><b>{atual?disponibilidade.filter(d=>d.situacao==="disponivel").length:"—"}</b></div><div><small>Restrição no DM</small><b>{atual?disponibilidade.filter(d=>d.situacao==="restrito").length:"—"}</b></div><div><small>Indisponíveis no DM</small><b>{atual?disponibilidade.filter(d=>d.situacao==="indisponivel").length:"—"}</b></div></div>
+  {erroFisio && <p role="status">Boletim da Fisioterapia indisponível no momento.</p>}
+  {fisio && <div className={s.informe}>
+    <Link href="/saude/disponibilidade#fisioterapia">Fisioterapia · {informe.size} de {atletas.length} vinculados</Link>
+    <small>{fisio.atualizado}{fisio.defasado && " · Confirmar atualização"}</small>
+    <select aria-label="Fisioterapia" value={filtro} onChange={e=>setFiltro(e.target.value)}>
+      <option value="todos">Todo o elenco</option>
+      {Object.entries(estados).map(([k,v])=><option key={k} value={k}>{v} ({atletas.filter(a=>estado(a.id)===k).length})</option>)}
+    </select>
+  </div>}
   <div className={s.controls}><label className={s.busca}><Search size={17}/><input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar atleta, posição ou camisa" aria-label="Buscar atleta"/></label>{atual&&<select aria-label="Disponibilidade" value={status} onChange={e=>setStatus(e.target.value)}><option value="todos">Todas as situações</option>{Object.entries(SITUACOES).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>}
     <div className={s.views}>{([["cards","Cards",LayoutGrid],["campo","Campinho",MapIcon],["tabela","Tabela",Table2]] as const).map(([id,label,I])=><button key={id} type="button" aria-pressed={tipo===id} onClick={()=>setTipo(id)}><I size={15} aria-hidden/>{label}</button>)}</div></div>
   <div className={s.filtros}><button type="button" aria-pressed={grupo==="todos"} onClick={()=>setGrupo("todos")}>Todos <b>{atletas.length}</b></button>{grupos.filter(g=>atletas.some(a=>papel(a)===g.id)).map(g=><button key={g.id} type="button" aria-pressed={grupo===g.id} onClick={()=>setGrupo(g.id)}>{g.label} <b>{atletas.filter(a=>papel(a)===g.id).length}</b></button>)}</div>

@@ -1,3 +1,4 @@
+import { sugestoesBoletim } from "./identidade-boletim";
 import Papa from "papaparse";
 import { normName } from "@/lib/fisiologia/nomes";
 
@@ -42,6 +43,7 @@ export function lerBoletim(csv: string) {
   const nomes = cab.map(normName);
   const indices = colunas.map(c => nomes.indexOf(normName(c)));
   if (indices.includes(-1) || new Set(nomes).size !== nomes.length) return invalido();
+  const colunaId = nomes.indexOf("ID DO ATLETA");
   return linhas.map(l => {
     if (l.length !== cab.length || l.some(x => x.length > 2000)) return invalido();
     const [em, nome, posicao, status, lesao, lado, inicio, dias, fase, previsao, restricao, revisar] =
@@ -54,7 +56,10 @@ export function lerBoletim(csv: string) {
     const diasCalculados = desde ? (Date.parse(atualizado.slice(0,10)) - Date.parse(desde)) / 86400000 : null;
     const revisarData = (diasCalculados !== null && (diasCalculados > 365 || diasCalculados < 0)) ||
       (!!dias && (!/^\d+$/.test(dias) || Number(dias) > 365 || (diasCalculados !== null && Number(dias) !== diasCalculados)));
-    return { nome, atualizado, estado: estado === "disponivel" && restricao ? "conferir" as const : estado,
+    // Campo opcional. Valor malformado é divergência, nunca equivale à ausência de ID.
+    const id = l[colunaId]?.trim();
+    const idPortal = !id ? null : /^[1-9]\d{0,9}$/.test(id) ? Number(id) : -1;
+    return { nome, idPortal, atualizado, estado: estado === "disponivel" && restricao ? "conferir" as const : estado,
       retorno, clinica: { posicao, status, lesao, lado, inicio, dias, fase, previsao, restricao, revisar, revisarData } };
   });
 }
@@ -71,12 +76,28 @@ export function cruzarBoletim(registros: Registro[], elenco: AtletaBoletim[], cl
   }
   const nomes = new Set<string>(), duplicados = new Set<string>();
   const usados = new Set<number>(), conflitos = new Set<number>();
+  const sugestoes = sugestoesBoletim(registros, elenco);
+  const ids = new Set<number>(), idsDuplicados = new Set<number>();
+  for (const r of registros) if (r.idPortal !== null) {
+    if (ids.has(r.idPortal)) idsDuplicados.add(r.idPortal);
+    ids.add(r.idPortal);
+  }
   const itens = registros.map(r => {
     const k = normName(r.nome);
     if (nomes.has(k)) duplicados.add(k);
     nomes.add(k);
     const escolhido = confirmados.get(k);
-    const a = escolhido ? elenco.find(x => x.id === escolhido) : indice.get(k);
+    const exato = indice.get(k), sugestao = sugestoes.get(k);
+    let a = escolhido ? elenco.find(x => x.id === escolhido) : exato;
+    // O ID da origem precisa de uma segunda evidência. Nenhuma mudança silenciosa de vínculo.
+    if (r.idPortal !== null) {
+      if (!escolhido && !indice.has(k)) a = sugestao;
+      if (a?.id !== r.idPortal || idsDuplicados.has(r.idPortal)) a = null;
+    }
+    if (escolhido && exato && exato.id !== escolhido) {
+      conflitos.add(escolhido);
+      a = null;
+    }
     if (a && usados.has(a.id)) conflitos.add(a.id);
     if (a) usados.add(a.id);
     return { r, k, a };
@@ -93,7 +114,12 @@ export function cruzarBoletim(registros: Registro[], elenco: AtletaBoletim[], cl
     return [{ id: alvo?.id ?? null, nome: alvo?.nome ?? r.nome, posicao: alvo?.posicao ?? null,
       estado: r.estado, retorno: r.retorno, atualizado: r.atualizado, clinica: clinico ? r.clinica : null }];
   });
-  return { atletas, pendencias: pendentes.size, duplicados: duplicados.size,
+  const indicacoes = clinico ? itens.flatMap(({r,k}) => {
+    const a = sugestoes.get(k);
+    return a && pendentes.has(k) && !duplicados.has(k) && !usados.has(a.id) && !confirmados.get(k)
+      && !indice.has(k) && r.idPortal === null ? [{nome:r.nome, id:a.id}] : [];
+  }) : [];
+  return { atletas, indicacoes, pendencias: pendentes.size, duplicados: duplicados.size,
     nomesPendentes: clinico ? itens.filter(i=>pendentes.has(i.k) && !duplicados.has(i.k)).map(i=>i.r.nome) : [],
     semInforme: elenco.length - ligados.size };
 }

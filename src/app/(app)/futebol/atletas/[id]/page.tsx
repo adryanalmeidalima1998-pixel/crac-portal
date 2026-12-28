@@ -1,3 +1,4 @@
+import { BoletimAtleta } from "@/components/boletim-fisio";
 import { Acervo } from "@/components/acervo";
 import {FichaAtleta360} from "@/components/ficha-atleta-360";
 import {ficha360} from "@/server/futebol/ficha-360";
@@ -53,6 +54,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
           {veEstoque && <Link className="btn btn-ghost" href={`/estoque/gestao?atleta=${id}`}>Kits e entregas</Link>}
           {podeSaude(u, "clinico") && <Link className="btn btn-ghost" href={`/saude/tratamentos?atleta=${id}`}>Tratamentos do DM</Link>}
         </PageHead>
+        {(!sp.temporada || sp.temporada === String(await temporadaAtual())) && <BoletimAtleta u={u} id={id}/>}
         {registro.foto_id && <div className="card"><Retrato fotoId={registro.foto_id} /></div>}
       </>
     );
@@ -66,7 +68,7 @@ export default async function Atleta({ params, searchParams }: { params: Promise
   ]);
   return (
     <>
-      {ficha&&<FichaAtleta360 d={ficha}/>}
+      {ficha&&<FichaAtleta360 d={ficha}>{ficha.ano===temporada && <BoletimAtleta u={u} id={id}/>}</FichaAtleta360>}
       <div className="toolbar" id="cadastro-atleta" style={{marginBottom:14,scrollMarginTop:90}}>
         {veNutricao && <Link className="btn btn-ghost" href={"/nutricao/atletas/"+id}>Acompanhamento nutricional</Link>}
         {veEstoque && <Link className="btn btn-ghost" href={"/estoque/gestao?atleta="+id}>Kits e entregas</Link>}

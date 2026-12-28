@@ -93,13 +93,14 @@ function conciliar(registros: Registro[], elenco: AtletaBoletim[], escolhas: Esc
     const k = normName(r.nome);
     frequencias.set(k,(frequencias.get(k) ?? 0)+1);
   }
+  const indicacoes = new Map(dados.indicacoes.map(x => [x.nome,x.id]));
   const edicao = clinico ? registros.flatMap(r => {
     const hash = chave(r.nome), atual = salvos.get(hash);
     if (!nomes.has(r.nome) && !atual?.atleta) return [];
     if (frequencias.get(normName(r.nome)) !== 1) return [];
-    return [{ hash, nome:r.nome, posicao:r.clinica.posicao, versao:atual?.versao ?? "0", id:atual?.atleta ?? 0 }];
+    return [{ hash, sugestao:indicacoes.get(r.nome), idPortal:r.idPortal, pendente:nomes.has(r.nome), nome:r.nome, posicao:r.clinica.posicao, versao:atual?.versao ?? "0", id:atual?.atleta ?? 0 }];
   }) : [];
-  return { ...dados, edicao, opcoes: clinico ? elenco.map(a => ({id:a.id,nome:a.nome,posicao:a.posicao})) : [] };
+  return { ...dados, edicao:edicao.sort((a,b)=>Number(b.pendente)-Number(a.pendente)), opcoes: clinico ? elenco.map(a => ({id:a.id,nome:a.nome,posicao:a.posicao})) : [] };
 }
 
 export async function boletim(u: Usuario, equipe?: string | null) {
