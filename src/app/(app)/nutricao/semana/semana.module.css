@@ -1,0 +1,86 @@
+.dias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dias a {
+  padding: 11px 14px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.dias a:hover,
+.lista a:hover {
+  background: #1684ac18;
+}
+.dias [aria-current="page"],
+.dias [aria-current="page"]:hover {
+  background: #094469;
+  color: white !important;
+}
+.linha {
+  display: grid;
+  grid-template-columns: minmax(180px, 23%) auto;
+  gap: 8px;
+  border-top: 1px solid #8399ad40;
+  padding-top: 13px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.linha strong,
+.lista h3 {
+  font-variant-numeric: tabular-nums;
+}
+.linha p {
+  margin: 0;
+}
+.lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}
+.lista article,
+.lista a {
+  padding: 10px 14px;
+  border-inline-start: 3px solid #1496bc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.lista a {
+  font-weight: 650;
+  color: inherit;
+  text-decoration: none;
+}
+.lista small {
+  font-weight: 400;
+}
+.lista form {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.bloco summary {
+  font-weight: 650;
+  padding-block: 12px;
+  cursor: pointer;
+}
+.bloco {
+  border-top: 1px solid #8399ad40;
+}
+@media (max-width: 680px) {
+  .linha {
+    grid-template-columns: 1fr;
+  }
+  .dias a {
+    padding: 12px 9px;
+  }
+}
+@media print {
+  .bloco,
+  .lista {
+    display: none !important;
+  }
+}

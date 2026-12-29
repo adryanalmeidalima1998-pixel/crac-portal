@@ -16,7 +16,7 @@ export default async function Atletas() {
   const l = await listarAtletas(u);
   return (
     <>
-      <PageHead titulo="Acompanhamento nutricional" kicker="Dados individuais: acesso só dos profissionais da nutrição e da saúde" />
+      <PageHead titulo="Acompanhamento nutricional" kicker="Dados individuais: acesso só dos profissionais da nutrição e da saúde"><Link className="btn btn-primary" href="/nutricao/semana">Refeições do elenco</Link></PageHead>
       {l.length === 0 ? <Vazio titulo="Nenhum atleta no elenco" /> : (
         <div className="card table-wrap"><Acervo><table>
           <thead><tr><th>Atleta</th><th>Posição</th><th>Última avaliação</th><th className="num">Peso</th><th className="num">% gordura</th><th>Plano ativo</th><th>Alertas</th></tr></thead>
