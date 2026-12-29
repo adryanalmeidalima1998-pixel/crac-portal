@@ -248,8 +248,14 @@ async function validarCabecalho(c: PoolClient, u: Usuario, d: RequisicaoEntrada)
 
 /** Cria a requisição (rascunho) e, se pedido, já envia para aprovação. Reenvio com a mesma chave não duplica. */
 export async function criarRequisicao(u: Usuario, d: RequisicaoEntrada, enviarJa: boolean, manutencaoId: string | null = null) {
-  exigirSolicitar(u);
-  const id = await transaction(async (c) => {
+  const id = await transaction(c => rascunhoNaTransacao(c, u, d, manutencaoId));
+  if (enviarJa) await enviarRequisicao(u, id);
+  return id;
+}
+
+/** Vincula a origem e o rascunho na mesma transação. */
+export async function rascunhoNaTransacao(c: PoolClient, u: Usuario, d: RequisicaoEntrada, manutencaoId: string | null = null) {
+    exigirSolicitar(u);
     const ja = await c.query<{ id: string }>("SELECT id FROM cmp_requisicoes WHERE chave_envio = $1", [d.chave_envio]);
     if (ja.rows[0]) return ja.rows[0].id;
     await validarCabecalho(c, u, d);
@@ -270,9 +276,6 @@ export async function criarRequisicao(u: Usuario, d: RequisicaoEntrada, enviarJa
       }
     }
     return r.rows[0].id;
-  });
-  if (enviarJa) await enviarRequisicao(u, id);
-  return id;
 }
 
 async function travar(c: PoolClient, u: Usuario, id: string) {

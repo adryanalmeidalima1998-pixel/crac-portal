@@ -235,13 +235,18 @@ export async function obterCardapio(u: Usuario, id: string) {
 // ---------------------------------------------------------------- operação do dia e abastecimento
 
 /** Quanto já está em requisição (não cancelada) aberta pela cozinha para o dia e ainda não chegou. */
-async function emCompraDoDia(dia: string) {
-  const r = await query<{ item_id: string; pedido: number; recebido: number }>(
+export async function emCompraDoDia(dia: string, fim=dia, entidade?:string, client?:PoolClient) {
+  const ler = client ? async <T extends import("pg").QueryResultRow>(sql:string,params: unknown[]) => (await client.query<T>(sql,params)).rows : query;
+  const r = await ler<{ item_id: string; pedido: number; recebido: number }>(
     `SELECT ri.item_id, SUM(ri.qtd_compra)::float pedido,
             COALESCE(SUM((SELECT SUM(rci.quantidade * rci.fator_conversao) FROM cmp_pedido_itens pi JOIN cmp_recebimento_itens rci ON rci.pedido_item_id = pi.id
                             JOIN cmp_recebimentos rc ON rc.id = rci.recebimento_id AND rc.status = 'confirmado' WHERE pi.requisicao_item_id = ri.id)), 0)::float recebido
      FROM nut_requisicoes nr JOIN cmp_requisicoes rq ON rq.id = nr.requisicao_id JOIN cmp_requisicao_itens ri ON ri.requisicao_id = rq.id
-     WHERE nr.data = $1 AND rq.status NOT IN ('cancelada','recusada') AND ri.item_id IS NOT NULL GROUP BY ri.item_id`, [dia]);
+     WHERE nr.data <= $2::date AND (nr.data >= $1::date OR EXISTS (
+       SELECT 1 FROM nut_historico h WHERE h.acao='previsao_periodo' AND h.alvo_tipo='abastecimento'
+       AND h.alvo_id=rq.id::text AND h.detalhes->>'fim' >= to_char($1::date,'YYYY-MM-DD')))
+       AND ($3::uuid IS NULL OR rq.entidade_id=$3) AND rq.status NOT IN ('cancelada','recusada','concluida')
+       AND ri.item_id IS NOT NULL GROUP BY ri.item_id`, [dia,fim,entidade??null]);
   return new Map(r.map((x) => [x.item_id, Math.max(0, Math.round((x.pedido - x.recebido) * 1000) / 1000)]));
 }
 
