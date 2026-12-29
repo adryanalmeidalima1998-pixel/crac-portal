@@ -18,6 +18,13 @@ export const metadata: Metadata = {
   },
   other: { "apple-mobile-web-app-capable": "yes" },
   icons: {
+    icon: [
+      { url: "/favicon.ico?v=2", type: "image/x-icon", sizes: "16x16 32x32 48x48" },
+      { url: "/app-icons/crac-tab-16.png", type: "image/png", sizes: "16x16" },
+      { url: "/app-icons/crac-tab-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/app-icons/crac-tab-48.png", type: "image/png", sizes: "48x48" },
+    ],
+    shortcut: "/favicon.ico?v=2",
     apple: {
       url: "/app-icons/crac-apple-180.png",
       sizes: "180x180",
