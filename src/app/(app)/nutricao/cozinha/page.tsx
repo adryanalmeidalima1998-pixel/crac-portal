@@ -42,6 +42,7 @@ export default async function Cozinha({ searchParams }: { searchParams: Promise<
       <PageHead titulo="Cozinha e Refeitório" kicker={`Operação de ${data(dia)}${dia === h ? " (hoje)" : ""} · ${p.cozinha ?? "cozinha não configurada"}`}>
         <Link className="btn btn-ghost" href={`/nutricao/cozinha?data=${somar(dia, -1)}`}>Dia anterior</Link>
         <Link className="btn btn-ghost" href={`/nutricao/cozinha?data=${somar(dia, 1)}`}>Próximo dia</Link>
+      {(permite(u.perfil,"nut.nutricao","producao") || permite(u.perfil,"nut.nutricao","individual")) && <Link className="btn btn-primary" href="/nutricao/semana">Refeições do elenco</Link>}
       </PageHead>
       {alojamento!==null&&<section className="card" style={{marginBottom:14}}><div className="card-head"><h2>Previsão de ocupação do alojamento</h2><span className="card-note">Totais por unidade · sem nomes ou documentos</span></div>{alojamento.length?<><p><strong>{alojamento.reduce((n,x)=>n+x.ocupados,0)}</strong> moradores registrados para a data de referência.</p><p className="small muted">{alojamento.map(x=>x.unidade+": "+x.ocupados).join(" · ")}. Use como apoio às porções; atletas externos, funcionários e delegações devem ser confirmados separadamente.</p></>:<p className="small muted">Nenhuma unidade de alojamento cadastrada.</p>}</section>}
       {sp.ok && OK[sp.ok] && <p className={`alert ${sp.repetido ? "alert-info" : "alert-success"}`} role="status" style={{ marginBottom: 14 }}>

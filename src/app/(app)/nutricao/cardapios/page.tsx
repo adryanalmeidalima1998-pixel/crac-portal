@@ -28,6 +28,7 @@ export default async function Cardapios({ searchParams }: { searchParams: Promis
       <PageHead titulo="Cardápios" kicker={monta ? "Planejamento por data, público e porções" : "Cardápios publicados pela nutrição"}>
         {monta && <Link className="btn" href="/nutricao/cardapios/nova">Novo cardápio</Link>}
         <Link className="btn btn-ghost" href="/nutricao/cozinha">Operação do dia</Link>
+      {(permite(u.perfil,"nut.nutricao","producao") || permite(u.perfil,"nut.nutricao","individual")) && <Link className="btn btn-primary" href="/nutricao/semana">Refeições do elenco</Link>}
       </PageHead>
       {u.perfil==="nutricao"&&<GuiaSetor perfil={u.perfil}/>}
       <form className="card toolbar no-print" style={{ marginBottom: 14, padding: 12 }}>
