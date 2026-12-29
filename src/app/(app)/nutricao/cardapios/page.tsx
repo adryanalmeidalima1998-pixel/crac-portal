@@ -28,7 +28,8 @@ export default async function Cardapios({ searchParams }: { searchParams: Promis
       <PageHead titulo="Cardápios" kicker={monta ? "Planejamento por data, público e porções" : "Cardápios publicados pela nutrição"}>
         {monta && <Link className="btn" href="/nutricao/cardapios/nova">Novo cardápio</Link>}
         <Link className="btn btn-ghost" href="/nutricao/cozinha">Operação do dia</Link>
-      {(permite(u.perfil,"nut.nutricao","producao") || permite(u.perfil,"nut.nutricao","individual")) && <Link className="btn btn-primary" href="/nutricao/semana">Refeições do elenco</Link>}
+      {(permite(u.perfil,"nut.nutricao","producao") || permite(u.perfil,"nut.nutricao","individual")) && <Link className="btn btn-ghost" href="/nutricao/semana">Refeições do elenco</Link>}
+        {permite(u.perfil,"nut.nutricao","producao") && <Link className="btn btn-primary" href="/nutricao/previsao">Calcular insumos</Link>}
       </PageHead>
       {u.perfil==="nutricao"&&<GuiaSetor perfil={u.perfil}/>}
       <form className="card toolbar no-print" style={{ marginBottom: 14, padding: 12 }}>
@@ -37,7 +38,7 @@ export default async function Cardapios({ searchParams }: { searchParams: Promis
         {monta && <select name="status" defaultValue={sp.status ?? ""} aria-label="Situação"><option value="">Rascunhos e publicados</option>{Object.entries(STATUS_CARDAPIO).map(([k, v]) => <option key={k} value={k}>{v.nome}</option>)}</select>}
         <button className="btn btn-dark btn-sm">Filtrar</button>
       </form>
-      {l.length === 0 ? <Vazio titulo="Nenhum cardápio no período" /> : (
+      {l.length === 0 ? <Vazio titulo="Nenhum cardápio por data neste período. Consulte a semana em Refeições do elenco." /> : (
         <div className="card table-wrap"><Acervo><table>
           <thead><tr><th>Data</th><th>Público</th><th>Refeições (porções)</th><th>Situação</th><th /></tr></thead>
           <tbody>{l.map((k) => (

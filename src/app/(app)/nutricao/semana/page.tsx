@@ -46,6 +46,7 @@ export default async function Semana({
             Produção
           </Link>
         )}
+        {producao(u) && <Link className="btn btn-primary" href="/nutricao/previsao">Calcular insumos</Link>}
       </PageHead>
       {sp.falha && (
         <p role="alert">

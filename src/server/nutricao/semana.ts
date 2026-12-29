@@ -34,7 +34,7 @@ function validar(pdf: string, hash?: string) {
   )
     throw new Restricao("Revise o PDF ou a assinatura do documento.");
 }
-async function equipe(c: PoolClient, u: Usuario) {
+export async function equipe(c: PoolClient, u: Usuario) {
   if (u.trocar_senha || (!individual(u) && !producao(u)))
     throw new Restricao("Acesso restrito.");
   const r = await c.query<{ id: string }>(
